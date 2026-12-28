@@ -252,3 +252,6 @@ body{background:radial-gradient(650px 340px at 88% -5%,#7c4dff88,transparent),ra
 .scrHead h2{background:linear-gradient(135deg,#fff59d,#ffc400 48%,#ff9100);color:#201400;padding:7px 16px;border-radius:999px;font-weight:900;text-shadow:none;box-shadow:0 0 22px #ffc400bb,0 5px 16px #ff910066,inset 0 1px 0 #fff}
 .secHead h2{color:#ffe082;text-shadow:0 0 14px #ffc40088}
 #nav button.on,.seg button.on,.plat button.on,.chip.sel{background:linear-gradient(135deg,#fff59d,#ffc400 45%,#ff9100);color:#201400;font-weight:900;box-shadow:0 0 24px #ffc400dd,0 5px 18px #ff910077,inset 0 1px 0 #fff}
+
+/* middle menu removed: only bottom nav stays (خانه/لیدربورد/دوستان etc. not repeated mid-page) */
+.rgbMenu,#tabbar,.midMenu,.quickNav{display:none!important}
