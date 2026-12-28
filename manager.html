@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>پنل مدیریت Pubg Tournament</title>
+<style>body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#0b0f14;color:#fff;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px}
+input{padding:14px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff10;color:#fff;font-size:16px;text-align:center;margin:12px 0}
+button,a{background:#f2a900;color:#111;text-decoration:none;font-weight:bold;padding:14px 34px;border-radius:12px;border:0;font-size:16px;cursor:pointer}
+#panel{display:none;flex-direction:column;align-items:center;gap:14px}#err{color:#ff7b7b;min-height:20px}</style></head>
+<body>
+<div id="gate"><h1>🔐 پنل مدیریت</h1><p>رمز ورود مدیر رو بزن:</p>
+<input id="pw" type="password" placeholder="رمز عبور" autocomplete="current-password"><br>
+<button onclick="check()">ورود</button><p id="err"></p></div>
+<div id="panel"><h1>پنل مدیریت</h1><p>مدیریت تورنومنت داخل سایت اصلی انجام می‌شود و فقط مدیر به آن دسترسی دارد.</p>
+<a href="https://muse.ai/s/twrnmnt-pbjy-khnswl-ag6xxxy4xj9dx0a/ju1_cT0k3vVE9p5iNWQZJqRxS9lH2qW376bEybdBTig">ورود به سایت و مدیریت</a></div>
+<script>
+const H="5c0d6c6c2f24a2a601c711d083041c1583990eeba336f097857dd1d035b43579";
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function check(){if(await sha(document.getElementById("pw").value)===H){sessionStorage.setItem("mgr","1");show()}else{document.getElementById("err").textContent="رمز اشتباهه"}}
+function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="flex"}
+if(sessionStorage.getItem("mgr")==="1")show();
+document.getElementById("pw").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
+</script></body></html>
