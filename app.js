@@ -190,6 +190,48 @@ try{if(window.supabase&&window.PUBG_CONFIG?.supabaseUrl){
 const emailFor=u=>{u=u.trim().toLowerCase();return(/^[a-z0-9][a-z0-9._-]*$/.test(u)?u:"u"+[...new TextEncoder().encode(u)].map(b=>b.toString(16).padStart(2,"0")).join(""))+"@pubg-tournament-ir.local"};
 const badge=ok=>{const b=$("#backendBadge");if(!b)return;if(ok){b.style.display="none"}else{b.style.display="";b.textContent="نسخه محلی — بک‌اند مشترک هنوز وصل نشده"}};
 function readPhoto(file,cb){if(!file)return cb("");const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement("canvas"),s=Math.min(1,512/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL("image/jpeg",.82))};img.onerror=()=>cb("");img.src=url}
+/* Visitor log (owner instruction 2026-12-28): opening the site is
+   logged even with NO login/registration, so the manager can see who
+   came in. One row per browser session (refresh/tab switches inside
+   the same session do not spam the log; closing and reopening does
+   log again). Guests are logged as guests; a signed-in player is
+   logged with their account id only (the manager panel resolves the
+   display name). No password, no IP address and no exact location
+   are collected. Rows queue on the device if offline or if the SQL
+   has not been run yet, and flush on the next open / back online.
+   Reading the log is manager-only (see supabase-visitor-log.sql). */
+function newUuid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}
+ return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})}
+function visitorId(){try{let id=localStorage.getItem("pubgVisitorId");
+ if(!id){id=newUuid();localStorage.setItem("pubgVisitorId",id)}return id}catch(e){return"guest"}}
+function visitQueue(){try{const q=JSON.parse(localStorage.getItem("pubgVisitQueue")||"[]");return Array.isArray(q)?q:[]}catch(e){return[]}}
+function saveVisitQueue(q){try{localStorage.setItem("pubgVisitQueue",JSON.stringify(q.slice(-20)))}catch(e){}}
+let flushingVisits=false;
+async function flushVisits(){if(!sb||flushingVisits)return;flushingVisits=true;
+ try{let currentId=null;
+  try{const{data}=await sb.auth.getSession();currentId=data?.session?.user?.id||null}catch(e){}
+  const fresh=visitQueue().filter(r=>Date.now()-Date.parse(r.visited_at||0)<7*24*3600*1000),keep=[];
+  for(const row of fresh){
+   /* A queued row may only carry an account id while that same
+      account is still signed in (RLS); otherwise log it as guest. */
+   const send=row.user_id&&row.user_id!==currentId?{...row,user_id:null}:row;
+   try{const{error}=await sb.from("visitor_logs").insert(send);
+    if(error&&error.code!=="23505")keep.push(row)}catch(e){keep.push(row)}}
+  saveVisitQueue(keep)}finally{flushingVisits=false}}
+async function logVisit(){
+ try{if(sessionStorage.getItem("pubgVisitLogged"))return flushVisits();
+  sessionStorage.setItem("pubgVisitLogged","1")}catch(e){}
+ let userId=null;
+ try{if(sb){const{data}=await sb.auth.getSession();userId=data?.session?.user?.id||null}}catch(e){}
+ let tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
+ const row={id:newUuid(),visitor_id:visitorId(),user_id:userId,
+  device:deviceKind(),standalone:!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),
+  language:(navigator.language||"").slice(0,20),timezone:tz.slice(0,60),
+  referrer:(document.referrer||"").slice(0,300),page:(location.pathname||"/").slice(0,200),
+  screen:((screen.width||0)+"x"+(screen.height||0)).slice(0,20),
+  user_agent:(navigator.userAgent||"").slice(0,300),
+  visited_at:new Date().toISOString()};
+ const q=visitQueue();q.push(row);saveVisitQueue(q);return flushVisits()}
 async function pull(){if(!sb)return false;
  try{const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
  const settled=await Promise.allSettled([
@@ -222,12 +264,13 @@ async function refreshSessionIfNeeded(){if(!sb)return;
   if(sess.expires_at&&sess.expires_at*1000-Date.now()<5*60*1000){
    const{data:r}=await sb.auth.refreshSession();
    if(r?.session?.user?.id){meId=r.session.user.id;rememberMe()}}}catch(e){/* offline: keep remembered device */}}
-async function sbInit(){if(!sb){badge(false);return}
+async function sbInit(){if(!sb){badge(false);logVisit();return}
  try{sb.auth.onAuthStateChange((event,session)=>{
    if(session?.user?.id&&(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="USER_UPDATED")){
     if(meId!==session.user.id){meId=session.user.id;rememberMe();if(!formBusy())render()}else rememberMe()}
    else if(event==="SIGNED_OUT"&&meId){forgetMe();if(!formBusy())render()}})}catch(e){}
  await refreshSessionIfNeeded();
+ logVisit();addEventListener("online",()=>flushVisits());
  await pull();setInterval(()=>{if(!document.hidden)pull()},20000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSessionIfNeeded()});
  /* Same device, another tab: signing in/out there applies here too. */

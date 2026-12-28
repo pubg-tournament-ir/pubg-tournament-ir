@@ -92,8 +92,13 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <div class="topbar"><div class="logo">🪖</div><div class="t"><b>پنل مدیریت Pubg console</b><span>ADMIN DASHBOARD · CONSOLE / PC</span></div><span class="badge">👑 مدیر</span><a class="btn ghost" href="./">بازگشت به سایت</a></div>
 <div class="hero"><img src="art/hero.jpg" alt=""><div class="shade"></div><div class="in"><span class="kick">🎮 تورنمنت پابجی ایران · کنسول و PC</span><h1>سلام مدیر! <span class="g">همه‌چیز اینجاست</span> 🧡</h1><p>داده‌های مشترک Supabase را نشان می‌دهد (اگر وصل باشد). کاستوم بالای ۱۲ نفر خودش خودکار قبول می‌شود و مپ، تاریخ و ساعتش از رأی بازیکن‌ها انتخاب می‌شود؛ تنظیمات و تأیید نتیجه از این پنل عمومی نوشته نمی‌شود و از Table Editor سوپابیس انجام می‌شود.</p></div></div>
 <nav class="quick" aria-label="دسترسی سریع">
-<a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-chat">💬 چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
+<a href="#sec-visitors">👁️ لاگ بازدید</a><a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-chat">💬 چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
 </nav>
+<section class="card" id="sec-visitors"><div class="head"><div class="ic">👁️</div><div><span class="en">Visitor Log · Site Opens</span><h2>لاگ بازدید — کی سایت رو باز کرد؟</h2></div></div>
+<p class="muted desc">هر بار کسی سایت را باز کند — <b>حتی بدون ورود و ثبت‌نام</b> — اینجا ثبت می‌شود: مهمان یا بازیکن واردشده، گوشی یا PC، ساعت و از کجا آمده. رفرش داخل همان نشست دوباره ثبت نمی‌شود؛ بستن و باز کردن دوباره ثبت می‌شود. این لیست فقط برای مدیر است و بازیکن‌ها نمی‌بینندش؛ برای دیدنش باید روی همین دستگاه یک بار در خود سایت با حساب مدیر وارد شده باشی. هر ۳۰ ثانیه خودش تازه می‌شود.</p>
+<div id="visitorStats"><p class="muted">در حال خواندن…</p></div>
+<div id="visitorLogs"><p class="muted">در حال خواندن…</p></div>
+<div class="actions"><button class="ghost" onclick="pullVisitors()">🔄 تازه‌سازی لاگ بازدید</button></div></section>
 <section class="card" id="sec-settings"><div class="head"><div class="ic">⚙️</div><div><span class="en">Tournament Settings</span><h2>تنظیمات تورنمنت</h2></div></div>
 <p class="muted desc">این‌ها فقط پشتیبان‌اند؛ کاستوم بالای ۱۲ نفر خودش زمان، مپ و ساعت می‌گیرد.</p>
 <div class="grid">
@@ -143,7 +148,7 @@ let db=JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")||{users:[],r
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function check(){if(await sha(document.getElementById("pw").value)===H){sessionStorage.setItem("mgr","1");show()}else document.getElementById("err").textContent="رمز اشتباهه"}
 function save(){localStorage.setItem("pubgTournamentDB",JSON.stringify(db))}
-function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderMapVotes();renderReports();renderAutoCustoms()}
+function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderMapVotes();renderReports();renderAutoCustoms();pullVisitors()}
 function saveSettings(){db.settings={start:document.getElementById("start").value,map:document.getElementById("map").value,battleCap:+document.getElementById("battleCap").value};save();alert("ذخیره شد")}
 function nameOf(id){return esc(db.users.find(u=>u.id===id)?.displayName||"بازیکن")}
 function renderData(){document.getElementById("data").innerHTML=`<h2>ثبت‌نام‌کنندگان</h2>${db.users.map(u=>`<p>${esc(u.displayName)} · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · درخواست مپ: ${esc(u.mapReq?u.mapReq.mode+" / "+u.mapReq.map:"-")} · ساعت: ${esc(u.timeReq?u.timeReq.mode+" / "+u.timeReq.time:"-")}</p>`).join("")||'<p class="muted">کسی نیست.</p>'}
@@ -248,6 +253,43 @@ pullShared();pullSupport();pullVideos();pullChat();
 if(sessionStorage.getItem("mgr")==="1")show();
 document.getElementById("pw").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
 
+function visitorBrowser(ua){ua=String(ua||"");
+ const os=/Android/i.test(ua)?"Android":/iPhone|iPad/i.test(ua)?"iPhone/iPad":/Windows/i.test(ua)?"Windows":/Mac OS/i.test(ua)?"Mac":/Linux/i.test(ua)?"Linux":"";
+ const br=/Edg\//i.test(ua)?"Edge":/SamsungBrowser/i.test(ua)?"Samsung Browser":/Firefox\//i.test(ua)?"Firefox":/Chrome\//i.test(ua)?"Chrome":/Safari\//i.test(ua)?"Safari":"";
+ return[os,br].filter(Boolean).join(" · ")}
+async function pullVisitors(){const el=document.getElementById("visitorLogs"),st=document.getElementById("visitorStats");
+ if(!el)return;
+ const note=m=>{el.innerHTML='<p class="muted">'+m+'</p>';if(st)st.innerHTML=""};
+ try{
+  if(!window.supabase||!window.PUBG_CONFIG?.supabaseUrl)return note("بک‌اند وصل نیست؛ لاگ بازدید خوانده نمی‌شود.");
+  /* Reuse the site's remembered login on THIS device: the manager
+     password is only a browser gate, so the log itself is readable
+     only by an account listed in visitor_log_admins (RLS). */
+  const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,
+   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,
+          storage:window.localStorage,storageKey:"pubg-console-auth"}});
+  const{data:sessData}=await sb.auth.getSession(),session=sessData?.session;
+  if(!session?.user)return note("برای دیدن لاگ بازدید، روی همین دستگاه یک بار در خود سایت با حساب مدیر وارد شو، بعد این پنل را تازه کن.");
+  const[{data,error},{data:profiles}]=await Promise.all([
+   sb.from("visitor_logs").select("*").order("visited_at",{ascending:false}).limit(100),
+   sb.from("profiles").select("id,display_name,platform")]);
+  if(error)throw error;
+  const names=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+  if(!data.length)return note("هنوز بازدیدی ثبت نشده — یا حساب واردشده هنوز مدیر لاگ نیست. اگر سایت را باز کرده‌اند و اینجا خالی است، در Supabase ← Table Editor ← visitor_log_admins یک ردیف با user_id برابر <b dir=\"ltr\">"+esc(session.user.id)+"</b> اضافه کن (فقط حساب خودت).");
+  const dayKey=d=>new Date(d).toLocaleDateString("en-CA",{timeZone:"Asia/Tehran"}),today=dayKey(Date.now());
+  const todayN=data.filter(v=>dayKey(v.visited_at||v.created_at)===today).length;
+  const uniq=new Set(data.map(v=>v.visitor_id)).size,guests=data.filter(v=>!v.user_id).length;
+  if(st)st.innerHTML=`<p>👁️ امروز: <b>${todayN}</b> بازدید · در این لیست: <b>${data.length}</b> بازدید از <b>${uniq}</b> دستگاه · مهمان (بدون ورود): <b>${guests}</b> · واردشده: <b>${data.length-guests}</b></p>`;
+  el.innerHTML=data.map(v=>{const p=v.user_id?names[v.user_id]:null;
+   const who=v.user_id?(p?esc(p.display_name)+(p.platform?" · "+esc(p.platform):""):"بازیکن واردشده"):"👤 مهمان (بدون ورود)";
+   const when=new Date(v.visited_at||v.created_at).toLocaleString("fa-IR",{timeZone:"Asia/Tehran",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+   let from="مستقیم";try{if(v.referrer)from=new URL(v.referrer).hostname}catch(e){from=String(v.referrer).slice(0,40)}
+   const dev=(v.device==="pc"?"🖥️ PC":"📱 گوشی")+(v.standalone?" · 📲 برنامه نصب‌شده":"");
+   const extra=[visitorBrowser(v.user_agent),v.language,v.timezone,v.screen].filter(Boolean).join(" · ");
+   return `<div class="voteRow"><span><b>${who}</b> <span class="muted">${esc(when)} · ${dev} · از: ${esc(from)}</span><br><span class="muted">${esc(extra)} · دستگاه: ${esc(String(v.visitor_id||"").slice(0,8))}</span></span></div>`}).join("");
+ }catch(e){console.warn("pullVisitors",e);
+  note("لاگ بازدید هنوز فعال نشده؛ supabase-visitor-log.sql را یک بار در Supabase SQL Editor اجرا کن، بعد حساب مدیر را در visitor_log_admins اضافه کن.")}}
+setInterval(()=>{if(document.getElementById("panel")?.style.display!=="none")pullVisitors()},30000);
 async function pullVideos(){const el=document.getElementById("playerVideos");if(!el)return;
  try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
  const{data,error}=await sb.from("player_videos").select("*").order("created_at",{ascending:false}).limit(50);
