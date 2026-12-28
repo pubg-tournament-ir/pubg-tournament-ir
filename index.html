@@ -2,15 +2,85 @@
 <title>Pubg Tournament | تورنمنت پابجی</title><meta name="description" content="تورنمنت دوستانه پابجی برای کنسول و PC؛ ثبت‌نام سولو، دوئو و اسکواد، نظرسنجی، لیدربورد و پیدا کردن هم‌تیمی. بدون جایزه، فقط برای تفریح.">
 <meta property="og:title" content="Pubg Tournament | تورنمنت پابجی"><meta property="og:description" content="تورنمنت دوستانه پابجی؛ کنسول و PC جدا."><meta property="og:image" content="bg.webp">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#0b0f14;color:#fff;padding-bottom:86px}a{color:#ffb300}button,input,select,textarea{font:inherit}
-.hero{min-height:52vh;background:linear-gradient(#0002,#0b0f14),url(bg.webp) center/cover;display:flex;flex-direction:column;justify-content:flex-end;padding:28px 18px}.hero h1{font-size:42px;margin:0;text-shadow:0 3px 18px #000}.hero p{font-size:18px}
-.wrap{max-width:980px;margin:auto;padding:16px}.card{background:#151d27;border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 30px #0005}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.btn{background:linear-gradient(135deg,#ffb300,#ff7a00);color:#111;border:0;border-radius:13px;padding:12px 18px;font-weight:bold;cursor:pointer}.btn2{background:#263241;color:#fff;border:1px solid #ffffff2a;border-radius:13px;padding:11px 16px;cursor:pointer}.btn:disabled{opacity:.45}
-input,select,textarea{width:100%;padding:12px;margin:7px 0;border-radius:12px;border:1px solid #ffffff2a;background:#0e151f;color:#fff}label{font-size:14px;color:#cbd5e1}
-nav{position:fixed;bottom:0;right:0;left:0;background:#0d141dee;backdrop-filter:blur(12px);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));border-top:1px solid #ffffff22;z-index:9}nav button{background:none;border:0;color:#cbd5e1;padding:7px 9px;border-radius:11px}nav button.on{background:#ffb300;color:#111;font-weight:bold}
-.pill{display:inline-block;background:#263241;border-radius:999px;padding:5px 10px;margin:3px}.muted{color:#aeb9c6}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}.avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#263241}.hidden{display:none!important}.err{color:#ff8a8a}.ok{color:#7ee787}progress{width:100%;height:14px}details{margin-top:10px}summary{cursor:pointer;color:#ffb300}.mapbtn{margin:4px}.small{font-size:13px}.count{font-size:30px;font-weight:bold;color:#ffb300}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#070b11;--card:#121b27;--card2:#182434;--line:#ffffff1f;--txt:#f5f7fa;--mut:#aeb9c6;--org:#ffb300;--org2:#ff6a00;--grn:#35e08a;--blu:#38b6ff;--red:#ff5a5a;--pur:#b06bff}
+html{scroll-behavior:smooth}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:radial-gradient(900px 500px at 85% -5%,#ff7a0026,transparent 60%),radial-gradient(800px 500px at 5% 20%,#38b6ff1c,transparent 60%),var(--bg);color:var(--txt);padding-bottom:92px;overflow-x:hidden}
+a{color:var(--org)}button,input,select,textarea{font:inherit}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes shine{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 #ffb30055}50%{box-shadow:0 0 26px 4px #ffb30066}}
+@keyframes barGrow{from{width:0}}
+.hero{position:relative;min-height:72vh;display:flex;flex-direction:column;justify-content:flex-end;padding:34px 18px 26px;background:linear-gradient(180deg,#00000033 0%,#070b1100 38%,#070b11e8 82%,var(--bg) 100%),url(bg.webp) center 32%/cover;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 50% 78%,#ff8a0038,transparent 65%)}
+.hero .wrap{position:relative;width:100%;animation:fadeUp .8s ease both}
+.kicker{display:inline-flex;gap:8px;align-items:center;background:#00000066;border:1px solid #ffb30066;color:#ffd166;border-radius:999px;padding:7px 14px;font-weight:bold;backdrop-filter:blur(8px)}
+.hero h1{font-size:clamp(42px,11vw,76px);line-height:1.05;margin:14px 0 6px;letter-spacing:.5px;text-shadow:0 4px 24px #000;background:linear-gradient(90deg,#fff,#ffd166,#ff8a00,#fff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+.hero .sub{font-size:clamp(17px,4.5vw,23px);margin:6px 0 16px;text-shadow:0 2px 14px #000;font-weight:bold}
+.heroBtns{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.wrap{max-width:1020px;margin:auto;padding:16px}
+.card{position:relative;background:linear-gradient(160deg,var(--card2),var(--card) 55%);border:1px solid var(--line);border-radius:22px;padding:18px;margin:16px 0;box-shadow:0 14px 38px #0007;animation:fadeUp .55s ease both;overflow:hidden}
+.card:before{content:"";position:absolute;top:0;right:0;left:0;height:3px;background:linear-gradient(90deg,transparent,var(--org),transparent);opacity:.75}
+.card h2{margin:2px 0 12px;font-size:23px}.card h3{margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px}
+.btn{position:relative;background:linear-gradient(135deg,#ffd166,var(--org) 45%,var(--org2));color:#161006;border:0;border-radius:15px;padding:13px 20px;font-weight:900;cursor:pointer;box-shadow:0 8px 22px #ff7a0044;transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px #ff7a0066}.btn:active{transform:scale(.97)}
+.btn.big{font-size:18px;padding:15px 26px;animation:pulseGlow 2.4s infinite}
+.btn2{background:#263241cc;color:#fff;border:1px solid #ffffff30;border-radius:15px;padding:12px 17px;cursor:pointer;transition:.2s;font-weight:bold}
+.btn2:hover{border-color:var(--org);transform:translateY(-1px)}.btn:disabled,.btn2:disabled{opacity:.42;cursor:not-allowed;transform:none}
+input,select,textarea{width:100%;padding:13px;margin:7px 0 12px;border-radius:14px;border:1px solid #ffffff2c;background:#0b121ccc;color:#fff;outline:none;transition:.2s}
+input:focus,select:focus{border-color:var(--org);box-shadow:0 0 0 3px #ffb30033}
+label{font-size:14px;color:#cbd5e1;font-weight:bold}
+nav{position:fixed;bottom:0;right:0;left:0;background:#0a111cd9;backdrop-filter:blur(16px);display:flex;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #ffffff26;z-index:20;box-shadow:0 -10px 30px #0008}
+nav button{background:none;border:0;color:#c3cedb;padding:7px 8px;border-radius:14px;cursor:pointer;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;transition:.2s}
+nav button .ic{font-size:20px;line-height:1}nav button.on{background:linear-gradient(135deg,#ffd166,var(--org2));color:#161006;font-weight:900;transform:translateY(-4px);box-shadow:0 8px 20px #ff7a0055}
+.pill{display:inline-block;background:#00000055;border:1px solid #ffffff2e;border-radius:999px;padding:6px 12px;margin:3px;backdrop-filter:blur(6px)}
+.muted{color:var(--mut)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+.avatar{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#263241;border:3px solid var(--org);box-shadow:0 6px 18px #0008}
+.hidden{display:none!important}.err{color:#ff8a8a}.ok{color:#7ee787}.small{font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.stat{background:#0b121cb8;border:1px solid #ffffff26;border-radius:18px;padding:14px 6px;text-align:center;backdrop-filter:blur(10px);animation:floaty 5s ease-in-out infinite}
+.stat:nth-child(2){animation-delay:.6s}.stat:nth-child(3){animation-delay:1.2s}.stat:nth-child(4){animation-delay:1.8s}
+.stat b{display:block;font-size:30px;color:var(--org);text-shadow:0 2px 12px #ff7a0066}.stat span{font-size:13px;color:#dbe4ef}
+.cdGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.cdBox{background:linear-gradient(160deg,#1d2b3f,#0d1622);border:1px solid #ffb30044;border-radius:18px;padding:14px 4px;text-align:center}
+.cdBox b{display:block;font-size:34px;color:#ffd166}.cdBox span{font-size:13px;color:var(--mut)}
+.pollOpt{margin:12px 0}.pollBar{height:14px;background:#0a111c;border-radius:999px;overflow:hidden;border:1px solid #ffffff1c;margin-top:7px}
+.pollFill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--org2),#ffd166);animation:barGrow 1s ease both;min-width:2px}
+.modeCard{padding:0}.modeHead{padding:22px 18px 16px;position:relative;overflow:hidden}
+.modeHead h2{font-size:27px;margin:0 0 6px;text-shadow:0 3px 14px #000}
+.modeHead .cap{font-size:15px;font-weight:bold;background:#00000055;display:inline-block;padding:5px 12px;border-radius:999px}
+.mode-deathmatch .modeHead{background:linear-gradient(135deg,#5a1200cc,#ff5a1f99),url(bg.webp) center 20%/cover}
+.mode-instate .modeHead{background:linear-gradient(135deg,#2a0a5acc,#7b2ff799),url(bg.webp) center 45%/cover}
+.mode-battle .modeHead{background:linear-gradient(135deg,#003a5acc,#0090ff99),url(bg.webp) center 70%/cover}
+.modeBody{padding:16px 18px 18px}
+.capBar{height:12px;background:#0a111c;border-radius:999px;overflow:hidden;border:1px solid #ffffff1c;margin:8px 0}
+.capFill{height:100%;background:linear-gradient(90deg,var(--grn),#b6ff5e);animation:barGrow 1s ease both}
+.mapChips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.mapbtn{margin:0;padding:8px 13px;border-radius:999px;font-size:14px}
+.mapbtn.sel{background:linear-gradient(135deg,#ffd166,var(--org2));color:#161006;border-color:transparent}
+.mapStrip{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 12px;scroll-snap-type:x mandatory}
+.mapTile{flex:0 0 148px;height:104px;border-radius:18px;padding:12px;display:flex;align-items:flex-end;font-weight:900;font-size:18px;text-shadow:0 2px 10px #000;border:1px solid #ffffff30;scroll-snap-align:start;transition:.2s}
+.mapTile:hover{transform:translateY(-4px) scale(1.02)}
+.scoreTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.scoreTile{background:#0b121c;border:1px solid #ffffff22;border-radius:16px;padding:14px;text-align:center}.scoreTile b{display:block;font-size:26px;color:var(--org)}
+.boardRow{display:flex;justify-content:space-between;align-items:center;background:#0b121c99;border:1px solid #ffffff1a;border-radius:16px;padding:12px 14px;margin:9px 0}
+.boardRow.top1{border-color:#ffd16688;background:linear-gradient(90deg,#ffb3002b,#0b121c)}
+.medal{font-size:22px}.rankNum{font-weight:900;color:var(--org);font-size:18px}
+details{margin-top:12px;background:#0b121c88;border:1px solid #ffffff1c;border-radius:16px;padding:12px}summary{cursor:pointer;color:#ffd166;font-weight:bold}
+.seg{display:flex;background:#0b121c;border:1px solid #ffffff24;border-radius:16px;padding:5px;gap:5px;margin:6px 0 14px}
+.seg button{flex:1;border-radius:12px}
+.stepNum{display:inline-flex;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd166,var(--org2));color:#161006;font-weight:900;align-items:center;justify-content:center;font-size:19px;box-shadow:0 6px 16px #ff7a0055}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.hero{min-height:66vh}.cdBox b{font-size:27px}nav button{min-width:46px;font-size:12px;padding:6px 4px}}
 </style></head><body>
-<header class="hero"><div class="wrap" style="width:100%"><h1>Pubg Tournament</h1><p>تورنمنت دوستانه پابجی — بدون جایزه، فقط برای تفریح 🎮</p><p class="pill">Xbox · PlayStation · PC</p> <span id="backendBadge" class="pill"></span></div></header>
+<header class="hero"><div class="wrap">
+<span class="kicker">🏆 تورنمنت دوستانه · کنسول و PC جدا</span>
+<h1>Pubg Tournament</h1>
+<p class="sub">تورنمنت پابجی — بدون جایزه، فقط برای تفریح 🎮</p>
+<div class="heroBtns"><button class="btn big" onclick="go(me()?'tour':'auth')">ثبت‌نام در تورنمنت</button><button class="btn2" onclick="go('board')">دیدن لیدربورد</button></div>
+<p><span class="pill">Xbox</span><span class="pill">PlayStation</span><span class="pill">PC</span> <span id="backendBadge" class="pill"></span></p>
+<div class="stats" id="heroStats"></div>
+</div></header>
 <main class="wrap" id="app"></main>
 <nav id="nav"></nav>
 <script src="config.js"></script><script src="app.js"></script></body></html>
