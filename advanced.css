@@ -15,3 +15,45 @@
 .panel{border-radius:32px 12px 32px 12px;border:1px solid #ffffff2b;box-shadow:0 30px 70px #000,0 0 26px #7c4dff2e}
 .toast{border-radius:22px 7px 22px 7px}
 .match{border-radius:22px 7px 22px 7px}
+
+/* ===== ClashScout-style layout, RGB/gold premium skin (different colors) =====
+   Sticky top menu + sticky section tabs + clean scannable cards.
+   ClashScout = brown/amber; here = deep navy-violet glass, gold active,
+   per-tab RGB accents (cyan/magenta/violet/green) with a slow RGB ring. */
+.topbar{top:8px;z-index:40;height:64px;border:1.5px solid transparent;background-image:linear-gradient(165deg,#1b2440f5,#0a0f1ef8 70%),conic-gradient(from var(--rgbA),#f2a900,#ff2e88,#7c4dff,#00c2ff,#00e6a8,#f2a900);background-origin:border-box;background-clip:padding-box,border-box;animation:rgbSpin 9s linear infinite;box-shadow:0 20px 48px #000d,0 0 28px #7c4dff33,inset 0 1px #ffffff30}
+.brand{display:flex;align-items:center;gap:7px;flex:0 0 auto;background:none;border:0;cursor:pointer;color:#fff;font-size:21px;padding:4px 6px;border-radius:16px 6px 16px 6px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.brand span{font-size:14px;font-weight:800;letter-spacing:.3px;line-height:1.05;text-align:left}
+.brand b{display:block;background:linear-gradient(90deg,#ffd36b,#ff2e88,#00c2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand:hover{transform:translateY(-2px) scale(1.04)}
+@media(max-width:560px){.brand span{display:none}}
+/* sticky section tabs (synced with bottom nav) */
+.tabbar{position:sticky;top:80px;z-index:39;display:flex;gap:6px;max-width:880px;margin:8px auto 0;padding:7px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;border-radius:26px 10px 26px 10px;border:1px solid #ffffff24;background:linear-gradient(165deg,#141e38e8,#080d1ef0 70%);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 16px 40px #000c,inset 0 1px #ffffff26,0 0 22px #00c2ff26}
+.tabbar::-webkit-scrollbar{display:none}
+.tabBtn{--acc:#f2a900;flex:1 0 auto;scroll-snap-align:center;display:flex;align-items:center;gap:6px;justify-content:center;padding:9px 13px;border-radius:18px 6px 18px 6px;border:1px solid transparent;background:#ffffff08;color:#a9b8cc;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:transform .38s cubic-bezier(.34,1.56,.64,1),color .3s,background .3s,border-color .3s,box-shadow .3s}
+.tabBtn .ic{font-size:16px;filter:drop-shadow(0 0 7px var(--acc));transition:transform .4s cubic-bezier(.34,1.8,.64,1)}
+.tabBtn:nth-child(1){--acc:#00e6a8}.tabBtn:nth-child(2){--acc:#f2a900}.tabBtn:nth-child(3){--acc:#00c2ff}.tabBtn:nth-child(4){--acc:#ffd36b}
+.tabBtn:nth-child(5){--acc:#ff2e88}.tabBtn:nth-child(6){--acc:#7c4dff}.tabBtn:nth-child(7){--acc:#00e5ff}.tabBtn:nth-child(8){--acc:#ff8a3d}
+.tabBtn:hover{transform:translateY(-2px);color:#fff;border-color:var(--acc);box-shadow:0 10px 24px #0009,0 0 16px var(--acc)}
+.tabBtn:hover .ic{transform:translateY(-2px) scale(1.22) rotate(-6deg)}
+.tabBtn:active{transform:scale(.93)}
+.tabBtn.on{background:linear-gradient(160deg,#ffe08a,#f2a900 58%,#d98e00);color:#1a1206;font-weight:900;border-color:#ffe6a3;box-shadow:0 10px 26px #f2a90059,0 0 20px var(--acc),inset 0 1px #ffffffcc}
+.tabBtn.on .ic{transform:translateY(-2px) scale(1.18);filter:drop-shadow(0 3px 6px #0007)}
+/* clean scannable cards with RGB top accent */
+.card{position:relative;border:1px solid #ffffff1f;border-radius:26px 10px 26px 10px;background:linear-gradient(165deg,#182238,#0d1524 62%);box-shadow:0 16px 42px #000a,inset 0 1px #ffffff20;transition:transform .4s cubic-bezier(.22,1.25,.36,1),box-shadow .4s,border-color .4s}
+.card:before{content:"";position:absolute;top:0;right:0;left:0;height:3px;background:linear-gradient(90deg,#f2a900,#ff2e88,#7c4dff,#00c2ff,#00e6a8);opacity:.85;pointer-events:none}
+.card:hover{border-color:#f2a90055;box-shadow:0 22px 52px #000c,0 0 26px #7c4dff2e,inset 0 1px #ffffff28}
+.card h2{display:flex;align-items:center;gap:8px}
+.modeCard,.mapCard{border-radius:26px 10px 26px 10px}
+.newsCard{background:#0c1424;border:1px solid #ffffff1c;border-radius:20px 8px 20px 8px;padding:10px;transition:transform .4s cubic-bezier(.22,1.25,.36,1),border-color .35s,box-shadow .4s}
+.newsCard:hover{transform:translateY(-5px);border-color:#00c2ff66;box-shadow:0 18px 40px #000b,0 0 20px #00c2ff2b}
+.newsCard img{border-radius:14px 5px 14px 5px}
+.boardRow,.match{border-radius:18px 6px 18px 6px;transition:transform .35s cubic-bezier(.22,1.25,.36,1),border-color .3s,box-shadow .35s}
+.boardRow:hover,.match:hover{transform:translateX(-4px);border-color:#f2a90066;box-shadow:0 12px 30px #0009,0 0 16px #ff2e8826}
+table.score tr{transition:background .3s}table.score tbody tr:hover,table.score tr:hover{background:#f2a90014}
+.stat{transition:background .35s}.stat:hover{background:#f2a90014}
+details summary{padding:4px 2px;border-radius:12px;transition:color .3s,background .3s}
+details summary:hover{color:#ffd36b;background:#ffffff08}
+.seg button:hover{color:#fff;transform:translateY(-1px)}
+/* bottom dock pill: gold core, RGB halo */
+#navPill{background:linear-gradient(160deg,#ffe08a,#f2a900 55%,#ff8a3d);box-shadow:0 8px 26px #f2a90073,0 0 22px #ff2e8840,0 0 34px #00c2ff2e,inset 0 1px #ffffffcc}
+@media(prefers-reduced-motion:reduce){.topbar{animation:none}.tabBtn,.card,.newsCard,.boardRow,.match{transition:none}}

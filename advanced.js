@@ -24,7 +24,11 @@ const _home=home;home=function(){return newsHTML()+liveBoardHTML()+bracketHTML()
 const _tour=tour;tour=function(){return bracketHTML()+_tour()};
 const _board=board;board=function(){return liveBoardHTML()+_board()};
 function syncTop(){const b=$("#notifBadge");if(!b)return;const n=Math.max(0,notifs().length-Number(localStorage.getItem("pubgNotifSeen")||0));b.textContent=n;b.style.display=n?"flex":"none"}
-const _render=render;render=function(){_render();syncTop()};
+function syncTabs(){const bar=$("#tabbar");if(!bar)return;const btns=[...document.querySelectorAll("#nav button")];
+ bar.innerHTML=btns.map(b=>{const v=b.dataset.view,on=b.classList.contains("on");const label=b.textContent.trim();
+  return `<button class="tabBtn${on?" on":""}" data-view="${v}" ${on?'aria-current="page"':""} onclick="go('${v}')"><span class="ic">${b.querySelector(".ic")?.textContent||""}</span>${esc(label.replace(b.querySelector(".ic")?.textContent||"","").trim())}</button>`}).join("");
+ bar.querySelector(".tabBtn.on")?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
+const _render=render;render=function(){_render();syncTop();syncTabs()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel();if(e.key==="/"&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();$("#globalQ")?.focus()}});
 let installEvt;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;const b=$("#installBtn");if(b)b.style.display=""});
 async function installApp(){if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null}else toast("از منوی مرورگر «افزودن به صفحه اصلی» را بزن")}
