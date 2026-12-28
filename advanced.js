@@ -89,8 +89,8 @@ function maybeWelcomePopup(){
   try{sessionStorage.setItem(key,"1")}catch(e){}
   const o=document.createElement("div");o.id="welcomePopup";o.className="welcomeOverlay";
   o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",n[0]);
-  /* Owner 2026-12-28: Creator credit at the very bottom of the popup. */
-  o.innerHTML=`<div class="welcomeCard"><h2>${esc(n[0])}</h2><p style="white-space:pre-line">${esc(n[1])}</p><p class="muted small">🔔 این پیام تا یک روز اول ثبت‌نامت داخل زنگوله هم هست.</p><button type="button" class="btn welcomeClose" onclick="closeWelcomePopup()">بستن</button><p class="welcomeCreator" dir="ltr">Creator:Amirooo91&amp;Sassan4436</p></div>`;
+  /* Owner 2026-12-28: Creators credit at the very bottom of the popup. */
+  o.innerHTML=`<div class="welcomeCard"><h2>${esc(n[0])}</h2><p style="white-space:pre-line">${esc(n[1])}</p><p class="muted small">🔔 این پیام تا یک روز اول ثبت‌نامت داخل زنگوله هم هست.</p><button type="button" class="btn welcomeClose" onclick="closeWelcomePopup()">بستن</button><p class="welcomeCreators" dir="ltr">Creators:Amirooo91&amp;Sassan4436</p></div>`;
   o.addEventListener("click",e=>{if(e.target===o)closeWelcomePopup()});
   document.body.appendChild(o);o.querySelector(".welcomeClose")?.focus()},600)}
 function toast(t){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
