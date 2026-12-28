@@ -45,7 +45,7 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
  <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
- ${roomCodeHomeHTML()}${leagueMiniHTML()}${wallMiniHTML()}${championsMiniHTML()}${chickenCongratsHTML()}${winningPlayerHTML(platformFilter)}${teammateEntryHTML()}
+ ${roomCodeHomeHTML()}${leagueMiniHTML()}${bestPlayerWeekHTML(platformFilter)}${bestDuoWeekHTML(platformFilter)}${wallMiniHTML()}${championsMiniHTML()}${chickenCongratsHTML()}${chickenMuseumMiniHTML()}${winningPlayerHTML(platformFilter)}${customInviteHTML()}${teammateEntryHTML()}
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
  <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
@@ -71,7 +71,7 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
   :`<button type="button" class="goldBtn wide" ${people>=cap(k)?"disabled":""} onclick="registerMode('${k}')">مرحله ۱: ثبت‌نام در تورنمنت 👑</button>`}
   <p class="muted small" style="margin-top:9px">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p>
   </div></section>`}).join("")}
- ${mapVoteSection()}${timeVoteSection()}${roomCodeSection()}`}
+ ${mapVoteSection()}${timeVoteSection()}${roomCodeSection()}${customInviteHTML()}`}
 
 /* Step 2 (separate from tournament registration): one map request.
    Only players already registered in a mode may vote for its maps;
@@ -224,9 +224,13 @@ function board(){const rows=rankedPlayers(lbTab);
  ${winningPlayerHTML(lbTab)}
  ${killRecordHTML(lbTab)}
  ${leagueHTML()}
+ ${bestPlayerWeekHTML(lbTab)}
+ ${bestDuoWeekHTML(lbTab)}
+ ${squadStatsHTML()}
  ${wallOfHonorHTML()}
  ${championsBoardHTML()}
  ${chickenCongratsHTML(true)}
+ ${chickenMuseumHTML()}
  ${playersSection()}
  ${me()?results():""}`}
 function results(){const rows=db.scores.filter(x=>x.approved).slice().sort((a,b)=>(+b.at||0)-(+a.at||0));return `
@@ -274,11 +278,13 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
   ${mine.leader===meId?`<button type="button" class="miniBtn danger" style="margin-top:9px" onclick="deleteSquad('${mine.id}')">🗑️ حذف اسکواد</button>`:""}
   <p class="muted small" style="margin-top:9px">کد گروه: <b>${esc(mine.code)}</b></p>`:""}
   <p class="muted small" style="margin-top:10px">قدرت ما در اتحاد است.</p></section>
+ ${squadStatsHTML()}
  <div class="search"><span>🔍</span><input id="sqQ" placeholder="جستجوی اسم اسکواد" oninput="filterSquads()"></div>
  ${db.squads.map(s=>`<section class="card sqCard" data-name="${esc(s.name.toLowerCase())}">
   <div class="person"><img class="avatar" src="${safeImg(s.logo)}"><span><b>${esc(s.name)}</b><small>${s.members.length}/6 عضو · ${s.members.length>=6?"پر":"در حال جذب"}</small></span></div>
   <p class="muted small" style="margin:8px 0">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>
   <p class="small squadScore">${squadScoreLine(s)}</p>
+  <button type="button" class="miniBtn" onclick="showTeamProfile(decodeURIComponent('${jsArg(s.id)}'))">👥 پروفایل تیم</button>
   ${me()&&s.members.includes(meId)?`<button type="button" class="miniBtn gold" onclick="openSquadChat('${s.id}')">💬 چت اسکواد</button>`
   :me()?`<button type="button" class="miniBtn gold" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}
   ${me()&&s.leader===meId?`<button type="button" class="miniBtn danger" onclick="deleteSquad('${s.id}')">🗑️ حذف اسکواد</button>`:""}</section>`).join("")||'<p class="muted" style="text-align:center">هنوز اسکوادی ساخته نشده.</p>'}
@@ -399,8 +405,8 @@ function attachGuideHTML(){
  <a href="https://mapwingman.com/en/pubg/weapon-tier-list" target="_blank" rel="noopener">جدول درصدها — پچ 44.2 ↗</a></p></section>`}
 
 function mapsPage(){return `${head("کاستوم‌ها")}
- <div class="seg seg6">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت"],["weapons","🔫 سلاح‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
- ${mapTab==="weapons"?weaponGuideHTML():mapTab==="attach"?attachGuideHTML():mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
+ <div class="seg seg6">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["wheel","🎡 چرخ مپ"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت"],["weapons","🔫 سلاح‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
+ ${mapTab==="wheel"?mapWheelHTML():mapTab==="weapons"?weaponGuideHTML():mapTab==="attach"?attachGuideHTML():mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
  <div class="secHead"><h2>کاستوم‌های ویژه</h2></div>
  <div class="modeNeon"><button type="button" class="c1" onclick="go('tour')"><span class="ic">🪖</span>Classic</button>
  <button type="button" class="c2" onclick="go('tour')"><span class="ic">🎯</span>Arcade</button>
@@ -792,7 +798,7 @@ function chatListHTML(){
  return chatMsgs.map(chatMsgHTML).join("")}
 function paintChatList(){const el=document.getElementById("chatList");if(!el)return;
  const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<140;
- el.innerHTML=chatListHTML();if(nearBottom)el.scrollTop=el.scrollHeight}
+ el.innerHTML=chatListHTML();if(nearBottom)el.scrollTop=el.scrollHeight;paintChatStats()}
 function scrollChatBottom(){requestAnimationFrame(()=>{const el=document.getElementById("chatList");if(el)el.scrollTop=el.scrollHeight})}
 function upsertChatMsg(m){if(!m||!m.id)return;if(m.approved===false&&m.user_id!==meId){chatMsgs=(chatMsgs||[]).filter(x=>x.id!==m.id)}
  else{chatMsgs=chatMsgs||[];const i=chatMsgs.findIndex(x=>x.id===m.id);
@@ -868,6 +874,7 @@ function chatPage(){const u=me();
  <section class="card chatCard">
   <h3>💬 چت سراسری · Global Chat</h3>
   <p class="muted small">همه پلیرهای کنسول و PC اینجان. مودب باش؛ <b>هرکی فحش بده خودکار از چت سراسری بن می‌شه و فقط مدیر می‌تونه آزادش کنه.</b></p>
+  <div id="chatStats">${chatStatsHTML()}</div>
   <div id="chatList" class="chatList" role="log" aria-label="پیام‌های چت سراسری">${chatListHTML()}</div>
   ${u&&chatBan?chatBanNoticeHTML():u&&!chatBanKnown?`<div class="chatBanNotice" role="alert"><b>⏳ وضعیت چت در حال بررسیه</b><p>${esc(chatBanErr||"یه لحظه صبر کن…")}</p></div>`:u?`<form class="chatForm" onsubmit="event.preventDefault();sendChatMsg()">
    <input id="chatInput" maxlength="${CHAT_MAX}" autocomplete="off" enterkeyhint="send"
@@ -1421,7 +1428,7 @@ function leagueRows(offset){
  .filter(r=>r.matches>0)
  .sort((a,b)=>b.score-a.score||b.kills-a.kills||b.wins-a.wins||b.assists-a.assists)}
 function leagueRowHTML(r,i){return `<div class="lbRow leagueRow"><span class="score">${r.score} ⭐</span>
- <span class="person"><img class="avatar" src="${safeImg(r.s.logo)}" alt=""><span class="personMain"><b>${esc(r.s.name)}</b>
+ <span class="person"><img class="avatar" src="${safeImg(r.s.logo)}" alt=""><span class="personMain"><b class="teamNameLink" onclick="showTeamProfile(decodeURIComponent('${jsArg(r.s.id)}'))">${esc(r.s.name)}</b>
  <small>${r.s.members.length}/6 عضو · 🎮 ${r.matches} بازی · 💀 ${r.kills} کیل · 🤝 ${r.assists} اسیست · 🍗 ${r.wins} برد${r.winBonus?` · 🏆 +${r.winBonus} اسکور تیم برنده`:""}</small></span></span>
  <span class="rank">${i===0?"👑":["🥈","🥉"][i-1]||i+1}</span></div>`}
 function leagueHTML(){
@@ -1439,6 +1446,259 @@ function leagueMiniHTML(){
  return `<div class="secHead"><h2>🏟️ لیگ هفتگی اسکوادها</h2><button type="button" onclick="go('board')">جدول کامل ‹</button></div>
  <section class="card leagueCard">${rows.length?rows.map(leagueRowHTML).join("")
   :'<p class="muted">این هفته هنوز امتیازی ثبت نشده؛ با اولین نتیجه تاییدشده جدول لیگ شروع می‌شود.</p>'}</section>`}
+
+
+/* --- 72) Best player of the week (owner 2026-12-28) ---
+   Same Saturday-Friday week as the squad league. Derived only
+   from manager-approved scores in that week; Console/PC filter
+   respected; honor only, no prize, no SQL needed. */
+function bestPlayerWeekRows(offset,tab){
+ const from=weekStart(offset).getTime(),to=from+7*864e5,agg={};
+ db.scores.filter(x=>x.approved&&+x.at>=from&&+x.at<to).forEach(x=>{
+  const u=db.users.find(y=>y.id===x.userId);
+  if(!u||(tab&&tab!=="all"&&groupOf(u)!==tab))return;
+  const a=agg[u.id]||(agg[u.id]={u,score:0,matches:0,kills:0,assists:0,deaths:0,wins:0,best:0});
+  const pts=scorePoints(x);
+  a.score+=pts;a.matches++;a.kills+=+x.kills||0;a.assists+=+x.assists||0;
+  a.deaths+=+x.deaths||0;if(+x.rankPoints>=50)a.wins++;
+  a.best=Math.max(a.best,pts)});
+ return Object.values(agg).map(a=>({...a,
+   kd:a.deaths?(a.kills/a.deaths).toFixed(2):String(a.kills)}))
+  .sort((a,b)=>b.score-a.score||b.kills-a.kills||b.wins-a.wins||
+   b.assists-a.assists||b.matches-a.matches||
+   a.u.displayName.localeCompare(b.u.displayName))}
+function bestPlayerWeekHTML(tab){
+ const rows=bestPlayerWeekRows(0,tab||"all"),top=rows[0];
+ const prev=bestPlayerWeekRows(-1,tab||"all")[0];
+ const from=weekStart(0),to=new Date(from.getTime()+6*864e5);
+ const fmt=d=>d.toLocaleDateString("fa-IR",{day:"numeric",month:"long"});
+ const scope=tab==="pc"?"PC":tab==="console"?"کنسول":"همه بازیکن‌ها";
+ const headHTML=`<div class="recordHead"><h3>🌟 بهترین بازیکن هفته</h3><span>Best Player of the Week · ${scope}</span></div>
+  <p class="muted small">هفته جاری: <b>${fmt(from)} تا ${fmt(to)}</b> (شنبه تا جمعه). بهترین بازیکن با جمع اسکور نتایج <b>تاییدشده مدیر در همین هفته</b> انتخاب می‌شود؛ هر هفته از صفر شروع می‌شود. فقط افتخار، بدون جایزه.</p>
+  ${prev?`<p class="leagueChamp">👑 بهترین بازیکن هفته قبل: <b>${esc(prev.u.displayName)}</b> با ${prev.score} ⭐ · 💀 ${prev.kills} کیل · 🍗 ${prev.wins} برد</p>`:""}`;
+ if(!top)return `<section class="card weekPlayerCard">${headHTML}
+  <p class="muted" style="text-align:center;padding:12px">این هفته هنوز نتیجه تاییدشده‌ای نیست؛ اولین نتیجه تاییدشده بهترین بازیکن هفته رو مشخص می‌کنه 🌟</p></section>`;
+ const squad=db.squads.find(sq=>sq.members.includes(top.u.id));
+ return `<section class="card weekPlayerCard">${headHTML}
+  <div class="killRecordHero">
+   <img class="avatar killRecordAvatar" src="${safeImg(top.u.photo)}" alt="">
+   <div class="killRecordMain">
+    <b class="killRecordName" onclick="showPlayer(decodeURIComponent('${jsArg(top.u.id)}'))">🌟 ${esc(top.u.displayName)}</b>
+    <small>${esc(top.u.platform)}${top.u.pubgId?" · PUBG ID: "+esc(top.u.pubgId):""}${squad?" · 🛡️ "+esc(squad.name):""}</small>
+    <span class="killRecordBreak">🎮 ${top.matches} بازی · 💀 ${top.kills} کیل · 🤝 ${top.assists} اسیست · ☠️ ${top.deaths} مرگ · 🍗 ${top.wins} برد · K/D ${top.kd}</span>
+   </div>
+   <div class="killRecordScore"><b>${top.score}</b><small>⭐ اسکور این هفته</small><span>بهترین مچ: ${top.best} ⭐</span></div>
+  </div>
+  <h4 class="recordSubTitle">🔥 برترین‌های این هفته</h4>
+  <div class="killRecordList">${rows.slice(0,5).map((r,i)=>`<div class="killRecordRow">
+    <span class="rank">${["🥇","🥈","🥉"][i]||i+1}</span>
+    <span class="person"><img class="avatar" src="${safeImg(r.u.photo)}" alt="">
+     <span class="personMain" onclick="showPlayer(decodeURIComponent('${jsArg(r.u.id)}'))"><b>${esc(r.u.displayName)}</b>
+     <small>${esc(r.u.platform)} · 🎮 ${r.matches} بازی · 💀 ${r.kills} کیل · 🤝 ${r.assists} اسیست · 🍗 ${r.wins} برد</small></span></span>
+    <span class="killRecordKills">${r.score} ⭐</span></div>`).join("")}</div>
+  <p class="muted small" style="margin-top:8px">اگر اسکور برابر شود، کیل بیشتر، بعد برد و اسیست بیشتر بهترین بازیکن هفته را مشخص می‌کند. نتیجه تاییدنشده یا هفته‌های قبل حساب نمی‌شود.</p>
+ </section>`}
+
+
+/* --- 87) Best duo of the week (owner pick 2026-12-28) ---
+   A duo = two members of the same squad, both with an approved
+   result this (Saturday-Friday) week. Duo score = sum of both
+   players' weekly scores. Console/PC respected; honor, no prize. */
+function bestDuoWeekRows(offset,tab){
+ const byId={};bestPlayerWeekRows(offset,"all").forEach(r=>byId[r.u.id]=r);
+ const seen=new Set(),rows=[];
+ db.squads.forEach(sq=>{
+  const mem=sq.members.map(id=>byId[id]).filter(r=>r&&r.matches>0&&
+   (!tab||tab==="all"||groupOf(r.u)===tab));
+  for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){
+   const a=mem[i],b=mem[j],key=[a.u.id,b.u.id].sort().join("|");
+   if(seen.has(key))continue;seen.add(key);
+   rows.push({a,b,squad:sq,score:a.score+b.score,matches:a.matches+b.matches,
+    kills:a.kills+b.kills,assists:a.assists+b.assists,deaths:a.deaths+b.deaths,
+    wins:a.wins+b.wins})}});
+ return rows.sort((x,y)=>y.score-x.score||y.kills-x.kills||y.wins-x.wins||
+  y.assists-x.assists||y.matches-x.matches)}
+function duoNames(r,cls){return `<span class="${cls||""}" onclick="showPlayer(decodeURIComponent('${jsArg(r.a.u.id)}'))">${esc(r.a.u.displayName)}</span> 🤝 <span class="${cls||""}" onclick="showPlayer(decodeURIComponent('${jsArg(r.b.u.id)}'))">${esc(r.b.u.displayName)}</span>`}
+function bestDuoWeekHTML(tab){
+ const rows=bestDuoWeekRows(0,tab||"all"),top=rows[0];
+ const prev=bestDuoWeekRows(-1,tab||"all")[0];
+ const from=weekStart(0),to=new Date(from.getTime()+6*864e5);
+ const fmt=d=>d.toLocaleDateString("fa-IR",{day:"numeric",month:"long"});
+ const scope=tab==="pc"?"PC":tab==="console"?"کنسول":"همه بازیکن‌ها";
+ const headHTML=`<div class="recordHead"><h3>👥 بهترین دو نفره هفته</h3><span>Best Duo of the Week · ${scope}</span></div>
+  <p class="muted small">هفته جاری: <b>${fmt(from)} تا ${fmt(to)}</b> (شنبه تا جمعه). دو نفره یعنی دو عضو یک اسکواد که هر دو این هفته نتیجه <b>تاییدشده مدیر</b> دارن؛ اسکور دو نفره = جمع اسکور هر دو نفر در همین هفته. فقط افتخار، بدون جایزه.</p>
+  ${prev?`<p class="leagueChamp">👑 بهترین دو نفره هفته قبل: <b>${esc(prev.a.u.displayName)} 🤝 ${esc(prev.b.u.displayName)}</b> (${esc(prev.squad.name)}) با ${prev.score} ⭐</p>`:""}`;
+ if(!top)return `<section class="card duoWeekCard">${headHTML}
+  <p class="muted" style="text-align:center;padding:12px">این هفته هنوز دو نفره‌ای کامل نشده؛ وقتی دو عضو یک اسکواد هر دو نتیجه تاییدشده بگیرن، بهترین دو نفره هفته اینجا میاد 👥</p></section>`;
+ return `<section class="card duoWeekCard">${headHTML}
+  <div class="killRecordHero duoHero">
+   <span class="duoAvatars"><img class="avatar killRecordAvatar" src="${safeImg(top.a.u.photo)}" alt=""><img class="avatar killRecordAvatar duoSecond" src="${safeImg(top.b.u.photo)}" alt=""></span>
+   <div class="killRecordMain">
+    <b class="killRecordName duoName">${duoNames(top)}</b>
+    <small>🛡️ ${esc(top.squad.name)} · ${esc(top.a.u.platform)} / ${esc(top.b.u.platform)}</small>
+    <span class="killRecordBreak">🎮 ${top.matches} بازی · 💀 ${top.kills} کیل · 🤝 ${top.assists} اسیست · ☠️ ${top.deaths} مرگ · 🍗 ${top.wins} برد</span>
+    <span class="killRecordBreak">${esc(top.a.u.displayName)}: ${top.a.score} ⭐ · ${esc(top.b.u.displayName)}: ${top.b.score} ⭐</span>
+   </div>
+   <div class="killRecordScore"><b>${top.score}</b><small>⭐ اسکور دو نفره این هفته</small></div>
+  </div>
+  <h4 class="recordSubTitle">🔥 برترین دو نفره‌های این هفته</h4>
+  <div class="killRecordList">${rows.slice(0,5).map((r,i)=>`<div class="killRecordRow">
+    <span class="rank">${["🥇","🥈","🥉"][i]||i+1}</span>
+    <span class="person"><img class="avatar" src="${safeImg(r.a.u.photo)}" alt=""><img class="avatar duoSecond" src="${safeImg(r.b.u.photo)}" alt="">
+     <span class="personMain"><b>${duoNames(r)}</b>
+     <small>🛡️ ${esc(r.squad.name)} · 🎮 ${r.matches} بازی · 💀 ${r.kills} کیل · 🤝 ${r.assists} اسیست · 🍗 ${r.wins} برد</small></span></span>
+    <span class="killRecordKills">${r.score} ⭐</span></div>`).join("")}</div>
+  <p class="muted small" style="margin-top:8px">اگر اسکور برابر شود، کیل بیشتر، بعد برد و اسیست بیشتر بهترین دو نفره را مشخص می‌کند. نتیجه تاییدنشده یا هفته‌های قبل حساب نمی‌شود.</p>
+ </section>`}
+
+/* --- 88) Squad stats (owner pick 2026-12-28) ---
+   Full all-time stats per squad from manager-approved results:
+   members, matches, kills, assists, deaths, wins, K/D, team score
+   (incl. winning-team bonus), this week's league score and the
+   squad's best player. Honor only, no prize, no SQL needed. */
+function squadStatsRows(){
+ const weekly={};leagueRows(0).forEach(r=>weekly[r.s.id]=r.score);
+ return db.squads.map(sq=>{
+  const rows=db.scores.filter(x=>x.approved&&sq.members.includes(x.userId));
+  const kills=rows.reduce((a,x)=>a+(+x.kills||0),0),
+   assists=rows.reduce((a,x)=>a+(+x.assists||0),0),
+   deaths=rows.reduce((a,x)=>a+(+x.deaths||0),0),
+   wins=rows.filter(x=>+x.rankPoints>=50).length;
+  const best=sq.members.map(id=>db.users.find(u=>u.id===id)).filter(Boolean)
+   .map(u=>({u,score:scoreOf(u.id)})).sort((a,b)=>b.score-a.score)[0];
+  const team=squadTeamScore(sq);
+  return{s:sq,members:sq.members.length,matches:rows.length,kills,assists,deaths,wins,
+   kd:deaths?(kills/deaths).toFixed(2):String(kills),
+   wr:rows.length?Math.round(wins/rows.length*100)+"%":"—",
+   team,winBonus:squadWinBonus(sq),weekly:weekly[sq.id]||0,best,
+   avg:sq.members.length?Math.round(team/sq.members.length):0}})
+ .sort((a,b)=>b.team-a.team||b.kills-a.kills||b.wins-a.wins||b.matches-a.matches||
+  a.s.name.localeCompare(b.s.name))}
+function squadStatsHTML(){
+ const rows=squadStatsRows();
+ return `<section class="card squadStatsCard">
+  <div class="recordHead"><h3>📊 آمار اسکوادها</h3><span>Squad Stats</span></div>
+  <p class="muted small">آمار کامل هر اسکواد از نتایج <b>تاییدشده مدیر</b>: بازی، کیل، اسیست، مرگ، برد، K/D، اسکور تیم (با 🏆 اسکور تیم برنده)، اسکور لیگ این هفته و بهترین بازیکن اسکواد. فقط افتخار، بدون جایزه.</p>
+  ${rows.length?rows.map((r,i)=>`<div class="squadStatRow">
+    <div class="squadStatHead"><span class="rank">${i===0&&r.team>0?"👑":i+1}</span>
+     <img class="avatar" src="${safeImg(r.s.logo)}" alt="">
+     <span class="personMain"><b>${esc(r.s.name)}</b>
+     <small>${r.members}/6 عضو${r.best?" · 🌟 بهترین بازیکن: "+esc(r.best.u.displayName)+" ("+r.best.score+" ⭐)":""}</small></span>
+     <span class="killRecordKills">${r.team} ⭐</span></div>
+    <div class="squadStatChips">
+     <span>🎮 ${r.matches} بازی</span><span>💀 ${r.kills} کیل</span><span>🤝 ${r.assists} اسیست</span>
+     <span>☠️ ${r.deaths} مرگ</span><span>🍗 ${r.wins} برد (${r.wr})</span><span>K/D ${r.kd}</span>
+     <span>🏟️ این هفته ${r.weekly} ⭐</span><span>👤 میانگین هر عضو ${r.avg} ⭐</span>
+     ${r.winBonus?`<span>🏆 +${r.winBonus} اسکور تیم برنده</span>`:""}</div>
+   </div>`).join("")
+  :'<p class="muted" style="text-align:center;padding:14px">هنوز اسکوادی ساخته نشده؛ اولین اسکواد رو بساز تا آمارش اینجا بیاد 📊</p>'}
+ </section>`}
+
+/* --- 89) Friendly elimination tournament (owner pick 2026-12-28) ---
+   Squads enter per platform (Console/PC separate); seeding by team
+   score, top seeds get byes, single-elimination bracket until a
+   champion. A member of the winning squad records each win
+   (server-checked RPC). Entries/winners in Supabase
+   (supabase-elimination.sql); before that SQL runs the section
+   says so honestly. Friendly only, no prize. */
+let elimEntries=null,elimWinners=[],elimLoading=false,elimErr="";
+async function loadElim(force){
+ if(elimLoading||(elimEntries&&!force))return;
+ if(typeof sb==="undefined"||!sb){elimEntries=[];elimErr="بک‌اند وصل نیست.";return}
+ elimLoading=true;
+ try{
+  const[e,w]=await Promise.all([
+   sb.from("elim_entries").select("*").order("created_at"),
+   sb.from("elim_winners").select("*")]);
+  if(e.error)throw e.error;if(w.error)throw w.error;
+  elimEntries=e.data||[];elimWinners=w.data||[];elimErr="";
+ }catch(err){elimEntries=elimEntries||[];
+  elimErr="تورنمنت حذفی هنوز فعال نشده؛ مدیر باید یک بار فایل supabase-elimination.sql رو اجرا کنه."}
+ elimLoading=false;if(view==="maps"||view==="modes")render()}
+function elimSeedOrder(n){let order=[1];
+ while(order.length<n){const m=order.length*2,next=[];
+  order.forEach(x=>{next.push(x);next.push(m+1-x)});order=next}
+ return order}
+function elimBracket(entries){
+ const seeded=[...entries].map(e=>({...e,
+   squad:db.squads.find(s=>s.id===e.squad_id)||{id:e.squad_id,name:e.squad_name,members:[]}}))
+  .sort((a,b)=>squadTeamScore(b.squad)-squadTeamScore(a.squad)||
+   String(a.created_at).localeCompare(String(b.created_at)));
+ if(seeded.length<2)return{seeded,rounds:[],champion:null};
+ let size=2;while(size<seeded.length)size*=2;
+ let slots=elimSeedOrder(size).map(seed=>seeded[seed-1]||null);
+ const rounds=[];let champion=null;
+ while(slots.length>=2){
+  const roundNo=rounds.length+1,matches=[],next=[];
+  for(let i=0;i<slots.length;i+=2){
+   const a=slots[i],b=slots[i+1];
+   let winner=null,key="";
+   if(a&&!b)winner=a;else if(b&&!a)winner=b;
+   else if(a&&b){key=platformFilter+"|"+roundNo+"|"+(i/2)+"|"+a.squad_id+"|"+b.squad_id;
+    const w=elimWinners.find(x=>x.match_key===key);
+    winner=w?(w.winner_squad_id===a.squad_id?a:w.winner_squad_id===b.squad_id?b:null):null}
+   matches.push({a,b,winner,key,bye:!!(winner&&(!a||!b))});
+   next.push(winner)}
+  rounds.push(matches);
+  if(slots.length===2){champion=matches[0].bye?null:matches[0].winner;break}
+  slots=next}
+ return{seeded,rounds,champion}}
+async function enterElim(squadId){
+ if(!me())return go("auth");
+ const s=db.squads.find(x=>x.id===squadId);
+ if(!s||!s.members.includes(meId))return toast("فقط عضو اسکواد می‌تونه اسکوادش رو وارد تورنمنت حذفی کنه 🛡️");
+ const{error}=await sb.from("elim_entries").insert(
+  {squad_id:s.id,squad_name:s.name,platform_group:platformFilter,entered_by:meId});
+ if(error)return toast(/duplicate|unique/i.test(error.message)?"اسکوادت قبلاً وارد تورنمنت حذفی شده ✓":
+  /relation|does not exist/i.test(error.message)?"تورنمنت حذفی هنوز فعال نشده؛ به مدیر بگو SQL تورنمنت حذفی رو اجرا کنه":
+  "ثبت نشد: "+error.message);
+ toast("⚔️ اسکوادت وارد تورنمنت حذفی دوستانه شد");loadElim(true)}
+async function leaveElim(squadId){
+ const{error}=await sb.from("elim_entries").delete()
+  .eq("squad_id",squadId).eq("platform_group",platformFilter);
+ if(error)return toast("حذف نشد: "+error.message);
+ toast("اسکوادت از تورنمنت حذفی بیرون اومد");loadElim(true)}
+async function setElimWinner(key,winnerId,name){
+ if(!me())return go("auth");
+ if(!confirm("برد «"+name+"» ثبت شود؟ برنده به مرحله بعد می‌رود."))return;
+ const{error}=await sb.rpc("set_elim_winner",
+  {p_key:key,p_group:platformFilter,p_winner:winnerId});
+ if(error)return toast(/function|does not exist/i.test(error.message)?
+  "تورنمنت حذفی هنوز فعال نشده؛ به مدیر بگو SQL تورنمنت حذفی رو اجرا کنه":
+  "ثبت برد نشد: "+error.message);
+ toast("🏆 برد «"+name+"» ثبت شد");loadElim(true)}
+function elimRoundName(roundIdx,totalRounds){
+ const left=totalRounds-roundIdx;
+ return left===1?"🏆 فینال":left===2?"نیمه‌نهایی":left===3?"یک‌چهارم نهایی":"مرحله "+(roundIdx+1).toLocaleString("fa-IR")}
+function elimSection(){
+ if(elimEntries===null){loadElim();return `<section class="card elimCard"><h3>⚔️ تورنمنت حذفی دوستانه · Elimination</h3><p class="muted small">⏳ در حال آوردن اسکوادهای تورنمنت…</p></section>`}
+ const entries=(elimEntries||[]).filter(e=>e.platform_group===platformFilter);
+ const{rounds,champion}=elimBracket(entries);
+ const mine=mySquads();
+ const side=(e,m)=>{if(!e)return `<span class="elimTbd">— در انتظار برنده مرحله قبل</span>`;
+  const won=m.winner&&m.winner.squad_id===e.squad_id;
+  const canRecord=me()&&m.a&&m.b&&!m.winner&&e.squad.members.includes(meId);
+  return `<span class="elimSide ${won?"won":""}"><img class="avatar elimAvatar" src="${safeImg(e.squad.logo)}" alt=""><b>${esc(e.squad.name)}</b>${won?" 🏆":""}
+   ${canRecord?`<button type="button" class="miniBtn gold" onclick="setElimWinner(decodeURIComponent('${jsArg(m.key)}'),decodeURIComponent('${jsArg(e.squad_id)}'),decodeURIComponent('${jsArg(e.squad.name)}'))">🏆 ما بردیم</button>`:""}</span>`};
+ return `<section class="card elimCard">
+  <h3>⚔️ تورنمنت حذفی دوستانه · Friendly Elimination</h3>
+  <p class="muted small">اسکوادها دوتا‌دوتا بازی می‌کنن، بازنده حذف می‌شه و برنده می‌ره مرحله بعد تا قهرمان مشخص شه (${platformFilter==="pc"?"PC":"کنسول"} جدا). سیدبندی با اسکور تیمه و اسکوادهای قوی‌تر اول استراحت (bye) می‌گیرن. هر اسکواد حداکثر ۶ عضو داره ولی توی بازی <b>۴ نفر</b> بازی می‌کنن. دوستانه و بدون جایزه؛ فقط افتخار.</p>
+  ${elimErr?`<p class="muted small">⚠️ ${esc(elimErr)}</p>`:""}
+  <p class="small"><b>${entries.length}</b> اسکواد وارد تورنمنت شدن${entries.length?": "+entries.map(e=>esc(e.squad_name)).join("، "):""}</p>
+  ${champion?`<p class="leagueChamp elimChamp">👑 قهرمان تورنمنت حذفی: <b>${esc(champion.squad.name)}</b> 🏆</p>`:""}
+  ${rounds.length?rounds.map((matches,ri)=>`<h4 class="recordSubTitle">${elimRoundName(ri,rounds.length)}</h4>
+   <div class="drawPairs">${matches.map((m,i)=>`<div class="drawPair elimPair">
+    <span class="drawNo">بازی ${(i+1).toLocaleString("fa-IR")}</span>
+    ${side(m.a,m)}<span class="drawVs">⚔️ در برابر</span>${m.b?side(m.b,m):'<span class="elimTbd">— استراحت (bye)</span>'}
+   </div>`).join("")}</div>`).join("")
+  :'<p class="muted small">حداقل ۲ اسکواد لازم است تا تورنمنت حذفی شروع شود.</p>'}
+  <p class="muted small">بعد از هر بازی، یکی از اعضای اسکواد برنده دکمه «🏆 ما بردیم» رو می‌زنه تا برنده به مرحله بعد بره.</p>
+  ${me()?mine.length?mine.map(s=>entries.some(e=>e.squad_id===s.id)
+    ?`<button type="button" class="miniBtn" onclick="leaveElim(decodeURIComponent('${jsArg(s.id)}'))">🚪 خروج «${esc(s.name)}» از تورنمنت</button>`
+    :`<button type="button" class="miniBtn gold" onclick="enterElim(decodeURIComponent('${jsArg(s.id)}'))">⚔️ ورود «${esc(s.name)}» به تورنمنت حذفی</button>`).join(" ")
+   :'<button type="button" class="miniBtn gold" onclick="go(\'squads\')">اول اسکواد بساز یا عضو شو 🛡️</button>'
+  :'<button type="button" class="miniBtn gold" onclick="go(\'auth\')">ورود برای شرکت در تورنمنت حذفی</button>'}
+ </section>`}
 
 /* --- 12) Weapon guide (PC / Console) --- */
 let weaponClass="all",weaponQuery="";
@@ -1672,6 +1932,75 @@ function chickenCongratsHTML(full){
  ${previous.length?`<section class="card chickenPrevious"><h3>🍗 چیکن‌های قبلی</h3>
   <div class="chickenPrevList">${previous.map(x=>{const d=chickenData(x);return d?`<button type="button" onclick="showChickenCard(decodeURIComponent('${jsArg(x.id)}'))">
    <img class="avatar" src="${safeImg(d.u.photo)}" alt=""><span><b>${esc(d.u.displayName)}</b><small>${esc(d.u.platform)}${d.date?" · "+d.date:""} · ${d.points} ⭐</small></span><span aria-hidden="true">‹</span></button>`:""}).join("")}</div></section>`:""}`}
+/* ===== 115) Chicken museum (owner pick 2026-12-28) =====
+   A museum gallery of EVERY manager-approved rank-1 chicken:
+   numbered exhibits (oldest = #001), museum stats, Console/PC
+   filter and search. Tapping an exhibit opens its congrats card.
+   Approved results only; no SQL, honor only, no prize. */
+let museumTab="all",museumQuery="";
+function museumExhibits(){
+ const wins=chickenWins(),total=wins.length;
+ return wins.map((x,i)=>({x,d:chickenData(x),no:total-i})).filter(r=>r.d)}
+function museumFiltered(){
+ const q=museumQuery.trim().toLowerCase();
+ return museumExhibits().filter(r=>
+  (museumTab==="all"||groupOf(r.d.u)===museumTab)&&
+  (!q||r.d.u.displayName.toLowerCase().includes(q)||
+   String(r.d.u.pubgId||"").toLowerCase().includes(q)||
+   String(r.d.squad?.name||"").toLowerCase().includes(q)))}
+function museumListHTML(){
+ const rows=museumFiltered();
+ if(!rows.length)return '<p class="muted" style="text-align:center;padding:16px">🏛️ توی این بخش موزه هنوز چیکنی نیست.</p>';
+ return `<div class="museumGrid">${rows.map(r=>{const{x,u}= {x:r.x,u:r.d.u};return `
+  <button type="button" class="museumExhibit" onclick="showChickenCard(decodeURIComponent('${jsArg(x.id)}'))" aria-label="چیکن شماره ${r.no} ${esc(u.displayName)}">
+   <span class="museumPlaque">🍗 #${String(r.no).padStart(3,"0")}</span>
+   <img class="avatar museumAvatar" src="${safeImg(u.photo)}" alt="">
+   <b>${esc(u.displayName)}</b>
+   <small>${esc(u.platform)}${r.d.squad?" · 🛡️ "+esc(r.d.squad.name):""}${r.d.date?" · 📅 "+r.d.date:""}</small>
+   <span class="museumNums">💀 ${+x.kills||0} · 🤝 ${+x.assists||0} · <b>${r.d.points} ⭐</b></span>
+  </button>`}).join("")}</div>`}
+function renderMuseumList(){const el=document.getElementById("museumList");if(el)el.innerHTML=museumListHTML()}
+function openMuseum(){go("board");setTimeout(()=>document.getElementById("museumSection")?.scrollIntoView({behavior:"smooth",block:"start"}),80)}
+function chickenMuseumHTML(){
+ const all=museumExhibits();
+ const headHTML=`<div class="secHead"><h2>🏛️ موزه چیکن‌ها</h2><span class="museumCount">${all.length} چیکن</span></div>`;
+ if(!all.length)return `${headHTML}<section class="card museumCard" id="museumSection">
+  <div class="museumEmpty"><span aria-hidden="true">🏛️🍗</span>
+  <h3>موزه هنوز خالیه</h3>
+  <p class="muted">اولین بازیکنی که رتبه ۱ بگیره و مدیر نتیجه‌اش رو تایید کنه، چیکنش با پلاک <b>#001</b> همینجا توی موزه میاد. هر چیکن تاییدشده یه اثر موزه‌ای می‌شه؛ نتیجه تاییدنشده وارد موزه نمی‌شه.</p></div></section>`;
+ const winners=new Set(all.map(r=>r.d.u.id)).size;
+ const consoleN=all.filter(r=>groupOf(r.d.u)==="console").length,pcN=all.length-consoleN;
+ const first=all[all.length-1],latest=all[0];
+ const best=[...all].sort((a,b)=>b.d.points-a.d.points||(+b.x.kills||0)-(+a.x.kills||0))[0];
+ const agg={};all.forEach(r=>{const a=agg[r.d.u.id]||(agg[r.d.u.id]={u:r.d.u,n:0});a.n++});
+ const collector=Object.values(agg).sort((a,b)=>b.n-a.n)[0];
+ const stat=(ic,val,lbl)=>`<span class="museumStat"><b>${ic} ${val}</b><small>${lbl}</small></span>`;
+ return `${headHTML}<section class="card museumCard" id="museumSection">
+  <p class="muted small">همه چیکن‌های تاییدشده تاریخ سایت اینجاست؛ قدیمی‌ترین <b>#001</b> و جدیدترین آخرین شماره رو داره. روی هر اثر بزن تا کارت تبریک چیکنش باز بشه. فقط افتخار، بدون جایزه 🧡</p>
+  <div class="museumStats">
+   ${stat("🍗",all.length,"چیکن موزه")}
+   ${stat("👑",winners,"قهرمان متفاوت")}
+   ${stat("🎮",consoleN,"چیکن کنسول")}
+   ${stat("🖥️",pcN,"چیکن PC")}
+  </div>
+  <div class="museumRecords">
+   <p>🏺 <b>اولین چیکن موزه:</b> <button type="button" class="museumLink" onclick="showPlayer(decodeURIComponent('${jsArg(first.d.u.id)}'))">${esc(first.d.u.displayName)}</button> (#001${first.d.date?" · "+first.d.date:""})</p>
+   <p>✨ <b>جدیدترین اثر:</b> <button type="button" class="museumLink" onclick="showPlayer(decodeURIComponent('${jsArg(latest.d.u.id)}'))">${esc(latest.d.u.displayName)}</button> (#${String(latest.no).padStart(3,"0")}${latest.d.date?" · "+latest.d.date:""})</p>
+   <p>💎 <b>گران‌ترین اثر:</b> <button type="button" class="museumLink" onclick="showPlayer(decodeURIComponent('${jsArg(best.d.u.id)}'))">${esc(best.d.u.displayName)}</button> با ${best.d.points} ⭐ و ${+best.x.kills||0} کیل</p>
+   <p>🗄️ <b>بزرگ‌ترین کلکسیون:</b> <button type="button" class="museumLink" onclick="showPlayer(decodeURIComponent('${jsArg(collector.u.id)}'))">${esc(collector.u.displayName)}</button> با ${collector.n} چیکن</p>
+  </div>
+  ${platformTabs(museumTab,"museumTab")}
+  <div class="search"><span>🔍</span><input id="museumQ" placeholder="جستجو در موزه: اسم بازیکن، PUBG ID یا اسکواد..." value="${esc(museumQuery)}" oninput="museumQuery=this.value;renderMuseumList()"></div>
+  <div id="museumList">${museumListHTML()}</div>
+ </section>`}
+function chickenMuseumMiniHTML(){
+ const all=museumExhibits(),latest=all[0];
+ return `<div class="secHead"><h2>🏛️ موزه چیکن‌ها</h2><button type="button" onclick="openMuseum()">ورود به موزه ‹</button></div>
+ <section class="card museumMini">
+  ${latest?`<p>🍗 تا الان <b>${all.length} چیکن تاییدشده</b> توی موزه‌ست؛ جدیدترین اثر مال <b>${esc(latest.d.u.displayName)}</b> با پلاک <b>#${String(latest.no).padStart(3,"0")}</b> و ${latest.d.points} ⭐.</p>`
+  :'<p>🏛️ موزه چیکن‌ها منتظر اولین چیکن تاییدشده‌ست؛ اولین قهرمان پلاک <b>#001</b> رو می‌گیره.</p>'}
+  <button type="button" class="goldBtn wide" onclick="openMuseum()">🏛️ دیدن همه چیکن‌های موزه</button>
+ </section>`}
 function showChickenCard(id){
  const score=db.scores.find(x=>x.id===id),d=chickenData(score);
  if(!d)return toast("🍗 این نتیجه چیکن تاییدشده نیست");
@@ -1911,6 +2240,312 @@ function championsMiniHTML(){
  <section class="card championsCard">${entries.length
    ?`<div class="champGrid">${entries.map(championTileHTML).join("")}</div>`
    :'<p class="muted">هنوز قهرمانی ثبت نشده؛ با اولین نتیجه تاییدشده اینجا قهرمان‌ها میان 🏆</p>'}</section>`}
+
+
+/* ===== 104) Custom invite card (owner pick 2026-12-28) =====
+   A shareable/downloadable invitation for the next custom: the
+   accepted auto custom if one exists, otherwise the mode closest
+   to the 8-player auto-accept line. Real registration data only;
+   PNG drawn on-device with Canvas. No SQL, no prize. */
+function invitePlan(group){
+ const g=group||platformFilter;
+ const accepted=nextAutoCustom(g);
+ if(accepted)return accepted;
+ return Object.keys(MODES).map(m=>autoCustomPlan(m,g))
+  .sort((a,b)=>b.people-a.people)[0]}
+function inviteData(group){
+ const p=invitePlan(group);if(!p)return null;
+ return{p,modeName:MODES[p.mode].name,groupLabel:p.group==="pc"?"PC":"کنسول",
+  when:p.accepted?autoPlanDateText(p)+" · ساعت "+customTimeLabel(p.time)
+   :"فردای روزی که به ۸ نفر برسد · ساعت با رأی‌گیری/قرعه‌کشی",
+  status:p.accepted?"✅ کاستوم خودکار تأیید شده"
+   :"⏳ "+p.people+" از ۸ نفر — "+(8-p.people)+" نفر دیگر تا تأیید خودکار"}}
+function inviteText(d){
+ return "🎮 دعوت به کاستوم Pubg console!\n"+
+  "🏆 "+d.modeName+" · "+d.groupLabel+" (کنسول و PC جدا)\n"+
+  "🗺️ مپ: "+d.p.map+"\n📅 "+d.when+"\n"+d.status+"\n"+
+  "بیا توی سایت ثبت‌نام کن، مپ و ساعت رو رأی بده و اسکوادت رو بیار.\n"+
+  "رقابت دوستانه کنسول و PC ایران؛ بدون جایزه، فقط افتخار 🧡\n"+
+  "https://pubg-tournament-ir.github.io/pubg-tournament-ir/"}
+function customInviteHTML(){
+ const d=inviteData();if(!d)return"";
+ return `<div class="secHead"><h2>🎟️ کارت دعوت کاستوم</h2></div>
+ <section class="card inviteCard">
+  <div class="inviteTop"><span>🪖 Pubg console</span><span>🎟️ دعوت‌نامه کاستوم</span></div>
+  <h3 class="inviteTitle">🎮 ${esc(d.modeName)}</h3>
+  <p class="inviteSub">${d.groupLabel} · کنسول و PC جدا · 🗺️ مپ <b>${esc(d.p.map)}</b></p>
+  <div class="inviteStats">
+   <span><b>${d.p.people}/8</b><small>👥 نفر ثبت‌نام‌کرده</small></span>
+   <span><b>${esc(customTimeLabel(d.p.time))}</b><small>🕘 ساعت پیشتاز/انتخابی</small></span>
+   <span><b>${d.p.accepted?"✅ تأیید شده":"⏳ در انتظار ۸ نفر"}</b><small>وضعیت کاستوم</small></span>
+  </div>
+  <p class="inviteWhen">📅 ${esc(d.when)}</p>
+  <p class="muted small">${esc(d.status)} · این کارت رو دانلود کن یا اشتراک بذار تا دوستات بیان ثبت‌نام کنن. بدون جایزه، فقط افتخار 🧡</p>
+  <div class="chickenActions">
+   <button type="button" class="chickenAction primary" onclick="downloadInviteCard(this)">⬇️ دانلود کارت دعوت</button>
+   <button type="button" class="chickenAction" onclick="shareInviteCard(this)">📤 اشتراک‌گذاری</button>
+   <button type="button" class="chickenAction" onclick="copyInviteText()">📋 کپی متن دعوت</button>
+  </div>
+ </section>`}
+async function copyInviteText(){
+ const d=inviteData();if(!d)return toast("🎟️ کاستومی برای دعوت نیست");
+ const text=inviteText(d);
+ try{
+  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
+  else{const t=document.createElement("textarea");t.value=text;
+   t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);
+   t.select();document.execCommand("copy");t.remove()}
+  toast("📋 متن دعوت کاستوم کپی شد")
+ }catch(e){toast(text)}}
+async function makeInviteCardBlob(){
+ const d=inviteData();if(!d)return null;
+ const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;
+ const ctx=canvas.getContext("2d");if(!ctx)return null;
+ const grad=ctx.createLinearGradient(0,0,1080,1350);
+ grad.addColorStop(0,"#431407");grad.addColorStop(.45,"#9a3412");
+ grad.addColorStop(.8,"#f97316");grad.addColorStop(1,"#fbbf24");
+ ctx.fillStyle=grad;ctx.fillRect(0,0,1080,1350);
+ const glow=ctx.createRadialGradient(540,480,40,540,480,640);
+ glow.addColorStop(0,"rgba(255,247,237,.5)");glow.addColorStop(1,"rgba(255,247,237,0)");
+ ctx.fillStyle=glow;ctx.fillRect(0,0,1080,1350);
+ ctx.strokeStyle="rgba(255,247,237,.85)";ctx.lineWidth=5;
+ chickenRoundRect(ctx,38,38,1004,1274,48);ctx.stroke();
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ const fit=(text,max,size,weight="900")=>{
+  let s=size;ctx.font=weight+" "+s+"px Vazirmatn, Arial, sans-serif";
+  while(ctx.measureText(text).width>max&&s>24){s-=3;
+   ctx.font=weight+" "+s+"px Vazirmatn, Arial, sans-serif"}return s};
+ ctx.direction="ltr";ctx.fillStyle="#fff7ed";
+ fit("🪖 Pubg console · Console / PC",880,38,"800");
+ ctx.fillText("🪖 Pubg console · Console / PC",540,100);
+ ctx.font="130px Arial, sans-serif";ctx.fillText("🎟️🎮",540,240);
+ ctx.direction="rtl";ctx.fillStyle="#ffffff";
+ fit("دعوت به کاستوم!",920,84);ctx.fillText("دعوت به کاستوم!",540,370);
+ ctx.fillStyle="#ffd166";ctx.direction="ltr";
+ fit(d.modeName,920,76);ctx.fillText(d.modeName,540,470);
+ ctx.direction="rtl";ctx.fillStyle="#fff7ed";
+ const sub=d.groupLabel+" · کنسول و PC جدا · 🗺️ مپ "+d.p.map;
+ fit(sub,920,44,"800");ctx.fillText(sub,540,560);
+ const stats=[[d.p.people+"/8","👥 نفر ثبت‌نام‌کرده"],
+  [customTimeLabel(d.p.time),"🕘 ساعت کاستوم"],
+  [d.p.accepted?"✅ تأیید شده":"⏳ "+(8-d.p.people)+" نفر دیگر","وضعیت کاستوم"]];
+ stats.forEach(([v,t],i)=>{
+  const x=72+i*320,y=640,w=296,h=150;
+  ctx.fillStyle="rgba(67,20,7,.42)";chickenRoundRect(ctx,x,y,w,h,28);ctx.fill();
+  ctx.strokeStyle="rgba(255,247,237,.55)";ctx.lineWidth=2;ctx.stroke();
+  ctx.direction="rtl";ctx.fillStyle="#ffffff";fit(v,w-24,44);ctx.fillText(v,x+w/2,y+52);
+  ctx.fillStyle="#ffedd5";fit(t,w-24,30,"700");ctx.fillText(t,x+w/2,y+108)});
+ ctx.fillStyle="#fff7ed";ctx.direction="rtl";
+ fit("📅 "+d.when,920,40,"800");ctx.fillText("📅 "+d.when,540,890);
+ fit(d.status,920,38,"800");ctx.fillText(d.status,540,960);
+ fit("بیا ثبت‌نام کن، مپ و ساعت رو رأی بده و اسکوادت رو بیار!",920,40,"800");
+ ctx.fillText("بیا ثبت‌نام کن، مپ و ساعت رو رأی بده و اسکوادت رو بیار!",540,1050);
+ fit("رقابت دوستانه؛ بدون جایزه، فقط افتخار 🧡",920,36,"800");
+ ctx.fillText("رقابت دوستانه؛ بدون جایزه، فقط افتخار 🧡",540,1130);
+ ctx.direction="ltr";ctx.fillStyle="#ffffff";
+ fit("pubg-tournament-ir.github.io/pubg-tournament-ir",920,32,"800");
+ ctx.fillText("pubg-tournament-ir.github.io/pubg-tournament-ir",540,1225);
+ return new Promise(resolve=>{
+  if(canvas.toBlob)canvas.toBlob(resolve,"image/png");else resolve(null)})}
+async function downloadInviteCard(btn){
+ return withChickenButton(btn,async()=>{
+  const blob=await makeInviteCardBlob();
+  if(!blob)return toast("❌ کارت دعوت ساخته نشد؛ یک بار دیگر امتحان کن");
+  saveChickenBlob(blob,"custom-invite.png");
+  toast("⬇️ کارت دعوت کاستوم دانلود شد 🎟️")})}
+async function shareInviteCard(btn){
+ return withChickenButton(btn,async()=>{
+  const d=inviteData(),blob=d&&await makeInviteCardBlob();
+  if(!blob)return toast("❌ کارت دعوت ساخته نشد؛ یک بار دیگر امتحان کن");
+  const file=new File([blob],"custom-invite.png",{type:"image/png"});
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+   try{await navigator.share({title:"🎟️ کارت دعوت کاستوم",
+    text:inviteText(d),files:[file]});
+    toast("📤 کارت دعوت اشتراک‌گذاری شد");return}
+   catch(e){if(e?.name==="AbortError")return}}
+  saveChickenBlob(blob,file.name);
+  toast("📤 اشتراک مستقیم فایل روی این مرورگر نیست؛ کارت دانلود شد تا خودت بفرستی")})}
+
+/* ===== 105) Map wheel (owner pick 2026-12-28) =====
+   Spin a wheel over the mode's real map list (MAIN maps for
+   Battle/Instate, TDM maps for Deathmatch/Sniper). The result is
+   read from the final wheel angle; a registered player can send
+   it straight in as their map request. Fun only, no SQL. */
+let mapWheelMode="battle",mapWheelDeg=0,mapWheelResult="",mapWheelSpinning=false;
+const WHEEL_COLORS=["#f97316","#ffd166","#fb923c","#fff7ed","#ea580c",
+ "#fbbf24","#fdba74","#ff8a00","#ffedd5","#c2410c"];
+function wheelMaps(mode){return MODES[mode||mapWheelMode].maps}
+function wheelIndexForAngle(deg,count){
+ const seg=360/count;
+ const pos=(((-deg)%360)+360)%360;
+ return Math.floor(((pos+seg/2)%360)/seg)%count}
+function mapWheelHTML(){
+ const maps=wheelMaps(),seg=360/maps.length;
+ const grad=maps.map((m,i)=>WHEEL_COLORS[i%WHEEL_COLORS.length]+" "+
+  (i*seg-seg/2)+"deg "+((i+1)*seg-seg/2)+"deg").join(",");
+ const labels=maps.map((m,i)=>{
+  const a=i*seg;
+  return `<span class="wheelLabel" style="transform:rotate(${a}deg) translateY(-118px)">${esc(m)}</span>`}).join("");
+ const voted=me()&&me().mapReq&&me().mapReq.mode===mapWheelMode&&
+  me().mapReq.map===mapWheelResult;
+ return `<section class="card mapWheelCard">
+  <div class="recordHead"><h3>🎡 چرخ انتخاب مپ</h3><span>Map Wheel</span></div>
+  <p class="muted small">مود رو انتخاب کن و چرخ رو بچرخون؛ مپی که زیر نشونه وایسه انتخاب چرخه. اگه توی اون مود ثبت‌نام کردی، می‌تونی همون رو مستقیم درخواست مپت کنی. فقط برای تفریح 🎡</p>
+  <div class="chips">${Object.entries(MODES).map(([k,m])=>
+   `<button type="button" class="chip ${mapWheelMode===k?"sel":""}" aria-pressed="${mapWheelMode===k}" onclick="setWheelMode('${k}')">${esc(m.name)}</button>`).join("")}</div>
+  <div class="wheelWrap">
+   <div class="wheelPointer" aria-hidden="true">▼</div>
+   <div class="mapWheel" id="mapWheel" role="img" aria-label="چرخ مپ‌های ${esc(MODES[mapWheelMode].name)}"
+    style="background:conic-gradient(${grad});transform:rotate(${mapWheelDeg}deg)">${labels}</div>
+   <div class="wheelHub" aria-hidden="true">🪖</div>
+  </div>
+  <button type="button" class="goldBtn wide" id="wheelSpinBtn" ${mapWheelSpinning?"disabled":""} onclick="spinMapWheel()">${mapWheelSpinning?"🎡 داره می‌چرخه…":"🎡 بچرخونش!"}</button>
+  <div id="wheelResult">${mapWheelResult?wheelResultHTML(voted):'<p class="muted small" style="text-align:center;margin-top:10px">هنوز نچرخوندی؛ بزن بچرخه 🎡</p>'}</div>
+ </section>`}
+function wheelResultHTML(voted){
+ const m=MAPDATA.find(x=>x[0]===mapWheelResult);
+ return `<div class="wheelResult">
+  ${m?`<img src="${m[1]}" alt="${esc(m[0])}">`:""}
+  <div><b>🎯 مپ انتخابی چرخ: ${esc(mapWheelResult)}</b>
+  <small>${esc(MODES[mapWheelMode].name)}${m?" · "+esc(m[2])+" · "+esc(m[3]):""}</small></div></div>
+  ${voted?'<p class="leadMap">✅ همین مپ الان درخواست مپ توئه.</p>'
+   :`<button type="button" class="miniBtn gold" style="margin-top:9px" onclick="wheelVoteMap()">🗺️ همین رو درخواست مپم کن</button>`}`}
+function setWheelMode(k){
+ if(mapWheelSpinning||!MODES[k])return;
+ mapWheelMode=k;mapWheelResult="";mapWheelDeg=0;render()}
+function spinMapWheel(){
+ if(mapWheelSpinning)return;
+ const maps=wheelMaps(),seg=360/maps.length;
+ const target=Math.floor(Math.random()*maps.length);
+ const jitter=(Math.random()-.5)*seg*.7;
+ const base=Math.ceil(mapWheelDeg/360)*360+360*5;
+ mapWheelDeg=base-target*seg+jitter;
+ mapWheelSpinning=true;mapWheelResult="";
+ const wheel=document.getElementById("mapWheel"),
+  btn=document.getElementById("wheelSpinBtn"),
+  out=document.getElementById("wheelResult");
+ if(btn){btn.disabled=true;btn.textContent="🎡 داره می‌چرخه…"}
+ if(out)out.innerHTML='<p class="muted small" style="text-align:center;margin-top:10px">🎡 چرخ داره می‌چرخه…</p>';
+ if(wheel){wheel.style.transition="transform 4.2s cubic-bezier(.12,.8,.08,1)";
+  wheel.style.transform="rotate("+mapWheelDeg+"deg)"}
+ setTimeout(()=>{
+  mapWheelSpinning=false;
+  mapWheelResult=maps[wheelIndexForAngle(mapWheelDeg,maps.length)];
+  if(view==="maps"||view==="modes")render();
+  toast("🎯 مپ انتخابی چرخ: "+mapWheelResult);
+ },4350)}
+function wheelVoteMap(){
+ if(!mapWheelResult)return toast("🎡 اول چرخ رو بچرخون");
+ if(!me())return go("auth");
+ if(!db.regs.some(r=>r.userId===meId&&r.mode===mapWheelMode)){
+  toast("🔒 اول توی "+MODES[mapWheelMode].name+" ثبت‌نام کن؛ بعد درخواست مپ بده");
+  return go("tour")}
+ if(me().mapReq&&me().mapReq.mode===mapWheelMode&&me().mapReq.map===mapWheelResult)
+  return toast("✅ همین مپ الان درخواست مپ توئه");
+ mapReq(mapWheelMode,mapWheelResult)}
+
+/* ===== 106) Live chat stats (owner pick 2026-12-28) =====
+   Live numbers over the loaded global-chat messages (latest 100):
+   total, chatters, today, last hour, console/PC split and the
+   most active chatter. Updates with every realtime/poll refresh
+   through paintChatList, without touching the typing box. */
+function chatStatsData(msgs,now){
+ const list=(msgs||[]).filter(m=>m&&m.approved!==false);
+ const t=now||Date.now(),dayStart=new Date(t);dayStart.setHours(0,0,0,0);
+ const byUser={},byPlat={console:0,pc:0,other:0};
+ let today=0,lastHour=0,lastAt=0;
+ list.forEach(m=>{
+  const at=m.created_at?new Date(m.created_at).getTime():0;
+  if(at>=dayStart.getTime())today++;
+  if(at&&t-at<=3600e3)lastHour++;
+  if(at>lastAt)lastAt=at;
+  const name=m.display_name||"بازیکن";
+  byUser[name]=(byUser[name]||0)+1;
+  const pl=String(m.platform||"").toLowerCase();
+  if(pl==="pc")byPlat.pc++;
+  else if(pl==="xbox"||pl==="playstation")byPlat.console++;
+  else byPlat.other++});
+ const top=Object.entries(byUser).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
+ return{total:list.length,chatters:Object.keys(byUser).length,today,lastHour,
+  console:byPlat.console,pc:byPlat.pc,other:byPlat.other,
+  topName:top?top[0]:"",topCount:top?top[1]:0,lastAt}}
+function chatStatsHTML(){
+ if(chatErr)return"";
+ const st=chatStatsData(chatMsgs||[]);
+ return `<div class="chatStats" aria-label="آمار زنده چت">
+  <div class="chatStatsHead"><b>📊 آمار زنده چت</b>
+   <span class="liveDot" aria-hidden="true"></span><small>زنده · از ${st.total} پیام آخر</small></div>
+  <div class="chatStatsGrid">
+   <span><b>${st.total}</b><small>💬 پیام</small></span>
+   <span><b>${st.chatters}</b><small>👥 چت‌کننده</small></span>
+   <span><b>${st.today}</b><small>📅 امروز</small></span>
+   <span><b>${st.lastHour}</b><small>⏰ ساعت اخیر</small></span>
+   <span><b>${st.console}</b><small>🎮 کنسول</small></span>
+   <span><b>${st.pc}</b><small>🖥️ PC</small></span>
+  </div>
+  ${st.topName?`<p class="chatStatsTop">🔥 فعال‌ترین چت‌کننده: <b>${esc(st.topName)}</b> با ${st.topCount} پیام${st.lastAt?" · آخرین پیام "+chatTime(new Date(st.lastAt).toISOString()):""}</p>`
+   :'<p class="chatStatsTop">هنوز پیامی نیست؛ اولین نفر تو باش 👋</p>'}
+ </div>`}
+function paintChatStats(){
+ const el=document.getElementById("chatStats");
+ if(el)el.innerHTML=chatStatsHTML()}
+
+/* ===== 107) Team profile (owner pick 2026-12-28) =====
+   Full profile panel for one squad: logo, leader, members with
+   platform/online/stats, team score incl. winning-team bonus,
+   weekly league score, wins and best player. Approved results
+   only; honor, no prize, no SQL. */
+function teamProfileData(id){
+ const sq=db.squads.find(s=>s.id===id);if(!sq)return null;
+ const row=squadStatsRows().find(r=>r.s.id===id);
+ const rank=squadStatsRows().findIndex(r=>r.s.id===id)+1;
+ const members=sq.members.map(mid=>db.users.find(u=>u.id===mid)).filter(Boolean)
+  .map(u=>({u,st:playerStats(u.id),leader:sq.leader===u.id,
+   online:typeof isOnline==="function"&&isOnline(u)}))
+  .sort((a,b)=>(b.leader-a.leader)||b.st.score-a.st.score);
+ const leader=db.users.find(u=>u.id===sq.leader)||null;
+ return{sq,row,rank,members,leader}}
+function showTeamProfile(id){
+ const d=teamProfileData(id);
+ if(!d)return toast("🛡️ این اسکواد پیدا نشد");
+ const{sq,row,rank,members,leader}=d;
+ document.querySelectorAll(".panel.teamPanel").forEach(x=>x.remove());
+ const p=document.createElement("div");p.className="panel teamPanel";
+ p.setAttribute("role","dialog");p.setAttribute("aria-label","پروفایل تیم "+sq.name);
+ p.innerHTML=`
+  <div class="teamHead">
+   <img class="teamLogo" src="${safeImg(sq.logo)}" alt="">
+   <div><h2>🛡️ ${esc(sq.name)}</h2>
+   <p class="muted small">👥 ${sq.members.length}/6 عضو · ${sq.members.length>=6?"پر":"در حال جذب"}${rank?" · 🏅 رتبه اسکوادها: "+rank:""}${leader?" · 👑 لیدر: "+esc(leader.displayName):""}</p></div>
+  </div>
+  <div class="inviteStats teamStats">
+   <span><b>${row?row.team:0} ⭐</b><small>🏆 اسکور تیم</small></span>
+   <span><b>${row?row.wins:0} 🍗</b><small>برد تیمی (${row?row.wr:"—"})</small></span>
+   <span><b>${row?row.kills:0}</b><small>💀 کیل تیم</small></span>
+   <span><b>${row?row.weekly:0} ⭐</b><small>🏟️ لیگ این هفته</small></span>
+  </div>
+  ${row&&row.best?`<p class="leadMap">🌟 بهترین بازیکن تیم: <b>${esc(row.best.u.displayName)}</b> (${row.best.score} ⭐)${row.winBonus?" · 🏆 +"+row.winBonus+" اسکور تیم برنده":""}</p>`:""}
+  <h3 class="recordSubTitle">👥 اعضای تیم</h3>
+  <div class="teamMembers">${members.length?members.map(m=>`
+   <div class="lbRow" style="grid-template-columns:1fr auto">
+    <span class="person"><img class="avatar" src="${safeImg(m.u.photo)}" alt="">
+     <span class="dot ${m.online?"":"off"}"></span>
+     <span class="personMain" onclick="showPlayer(decodeURIComponent('${jsArg(m.u.id)}'))">
+      <b>${esc(m.u.displayName)}${m.leader?" 👑":""}</b>
+      <small>${esc(m.u.platform)}${m.u.pubgId?" · PUBG ID: "+esc(m.u.pubgId):""} · ${m.online?"آنلاین":"آفلاین"}</small>
+      ${statChips(m.st)}</span></span>
+    <span class="killRecordKills">${m.st.score} ⭐</span></div>`).join("")
+   :'<p class="muted">عضوی ثبت نشده.</p>'}</div>
+  <p class="muted small">آمار تیم فقط از نتایج تاییدشده مدیره؛ قدرت ما در اتحاد است 🧡</p>
+  <div class="chickenActions">
+   ${me()&&sq.members.includes(meId)
+    ?`<button type="button" class="chickenAction primary" onclick="this.closest('.panel').remove();openSquadChat(decodeURIComponent('${jsArg(sq.id)}'))">💬 چت اسکواد</button>`
+    :me()?`<button type="button" class="chickenAction primary" ${sq.members.length>=6?"disabled":""} onclick="squadJoinReq(decodeURIComponent('${jsArg(sq.id)}'))">🛡️ درخواست عضویت</button>`
+    :`<button type="button" class="chickenAction primary" onclick="go('auth')">ورود / ثبت‌نام</button>`}
+   <button type="button" class="chickenAction" onclick="this.parentElement.parentElement.remove()">بستن</button>
+  </div>`;
+ document.body.appendChild(p);
+ p.scrollIntoView({behavior:"smooth",block:"center"})}
 
 
 function profile(){return settingsPage()}
