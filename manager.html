@@ -1,4 +1,4 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f97316"><title>پنل مدیریت Pubg console · Admin Dashboard</title>
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://immortalboost.com https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f97316"><title>پنل مدیریت Pubg console · Admin Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -147,17 +147,28 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script>
 const H="5c0d6c6c2f24a2a601c711d083041c1583990eeba336f097857dd1d035b43579";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let db=JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")||{users:[],regs:[],votes:{},squads:[],scores:[],settings:{}};
+const safeImg=(u,fallback="")=>{u=String(u||"").trim();
+ return (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/.test(u)
+  ||/^https:\/\/[^\s'"<>]+$/.test(u))?esc(u):fallback};
+const jsArg=s=>encodeURIComponent(String(s??"")).replace(/'/g,"%27");
+let db=(()=>{try{return JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")}catch(e){return null}})()||{users:[],regs:[],votes:{},squads:[],scores:[],settings:{}};
+(db.users||[]).forEach(u=>{delete u.username;delete u.passHash});
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function check(){if(await sha(document.getElementById("pw").value)===H){sessionStorage.setItem("mgr","1");show()}else document.getElementById("err").textContent="رمز اشتباهه"}
-function save(){localStorage.setItem("pubgTournamentDB",JSON.stringify(db))}
+async function check(){let lock={};try{lock=JSON.parse(localStorage.getItem("pubgMgrLock")||"{}")}catch(e){}
+ if(lock.until>Date.now()){document.getElementById("err").textContent="به خاطر تلاش‌های اشتباه، ورود مدیر موقتاً قفل است؛ چند دقیقه بعد تلاش کن";return}
+ if(await sha(document.getElementById("pw").value)===H){localStorage.removeItem("pubgMgrLock");sessionStorage.setItem("mgr","1");show()}
+ else{const n=(lock.n||0)+1;localStorage.setItem("pubgMgrLock",JSON.stringify({n,until:n>=5?Date.now()+300000:0}));
+  document.getElementById("err").textContent=n>=5?"۵ تلاش اشتباه؛ ورود مدیر ۵ دقیقه قفل شد":"رمز اشتباهه"}}
+function save(){try{const safe=JSON.parse(JSON.stringify(db));
+ (safe.users||[]).forEach(u=>{delete u.username;delete u.passHash});
+ localStorage.setItem("pubgTournamentDB",JSON.stringify(safe))}catch(e){}}
 function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderMapVotes();renderReports();renderAutoCustoms();pullVisitors();pullChatBans()}
 function saveSettings(){db.settings={start:document.getElementById("start").value,map:document.getElementById("map").value,battleCap:+document.getElementById("battleCap").value};save();alert("ذخیره شد")}
 function nameOf(id){return esc(db.users.find(u=>u.id===id)?.displayName||"بازیکن")}
 function renderData(){document.getElementById("data").innerHTML=`<h2>ثبت‌نام‌کنندگان</h2>${db.users.map(u=>`<p>${esc(u.displayName)} · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · درخواست مپ: ${esc(u.mapReq?u.mapReq.mode+" / "+u.mapReq.map:"-")} · ساعت: ${esc(u.timeReq?u.timeReq.mode+" / "+u.timeReq.time:"-")}</p>`).join("")||'<p class="muted">کسی نیست.</p>'}
 <h2>ثبت‌نام تورنمنت‌ها</h2>${db.regs.map(r=>`<p>${nameOf(r.userId)} · ${esc(r.mode)} · ${esc(r.platformGroup)} · ${r.size} نفر</p>`).join("")||'<p class="muted">ثبت‌نامی نیست.</p>'}
-<h2>نتایج منتظر تأیید</h2>${db.scores.map((s,i)=>`<div class="card"><p>${nameOf(s.userId)} · کیل ${s.kills} · اسیست ${s.assists} · مرگ ${s.deaths} · رتبه ${s.rankPoints} · ${s.approved?"تأیید شده":"منتظر"} · ${s.photoRole==="leader"?"👑 فرستنده: لیدر کاستوم":s.photoRole==="player"?"🎮 فرستنده: بازیکن حاضر در کاستوم":"فرستنده عکس مشخص نیست"} · ${s.photo?"📸 عکس نتیجه دارد":"⚠️ بدون عکس نتیجه — قابل تأیید نیست"}</p>${s.photo?`<img src="${s.photo}">`:""}<p><button ${s.photo?"":"disabled"} onclick="approve(${i},true)">تأیید</button> <button onclick="approve(${i},false)">رد</button></p></div>`).join("")||'<p class="muted">نتیجه‌ای نیست.</p>'}
-<h2>اسکوادها</h2><p class="muted">حذف هر اسکواد فقط با حساب لیدر همان اسکواد انجام می‌شود؛ روی همین دستگاه یک بار در سایت با حساب لیدر وارد شو، بعد از اینجا حذف کن.</p>${db.squads.map(s=>`<div class="voteRow"><span><b>${esc(s.name)}</b> · ${s.members.length}/6 · کد ${esc(s.code)}${s.leaderName?" · لیدر: "+esc(s.leaderName):""}</span><button type="button" class="danger" onclick="deleteSquadManager('${esc(s.id||"")}')">🗑️ حذف اسکواد</button></div>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}`}
+<h2>نتایج منتظر تأیید</h2>${db.scores.map((s,i)=>`<div class="card"><p>${nameOf(s.userId)} · کیل ${s.kills} · اسیست ${s.assists} · مرگ ${s.deaths} · رتبه ${s.rankPoints} · ${s.approved?"تأیید شده":"منتظر"} · ${s.photoRole==="leader"?"👑 فرستنده: لیدر کاستوم":s.photoRole==="player"?"🎮 فرستنده: بازیکن حاضر در کاستوم":"فرستنده عکس مشخص نیست"} · ${s.photo?"📸 عکس نتیجه دارد":"⚠️ بدون عکس نتیجه — قابل تأیید نیست"}</p>${s.photo&&safeImg(s.photo)?`<img src="${safeImg(s.photo)}">`:""}<p><button ${s.photo?"":"disabled"} onclick="approve(${i},true)">تأیید</button> <button onclick="approve(${i},false)">رد</button></p></div>`).join("")||'<p class="muted">نتیجه‌ای نیست.</p>'}
+<h2>اسکوادها</h2><p class="muted">حذف هر اسکواد فقط با حساب لیدر همان اسکواد انجام می‌شود؛ روی همین دستگاه یک بار در سایت با حساب لیدر وارد شو، بعد از اینجا حذف کن.</p>${db.squads.map(s=>`<div class="voteRow"><span><b>${esc(s.name)}</b> · ${s.members.length}/6 ${s.code?" · کد "+esc(s.code):""}${s.leaderName?" · لیدر: "+esc(s.leaderName):""}</span><button type="button" class="danger" onclick="deleteSquadManager(decodeURIComponent('${jsArg(s.id||"")}'))">🗑️ حذف اسکواد</button></div>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}`}
 async function saveChallenge(){const title=document.getElementById("chTitle").value.trim(),desc=document.getElementById("chDesc").value.trim(),date=document.getElementById("chDate").value||new Date().toISOString().slice(0,10);
  if(!title)return alert("عنوان چالش را بنویس");
  const list=JSON.parse(localStorage.getItem("pubgManagerChallenges")||"[]");list.push({title,desc,date});localStorage.setItem("pubgManagerChallenges",JSON.stringify(list));
@@ -177,7 +188,7 @@ function renderMapVotes(){const el=document.getElementById("mapVotes");if(!el)re
  if(top&&!input.value)input.value=top.map; /* auto-select most-requested */
  el.innerHTML=rows.length?rows.map((x,i)=>`<div class="voteRow ${i===0?"top":""}">
   <span>${i===0?"👑 ":""}<b>${esc(x.map)}</b> <span class="muted">· ${esc(MODE_NAMES[x.mode]||x.mode)}</span>${i===0?' <b style="color:#c2410c">— بیشترین درخواست، خودکار انتخاب شد</b>':""}</span>
-  <span><span class="n">${x.n} رأی</span> <button onclick="pickMap('${esc(x.map)}')">${input.value===x.map?"✓ انتخاب شده":"انتخاب این مپ"}</button></span></div>`).join("")
+  <span><span class="n">${x.n} رأی</span> <button onclick="pickMap(decodeURIComponent('${jsArg(x.map)}'))">${input.value===x.map?"✓ انتخاب شده":"انتخاب این مپ"}</button></span></div>`).join("")
   :'<p class="muted">هنوز درخواست مپی از بازیکن‌های ثبت‌نام‌کرده نرسیده.</p>'}
 const CUSTOM_TIMES_M=["15:30","18:00","19:30","21:00","22:30"];
 const MODE_MAPS_M={deathmatch:["Palace","Market","Mountain","Docks","Paradise Resort","Boardwalk","Pillar Compound","Liana","Warehouse","Camp Bravo","Train Station","Arena","Ruins","Boatyard","Shooting Range"],instate:["Erangel","Miramar","Sanhok","Vikendi","Karakin","Paramo","Taego","Deston","Rondo","Haven"],battle:["Erangel","Miramar","Sanhok","Vikendi","Karakin","Paramo","Taego","Deston","Rondo","Haven"],sniper:["Palace","Market","Mountain","Docks","Paradise Resort","Boardwalk","Pillar Compound","Liana","Warehouse","Camp Bravo","Train Station","Arena","Ruins","Boatyard","Shooting Range"]};
@@ -239,12 +250,12 @@ async function deleteSquadManager(id){
 
 async function pullShared(){try{if(!window.supabase||!window.PUBG_CONFIG?.supabaseUrl)return;const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
 const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
-const settled=await Promise.allSettled([q("profiles","id,display_name,platform,pubg_id,map_req"),q("registrations"),q("squads"),q("squad_members"),q("scores"),q("settings")]);
+const settled=await Promise.allSettled([q("profiles","id,display_name,platform,pubg_id,map_req"),q("registrations"),q("squads","id,name,logo_url,leader,created_at"),q("squad_members"),q("scores"),q("settings")]);
 const[profiles,regs,squads,members,scores,settings]=settled.map(r=>r.status==="fulfilled"?r.value:[]);
 let timeReqs={};try{const{data,error}=await sb.from("profiles").select("id,time_req");if(!error)timeReqs=Object.fromEntries((data||[]).map(p=>[p.id,p.time_req||null]))}catch(e){}
 db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id,mapReq:p.map_req,timeReq:timeReqs[p.id]||null})),
 regs:regs.map(r=>({userId:r.user_id,mode:r.mode,platformGroup:r.platform_group,size:r.size,at:r.created_at?Date.parse(r.created_at):0})),
-squads:squads.map(x=>({id:x.id,name:x.name,code:x.code,leader:x.leader,leaderName:profiles.find(p=>p.id===x.leader)?.display_name||"",members:members.filter(m=>m.squad_id===x.id).map(m=>m.user_id)})),
+squads:squads.map(x=>({id:x.id,name:x.name,code:"",leader:x.leader,leaderName:profiles.find(p=>p.id===x.leader)?.display_name||"",members:members.filter(m=>m.squad_id===x.id).map(m=>m.user_id)})),
 scores:scores.map(x=>({userId:x.user_id,kills:x.kills,assists:x.assists,deaths:x.deaths,rankPoints:x.rank_points,photo:x.photo_url,photoRole:x.submitted_by_role||"",approved:x.approved})),
 settings:settings[0]?{start:(settings[0].start_at||"").slice(0,16),map:settings[0].map||"",battleCap:settings[0].battle_cap}:{}};
 if(document.getElementById("panel").style.display!=="none")show()}catch(e){console.warn(e)}}
@@ -345,7 +356,7 @@ async function pullChatBans(){const el=document.getElementById("chatBans");if(!e
   if(!bans.length)return note("✅ الان هیچ بازیکنی از چت سراسری بن نیست.");
   el.innerHTML=bans.map(b=>{
    const when=b.banned_at?new Date(b.banned_at).toLocaleString("fa-IR",{timeZone:"Asia/Tehran",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
-   return `<div class="voteRow"><span><b>🚫 ${esc(b.display_name||"بازیکن")}</b> <span class="muted">${esc(b.platform||"")} · ${esc(when)}</span><br><span class="muted">پیام فحش:</span> ${esc(b.message||"")}</span><button class="ghost" onclick="unbanChatUser('${esc(b.user_id)}','${esc(String(b.display_name||"بازیکن").replace(/['\\]/g,""))}')">✅ آزاد کردن</button></div>`}).join("");
+   return `<div class="voteRow"><span><b>🚫 ${esc(b.display_name||"بازیکن")}</b> <span class="muted">${esc(b.platform||"")} · ${esc(when)}</span><br><span class="muted">پیام فحش:</span> ${esc(b.message||"")}</span><button class="ghost" onclick="unbanChatUser(decodeURIComponent('${jsArg(b.user_id)}'),decodeURIComponent('${jsArg(b.display_name||"بازیکن")}'))">✅ آزاد کردن</button></div>`}).join("");
  }catch(e){console.warn("pullChatBans",e);
   note("بن چت هنوز فعال نشده؛ supabase-chat-ban.sql را یک بار در Supabase SQL Editor اجرا کن، بعد این بخش را تازه کن.")}}
 async function unbanChatUser(userId,name){

@@ -1,4 +1,12 @@
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Account-security helpers: user-supplied image URLs and strings put
+   inside inline handlers must never break out into script (stored XSS
+   would steal the remembered session token from localStorage). */
+const safeImg=(u,fallback="bg.webp")=>{u=String(u||"").trim();
+ return (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/.test(u)
+  ||/^https:\/\/[^\s'"<>]+$/.test(u)
+  ||/^(art|maps)\/[A-Za-z0-9._-]+$/.test(u)||u==="bg.webp")?esc(u):fallback};
+const jsArg=s=>encodeURIComponent(String(s??"")).replace(/'/g,"%27");
 const TDM=["Palace","Market","Mountain","Docks","Paradise Resort","Boardwalk","Pillar Compound","Liana","Warehouse","Camp Bravo","Train Station","Arena","Ruins","Boatyard","Shooting Range"];
 const MAIN=["Erangel","Miramar","Sanhok","Vikendi","Karakin","Paramo","Taego","Deston","Rondo","Haven"];
 const MODES={deathmatch:{name:"Deathmatch",cap:16,desc:"۸ در برابر ۸ — مجموع ۱۶ نفر",maps:TDM},instate:{name:"Instate Battle Royale",cap:32,desc:"۴ در برابر ۴ — مجموع ۳۲ نفر",maps:MAIN},battle:{name:"Battle Royale",cap:32,desc:"۴ در برابر ۴ — ظرفیت ۳۲ یا ۶۴ به انتخاب مدیر",maps:MAIN},sniper:{name:"Sniper · بهترین اسنایپر",cap:16,desc:"مسابقه بهترین اسنایپر — ۸ در برابر ۸، فقط اسنایپر (Kar98k / M24 / AWM)",maps:TDM}};
@@ -15,7 +23,15 @@ const MAPDATA=[
 ["Haven","maps/haven.jpg","1×1","مپ شهری کوچک و فشرده برای درگیری سریع","Coal Yards · Residential · Industrial"],
 ["Warehouse","maps/warehouse.jpg","TDM","سوله معروف دث‌مچ برای نبرد نزدیک","Warehouse · کانتینرها · راهروها"]];
 const MODEIMG={deathmatch:"art/mode-deathmatch.jpg",instate:"art/mode-instate.jpg",battle:"art/mode-battle.jpg",sniper:"art/mode-deathmatch.jpg"};
-let db=JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")||{users:[],regs:[],votes:{},squads:[],friendReqs:[],squadReqs:[],teamFinder:[],scores:[],settings:{start:"",map:"",battleCap:32}};
+let db=(()=>{try{return JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")}catch(e){return null}})()
+ ||{users:[],regs:[],votes:{},squads:[],friendReqs:[],squadReqs:[],teamFinder:[],scores:[],settings:{start:"",map:"",battleCap:32}};
+for(const k of ["users","regs","squads","friendReqs","squadReqs","teamFinder","scores"])if(!Array.isArray(db[k]))db[k]=[];
+if(!db.votes||typeof db.votes!=="object")db.votes={};
+if(!db.settings||typeof db.settings!=="object")db.settings={start:"",map:"",battleCap:32};
+/* Purge legacy local-account secrets/codes from the device cache:
+   login usernames + fast SHA password hashes and other squads' join
+   codes must never sit in localStorage. */
+db.users.forEach(u=>{delete u.username;delete u.passHash});
 let meId=localStorage.getItem("pubgMe")||"", view="home", platformFilter="console";
 /* Persistent login / remember this device (owner instruction 2026-12-28):
    once a player signs in on a phone or PC, that device stays signed in;
@@ -32,7 +48,12 @@ function forgetMe(){meId="";try{localStorage.removeItem("pubgMe");localStorage.r
 function rememberedMe(){try{const r=JSON.parse(localStorage.getItem("pubgRemember")||"null");
  return r&&r.id?r.id:(localStorage.getItem("pubgMe")||"")}catch(e){return localStorage.getItem("pubgMe")||""}}
 if(!meId)meId=rememberedMe();
-const me=()=>db.users.find(u=>u.id===meId), save=()=>localStorage.setItem("pubgTournamentDB",JSON.stringify(db));
+db.squads.forEach(s=>{if(!(s.members||[]).includes(meId))delete s.code});
+const me=()=>db.users.find(u=>u.id===meId);
+const save=()=>{try{const safe=JSON.parse(JSON.stringify(db));
+ safe.users.forEach(u=>{delete u.username;delete u.passHash});
+ safe.squads.forEach(s=>{if(!(s.members||[]).includes(meId))delete s.code});
+ localStorage.setItem("pubgTournamentDB",JSON.stringify(safe))}catch(e){}};
 /* Auto-accept rule (owner instruction 2026-12-28): a custom is accepted
    automatically as soon as requests/registrations REACH 8 people,
    separately per mode and Console/PC. No manager approval needed.
@@ -125,14 +146,14 @@ function registerMode(mode){if(!me())return go("auth");const size=Number($("#siz
 function scoreOf(id){return db.scores.filter(s=>s.userId===id&&s.approved).reduce((a,s)=>a+s.kills*10+s.assists*4-s.deaths*2+Number(s.rankPoints||0),0)}
 const groupOf=u=>(u?.platform==="PC"?"pc":"console");const platSeg=()=>`<div class="seg"><button class="${platformFilter==="console"?"btn":"btn2"}" onclick="platformFilter='console';render()">🎮 کنسول</button><button class="${platformFilter==="pc"?"btn":"btn2"}" onclick="platformFilter='pc';render()">🖥️ PC</button></div>`;
 function showMap(n){const m=MAPDATA.find(x=>x[0]===n);if(!m)return;const d=document.createElement("div");d.className="panel";d.setAttribute("role","dialog");d.innerHTML=`<h2>${m[0]} <span class="sizeTag">${m[2]}</span></h2><img src="${m[1]}" alt="${m[0]}" style="width:100%;border-radius:16px"><p>${m[3]}</p><p>📍 ${m[4]}</p><button class="btn2" onclick="this.parentElement.remove()">بستن</button>`;document.body.appendChild(d)}
-function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const d=document.createElement("div");d.className="panel";d.innerHTML=`<div class="row"><img class="avatar" src="${u.photo||"bg.webp"}"><span><h2>${esc(u.displayName)}</h2><p class="muted">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · ${scoreOf(u.id)} ⭐</p></span></div>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""} <button class="btn2" onclick="this.parentElement.remove()">بستن</button>`;document.body.appendChild(d)}
-function board(){const rows=db.users.filter(u=>groupOf(u)===platformFilter).sort((a,b)=>scoreOf(b.id)-scoreOf(a.id));return `${platSeg()}<section class="card"><h2>لیدربورد ${platformFilter==="pc"?"PC":"کنسول"}</h2>${rows.length?rows.map((u,i)=>`<div class="boardRow ${i===0?"top1":""}"><span class="row"><span class="medal">${["🥇","🥈","🥉"][i]||"🎖️"}</span><img class="avatar" style="width:44px;height:44px" src="${u.photo||"bg.webp"}"><span><b>${esc(u.displayName)}</b><br><span class="muted small">${esc(u.platform)}</span></span></span><span class="rankNum">${scoreOf(u.id)} ⭐</span></div>`).join(""):'<p class="muted">هنوز امتیازی ثبت نشده.</p>'}</section>
+function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const d=document.createElement("div");d.className="panel";d.innerHTML=`<div class="row"><img class="avatar" src="${safeImg(u.photo)}"><span><h2>${esc(u.displayName)}</h2><p class="muted">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · ${scoreOf(u.id)} ⭐</p></span></div>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""} <button class="btn2" onclick="this.parentElement.remove()">بستن</button>`;document.body.appendChild(d)}
+function board(){const rows=db.users.filter(u=>groupOf(u)===platformFilter).sort((a,b)=>scoreOf(b.id)-scoreOf(a.id));return `${platSeg()}<section class="card"><h2>لیدربورد ${platformFilter==="pc"?"PC":"کنسول"}</h2>${rows.length?rows.map((u,i)=>`<div class="boardRow ${i===0?"top1":""}"><span class="row"><span class="medal">${["🥇","🥈","🥉"][i]||"🎖️"}</span><img class="avatar" style="width:44px;height:44px" src="${safeImg(u.photo)}"><span><b>${esc(u.displayName)}</b><br><span class="muted small">${esc(u.platform)}</span></span></span><span class="rankNum">${scoreOf(u.id)} ⭐</span></div>`).join(""):'<p class="muted">هنوز امتیازی ثبت نشده.</p>'}</section>
 ${me()?`<section class="card"><h2>ثبت نتیجه خودم</h2><label>کیل</label><input id="kills" type="number" min="0" value="0"><label>اسیست</label><input id="assists" type="number" min="0" value="0"><label>مرگ</label><input id="deaths" type="number" min="0" value="0"><label>رتبه نهایی</label><select id="rankPoints"><option value="50">رتبه ۱ (+۵۰)</option><option value="35">رتبه ۲ (+۳۵)</option><option value="25">رتبه ۳ (+۲۵)</option><option value="15">رتبه ۴ تا ۱۰ (+۱۵)</option><option value="5" selected>رتبه ۱۱ به بعد (+۵)</option></select><label>نقش فرستنده عکس</label><select id="shotRole"><option value="leader">👑 لیدر کاستوم هستم</option><option value="player">🎮 بازیکن حاضر در کاستوم هستم</option></select><label>📸 عکس نتیجه بازی (اجباری)</label><input id="shot" type="file" accept="image/*" required><button class="btn" onclick="submitScore()">ارسال برای مدیر</button></section>`:""}`}
 function submitScore(){const f=$("#shot")?.files[0];if(!f)return alert("📸 عکس نتیجه اجباری است؛ لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی باید بعد از کاستوم عکس نتیجه را بفرستد تا اسکور اضافه شود.");if(!f.type.startsWith("image/"))return alert("فایل عکس نتیجه باید عکس باشد.");const role=$("#shotRole")?.value||"player",add=photo=>{if(!photo)return alert("عکس نتیجه خوانده نشد؛ یک عکس دیگر انتخاب کن.");db.scores.push({id:uid(),userId:meId,kills:+$("#kills").value||0,assists:+$("#assists").value||0,deaths:+$("#deaths").value||0,rankPoints:+$("#rankPoints").value||0,photo,photoRole:role,approved:false});save();alert("عکس و نتیجه برای مدیر ارسال شد");render()};const r=new FileReader;r.onload=()=>add(r.result);r.onerror=()=>alert("عکس نتیجه خوانده نشد؛ یک عکس دیگر انتخاب کن.");r.readAsDataURL(f)}
 function players(){return `<section class="card"><h2>بازیکنان</h2><input id="q" placeholder="جستجوی اسم نمایشی / اسم بازی" oninput="renderPlayers()"><div id="plist"></div></section>`}
-function renderPlayers(){const q=($("#q")?.value||"").toLowerCase();$("#plist").innerHTML=db.users.filter(u=>u.displayName.toLowerCase().includes(q)).map(u=>`<div class="row between card"><span class="row"><img class="avatar" src="${u.photo||"bg.webp"}"><span onclick="showPlayer('${u.id}')" style="cursor:pointer"><b>${esc(u.displayName)}</b><br><span class="muted">${esc(u.platform)} · امتیاز ${scoreOf(u.id)}</span></span></span>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""}</div>`).join("")||'<p class="muted">بازیکنی پیدا نشد.</p>'}
+function renderPlayers(){const q=($("#q")?.value||"").toLowerCase();$("#plist").innerHTML=db.users.filter(u=>u.displayName.toLowerCase().includes(q)).map(u=>`<div class="row between card"><span class="row"><img class="avatar" src="${safeImg(u.photo)}"><span onclick="showPlayer('${u.id}')" style="cursor:pointer"><b>${esc(u.displayName)}</b><br><span class="muted">${esc(u.platform)} · امتیاز ${scoreOf(u.id)}</span></span></span>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""}</div>`).join("")||'<p class="muted">بازیکنی پیدا نشد.</p>'}
 function friendReq(to){if(db.friendReqs.some(r=>r.from===meId&&r.to===to&&r.status==="pending"))return alert("درخواست قبلاً ارسال شده");db.friendReqs.push({id:uid(),from:meId,to,status:"pending"});save();alert("درخواست دوستی ارسال شد")}
-function squads(){return `<section class="card"><h2>اسکوادها</h2><input id="sqQ" placeholder="جستجوی اسم اسکواد" oninput="filterSquads()">${db.squads.map(s=>`<div class="card sqCard" data-name="${esc(s.name.toLowerCase())}"><div class="row"><img class="avatar" src="${s.logo||"bg.webp"}"><span><b>${esc(s.name)}</b><br><span class="muted">${s.members.length}/6 عضو ${me()&&s.members.includes(meId)?" · کد گروه: "+esc(s.code):""}</span></span></div><p class="small">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>${me()&&!s.members.includes(meId)?`<button class="btn2" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}${me()&&s.leader===meId?` <button class="btn2" style="color:#dc2626;border-color:#dc2626" onclick="deleteSquad('${s.id}')">🗑️ حذف اسکواد</button>`:""}</div>`).join("")||'<p class="muted">هنوز اسکوادی ساخته نشده.</p>'}</section>
+function squads(){return `<section class="card"><h2>اسکوادها</h2><input id="sqQ" placeholder="جستجوی اسم اسکواد" oninput="filterSquads()">${db.squads.map(s=>`<div class="card sqCard" data-name="${esc(s.name.toLowerCase())}"><div class="row"><img class="avatar" src="${safeImg(s.logo)}"><span><b>${esc(s.name)}</b><br><span class="muted">${s.members.length}/6 عضو ${me()&&s.members.includes(meId)?" · کد گروه: "+esc(s.code):""}</span></span></div><p class="small">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>${me()&&!s.members.includes(meId)?`<button class="btn2" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}${me()&&s.leader===meId?` <button class="btn2" style="color:#dc2626;border-color:#dc2626" onclick="deleteSquad('${s.id}')">🗑️ حذف اسکواد</button>`:""}</div>`).join("")||'<p class="muted">هنوز اسکوادی ساخته نشده.</p>'}</section>
 ${me()?`<section class="card"><h2>ساخت اسکواد خودم</h2><input id="sqName" placeholder="اسم اسکواد"><label>لوگو/عکس اسکواد</label><input id="sqLogo" type="file" accept="image/*"><button class="btn" onclick="createSquad()">ساخت اسکواد</button>
 <h3>عضویت با کد گروه</h3><input id="joinCode" placeholder="کد گروه"><button class="btn2" onclick="joinByCode()">عضویت با کد</button>
 <h3>اسکواد نداری؟</h3><p class="muted">درخواست بده تا در تیم ناقصِ دارای جای خالی قرار بگیری.</p><button class="btn2" onclick="teamFind()">درخواست پیدا کردن تیم</button><div>${db.teamFinder.filter(t=>t.userId===meId).map(t=>`<p>وضعیت درخواست تیم: ${esc(t.status)} ${t.squadId&&/پیشنهاد|منتظر/.test(t.status)?`<button class="btn2" onclick="teamAnswer('${t.id}',true)">قبول تیم</button> <button class="btn2" onclick="teamAnswer('${t.id}',false)">رد</button>`:""}</p>`).join("")}</div><h3>دعوت دوست به اسکواد من</h3>${db.squads.filter(s=>s.members.includes(meId)).map(s=>`<p><b>${esc(s.name)}</b>: ${(me().friends||[]).filter(id=>!s.members.includes(id)).map(id=>`<button class="btn2" onclick="inviteFriend('${s.id}','${id}')">دعوت ${esc(db.users.find(u=>u.id===id)?.displayName||"دوست")}</button>`).join(" ")||"دوست قابل دعوتی نیست"}</p>`).join("")||"<p class=\"muted\">اول اسکواد بساز یا عضو شو.</p>"}</section>`:'<section class="card">برای ساخت اسکواد وارد شو.</section>'}`}
@@ -143,10 +164,8 @@ function teamFind(){const s=db.squads.find(x=>x.members.length<6&&!x.members.inc
 function auth(){const d=authDraft(),reg=authMode!=="login";return `<section class="card"><h2>${reg?"ثبت‌نام":"ورود"}</h2><p class="muted">بدون جیمیل و شماره؛ فقط یک یوزرنیم و یک رمز. یوزرنیم خصوصی و فقط برای ورود است؛ اسم نمایشی جدا و برای نمایش و جستجوست.</p>
 <div class="seg" role="group" aria-label="ثبت‌نام یا ورود"><button type="button" class="${reg?"btn":"btn2"}" onclick="setAuthMode('register')">ثبت‌نام</button><button type="button" class="${reg?"btn2":"btn"}" onclick="setAuthMode('login')">ورود</button></div>
 <form id="authForm" onsubmit="event.preventDefault();authSubmit()"><label>یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}">${reg?`<label>اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*">`:""}<button type="submit" class="btn">${reg?"ساخت حساب":"ورود"}</button></form><p id="authErr" class="err"></p></section>`}
-async function signup(){const username=($("#authUser")||$("#suUser"))?.value.trim()||"",displayName=$("#suName")?.value.trim()||"",pass=($("#authPass")||$("#suPass"))?.value||"";if(!username||!displayName||!pass)return alert("همه فیلدهای اصلی را کامل کن");if(db.users.some(u=>u.username.toLowerCase()===username.toLowerCase()))return alert("این یوزرنیم قبلاً گرفته شده");const passHash=await sha(username.toLowerCase()+":"+pass),f=$("#suPhoto")?.files[0],add=photo=>{const u={id:uid(),username,passHash,displayName,platform:$("#suPlatform")?.value||"Xbox",pubgId:$("#suPubg")?.value.trim()||"",photo:photo||"",friends:[],mapReq:null,timeReq:null};db.users.push(u);meId=u.id;rememberMe();save();go("profile")};if(f){const r=new FileReader;r.onload=()=>add(r.result);r.readAsDataURL(f)}else add("")}
-async function login(){const username=($("#authUser")||$("#liUser"))?.value.trim()||"",pass=($("#authPass")||$("#liPass"))?.value||"",lockKey="pubgLock:"+username.toLowerCase(),lock=JSON.parse(localStorage.getItem(lockKey)||"{}"),h=await sha(username.toLowerCase()+":"+pass),u=db.users.find(x=>x.username.toLowerCase()===username.toLowerCase()&&x.passHash===h);if(!u){const n=(lock.n||0)+1;localStorage.setItem(lockKey,JSON.stringify({n,until:n>=5?Date.now()+300000:0}));$("#authErr").textContent=n>=5?"۵ تلاش اشتباه؛ ورود ۵ دقیقه قفل شد":"یوزرنیم یا رمز اشتباه است";return}localStorage.removeItem(lockKey);meId=u.id;rememberMe();go("profile")}
 function profile(){const u=me();if(!u)return auth();const incoming=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending"),sqIncoming=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
-return `<section class="card"><div class="row"><img class="avatar" src="${u.photo||"bg.webp"}"><span><h2>${esc(u.displayName)}</h2><p class="muted">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · امتیاز ${scoreOf(u.id)}</p></span></div>
+return `<section class="card"><div class="row"><img class="avatar" src="${safeImg(u.photo)}"><span><h2>${esc(u.displayName)}</h2><p class="muted">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · امتیاز ${scoreOf(u.id)}</p></span></div>
 <label>یوزرنیم ورود جدید (اختیاری)</label><input id="pUser" placeholder="فقط اگر می‌خوای عوضش کنی"><label>اسم نمایشی</label><input id="pName" value="${esc(u.displayName)}"><label>پلتفرم</label><select id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="pPubg" value="${esc(u.pubgId||"")}"><label>عکس جدید</label><input id="pPhoto" type="file" accept="image/*"><button class="btn" onclick="saveProfile()">ذخیره پروفایل</button> <button class="btn2" onclick="logout()">خروج</button></section>
 <section class="card"><h2>درخواست‌های دوستی</h2>${incoming.map(r=>`<div class="row between"><span>${esc(db.users.find(x=>x.id===r.from)?.displayName||"")}</span><span><button class="btn2" onclick="friendAnswer('${r.id}',true)">قبول</button> <button class="btn2" onclick="friendAnswer('${r.id}',false)">رد</button></span></div>`).join("")||'<p class="muted">درخواستی نیست.</p>'}<h3>دوستان من</h3><p>${(u.friends||[]).map(id=>esc(db.users.find(x=>x.id===id)?.displayName||"")).join("، ")||"هنوز دوستی نداری"}</p></section>
 <section class="card"><h2>دعوت‌های اسکواد من</h2>${db.squadReqs.filter(r=>r.userId===meId&&r.status==="invited").map(r=>`<div class="row between"><span>${esc(db.squads.find(s=>s.id===r.squadId)?.name||"")}</span><span><button class="btn2" onclick="inviteAnswer('${r.id}',true)">قبول</button> <button class="btn2" onclick="inviteAnswer('${r.id}',false)">رد</button></span></div>`).join("")||'<p class="muted">دعوتی نیست.</p>'}</section><section class="card"><h2>درخواست‌های عضویت اسکواد</h2>${sqIncoming.map(r=>`<div class="row between"><span>${esc(db.users.find(x=>x.id===r.userId)?.displayName||"")} → ${esc(db.squads.find(s=>s.id===r.squadId)?.name||"")}</span><span><button class="btn2" onclick="squadAnswer('${r.id}',true)">قبول</button> <button class="btn2" onclick="squadAnswer('${r.id}',false)">رد</button></span></div>`).join("")||'<p class="muted">درخواستی نیست.</p>'}</section>`}
@@ -274,16 +293,22 @@ async function logVisit(){
 async function pull(){if(!sb)return false;
  try{const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
  const settled=await Promise.allSettled([
-  q("profiles","id,display_name,platform,pubg_id,photo_url,map_req"),q("registrations"),q("votes"),q("squads"),q("squad_members"),q("friend_requests"),q("squad_requests"),q("team_finder"),q("scores"),q("settings")]);
+  q("profiles","id,display_name,platform,pubg_id,photo_url,map_req"),q("registrations"),q("votes"),q("squads","id,name,logo_url,leader,created_at"),q("squad_members"),q("friend_requests"),q("squad_requests"),q("team_finder"),q("scores"),q("settings")]);
  if(settled[0].status!=="fulfilled")throw settled[0].reason;
  settled.forEach((r,i)=>{if(r.status==="rejected")console.warn("Supabase table unavailable",i,r.reason?.message||r.reason)});
  const[profiles,regs,votes,squads,members,freqs,sreqs,tf,scores,settings]=settled.map(r=>r.status==="fulfilled"?r.value:[]);
- let timeReqs={};try{const{data,error}=await sb.from("profiles").select("id,time_req");if(!error)timeReqs=Object.fromEntries((data||[]).map(p=>[p.id,p.time_req||null]))}catch(e){}
+ let timeReqs={},bios={},lastSeens={},myCodes={};
+ try{const{data,error}=await sb.from("profiles").select("id,time_req,bio,last_seen");
+  if(!error)(data||[]).forEach(p=>{timeReqs[p.id]=p.time_req||null;bios[p.id]=p.bio||"";lastSeens[p.id]=p.last_seen||null})}catch(e){}
+ /* Join codes are private: only my own squads' codes come back. */
+ try{const{data}=await sb.auth.getSession();
+  if(data?.session){const{data:codes,error}=await sb.rpc("my_squad_codes");
+   if(!error)(codes||[]).forEach(c=>myCodes[c.squad_id]=c.code)}}catch(e){}
  const friends={};freqs.filter(r=>r.status==="accepted").forEach(r=>{(friends[r.from_user]??=[]).push(r.to_user);(friends[r.to_user]??=[]).push(r.from_user)});
- db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id||"",photo:p.photo_url||"",friends:friends[p.id]||[],mapReq:p.map_req||null,timeReq:(p.id in timeReqs?timeReqs[p.id]:(db.users.find(u=>u.id===p.id)?.timeReq||null))})),
+ db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id||"",photo:p.photo_url||"",bio:bios[p.id]||"",lastSeen:lastSeens[p.id]||null,friends:friends[p.id]||[],mapReq:p.map_req||null,timeReq:(p.id in timeReqs?timeReqs[p.id]:(db.users.find(u=>u.id===p.id)?.timeReq||null))})),
  regs:regs.map(r=>({id:r.id,userId:r.user_id,mode:r.mode,platformGroup:r.platform_group,size:r.size,at:r.created_at?Date.parse(r.created_at):0})),
  votes:Object.fromEntries(votes.map(v=>[v.user_id,v.choice])),
- squads:squads.map(s=>({id:s.id,name:s.name,logo:s.logo_url||"",leader:s.leader,code:s.code,members:members.filter(m=>m.squad_id===s.id).map(m=>m.user_id)})),
+ squads:squads.map(s=>({id:s.id,name:s.name,logo:s.logo_url||"",leader:s.leader,code:myCodes[s.id]||"",members:members.filter(m=>m.squad_id===s.id).map(m=>m.user_id)})),
  friendReqs:freqs.map(r=>({id:r.id,from:r.from_user,to:r.to_user,status:r.status})),
  squadReqs:sreqs.map(r=>({id:r.id,squadId:r.squad_id,userId:r.user_id,status:r.status})),
  teamFinder:tf.map(t=>({id:t.id,userId:t.user_id,status:t.status,squadId:t.squad_id||""})),
@@ -341,7 +366,11 @@ function submitScore(){const file=$("#shot")?.files[0];
 async function friendReq(to){if(db.friendReqs.some(r=>r.from===meId&&r.to===to&&r.status==="pending"))return alert("درخواست قبلاً ارسال شده");
  if(sbReady){const{error}=await sb.from("friend_requests").upsert({from_user:meId,to_user:to,status:"pending"},{onConflict:"from_user,to_user"});if(error)return alert(error.message);alert("درخواست دوستی ارسال شد");return pull()}
  db.friendReqs.push({id:uid(),from:meId,to,status:"pending"});save();alert("درخواست دوستی ارسال شد")}
-async function friendAnswer(id,ok){if(sbReady){const{error}=await sb.from("friend_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);if(!error)return pull()}
+async function friendAnswer(id,ok){if(sbReady){
+  let{error}=await sb.rpc("answer_friend_request",{p_id:id,p_accept:ok});
+  if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
+   ({error}=await sb.from("friend_requests").update({status:ok?"accepted":"rejected"}).eq("id",id));
+  if(!error)return pull();return alert("پاسخ درخواست دوستی ثبت نشد؛ دوباره تلاش کن.")}
  const r=db.friendReqs.find(x=>x.id===id);if(r){r.status=ok?"accepted":"rejected";save();render()}}
 let creatingSquad=false;
 async function createSquad(){if(creatingSquad)return;
@@ -377,14 +406,20 @@ async function createSquad(){if(creatingSquad)return;
     display_name:u?.displayName||emailName,platform:u?.platform||"Xbox",
     pubg_id:u?.pubgId||"",photo_url:u?.photo||""});
    if(pe)throw pe}
-  let data=null,lastErr=null;
-  for(let i=0;i<5&&!data;i++){
-   const r=await sb.from("squads").insert({name,logo_url:logo,leader:meId,code:code()}).select().single();
-   if(!r.error)data=r.data;
-   else{lastErr=r.error;if(!/code|duplicate|unique/i.test(r.error.message||""))break}}
-  if(!data)throw lastErr||new Error("squad insert failed");
-  const{error:memErr}=await sb.from("squad_members")
-   .upsert({squad_id:data.id,user_id:meId},{onConflict:"squad_id,user_id"});
+  let data=null,memErr=null;
+  const rpc=await sb.rpc("create_squad",{p_name:name,p_logo:logo||""});
+  if(!rpc.error&&rpc.data)data={id:rpc.data.id,name:rpc.data.name,code:rpc.data.code,logo_url:logo};
+  else if(/function|schema cache|PGRST202/i.test(rpc.error?.message||"")){
+   /* Account-security SQL not run yet: legacy direct insert. */
+   let lastErr=null;
+   for(let i=0;i<5&&!data;i++){
+    const r=await sb.from("squads").insert({name,logo_url:logo,leader:meId,code:code()}).select("id,name,logo_url,leader,code").single();
+    if(!r.error)data=r.data;
+    else{lastErr=r.error;if(!/code|duplicate|unique/i.test(r.error.message||""))break}}
+   if(!data)throw lastErr||new Error("squad insert failed");
+   ({error:memErr}=await sb.from("squad_members")
+    .upsert({squad_id:data.id,user_id:meId},{onConflict:"squad_id,user_id"}));
+  }else throw rpc.error||new Error("squad insert failed");
   /* Show it immediately even if the following pull() is slow/fails. */
   if(!db.squads.some(x=>x.id===data.id))
    db.squads.push({id:data.id,name:data.name,logo:data.logo_url||logo,leader:meId,members:[meId],code:data.code});
@@ -441,46 +476,161 @@ async function deleteSquad(id){
 
 async function squadJoinReq(id){if(sbReady){const{error}=await sb.from("squad_requests").upsert({squad_id:id,user_id:meId,status:"pending"},{onConflict:"squad_id,user_id"});if(error)return alert(error.message);alert("درخواست عضویت ارسال شد");return pull()}
  db.squadReqs.push({id:uid(),squadId:id,userId:meId,status:"pending"});save();alert("درخواست عضویت ارسال شد")}
-async function joinByCode(){const s=db.squads.find(x=>x.code===$("#joinCode").value.trim().toUpperCase());if(!s)return alert("کد پیدا نشد");if(s.members.length>=6)return alert("اسکواد پر است");
- if(sbReady){const{error}=await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});if(error)return alert(error.message);return pull()}
+async function joinByCode(){const codeIn=($("#joinCode")?.value||"").trim().toUpperCase();
+ if(!codeIn)return alert("کد گروه را بنویس");
+ if(sbReady){let{data,error}=await sb.rpc("join_squad_by_code",{p_code:codeIn});
+  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+   const s=db.squads.find(x=>x.code===codeIn);if(!s)return alert("کد پیدا نشد");
+   if(s.members.length>=6)return alert("اسکواد پر است");
+   ({error}=await sb.from("squad_members").insert({squad_id:s.id,user_id:meId}))}
+  if(error)return alert(/full/i.test(error.message||"")?"اسکواد پر است":"کد پیدا نشد یا عضویت ممکن نشد؛ کد را چک کن.");
+  alert("عضو اسکواد شدی ✅");return pull()}
+ const s=db.squads.find(x=>x.code===codeIn);if(!s)return alert("کد پیدا نشد");
+ if(s.members.length>=6)return alert("اسکواد پر است");
  if(!s.members.includes(meId))s.members.push(meId);save();render()}
-async function teamFind(){const s=db.squads.find(x=>x.members.length<6&&!x.members.includes(meId)),status=s?"پیشنهاد تیم: "+s.name+" — منتظر تأیید":"در صف انتظار";
- if(sbReady){const{error}=await sb.from("team_finder").insert({user_id:meId,status,squad_id:s?.id||null});if(error)return alert(error.message);return pull()}
+async function teamFind(){
+ if(sbReady){let{error}=await sb.rpc("request_team_finder");
+  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+   const s=db.squads.find(x=>x.members.length<6&&!x.members.includes(meId)),status=s?"پیشنهاد تیم: "+s.name+" — منتظر تأیید":"در صف انتظار";
+   ({error}=await sb.from("team_finder").insert({user_id:meId,status,squad_id:s?.id||null}))}
+  if(error)return alert("درخواست تیم ثبت نشد؛ دوباره تلاش کن.");return pull()}
+ const s=db.squads.find(x=>x.members.length<6&&!x.members.includes(meId)),status=s?"پیشنهاد تیم: "+s.name+" — منتظر تأیید":"در صف انتظار";
  db.teamFinder.push({id:uid(),userId:meId,status,squadId:s?.id||""});save();render()}
 async function squadAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r?.squadId);
- if(sbReady){await sb.from("squad_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);
-  if(ok&&s&&s.members.length<6)await sb.from("squad_members").insert({squad_id:s.id,user_id:r.userId});return pull()}
+ if(sbReady){let{error}=await sb.rpc("answer_squad_request",{p_id:id,p_accept:ok});
+  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+   await sb.from("squad_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);
+   if(ok&&s&&s.members.length<6)await sb.from("squad_members").insert({squad_id:s.id,user_id:r.userId});
+   error=null}
+  if(error)return alert(/full/i.test(error.message||"")?"اسکواد پر است":"پاسخ درخواست ثبت نشد؛ دوباره تلاش کن.");
+  return pull()}
  if(r){r.status=ok?"accepted":"rejected";if(ok&&s&&s.members.length<6&&!s.members.includes(r.userId))s.members.push(r.userId);save();render()}}
 async function saveOwnProfile(row){let{error}=await sb.from("profiles").insert(row);
  if(error&&(error.code==="23505"||/duplicate|unique/i.test(error.message||""))){const{id,username,...rest}=row;({error}=await sb.from("profiles").update(rest).eq("id",id))}
  return error}
-async function signup(){const username=($("#authUser")||$("#suUser"))?.value.trim()||"",displayName=$("#suName")?.value.trim()||"",pass=($("#authPass")||$("#suPass"))?.value||"",platform=$("#suPlatform")?.value||"Xbox",pubgId=$("#suPubg")?.value.trim()||"";
- if(!username||!displayName||!pass)return alert("همه فیلدهای اصلی را کامل کن");
+/* ---- Account security (2026-12-28) ----
+   Real accounts live in Supabase Auth (password hashed server-side).
+   The client sends sha256(username:password) as the Auth password so
+   the raw password never leaves the device in readable form; that
+   hash is still a credential and is never stored. There is NO local
+   fallback account any more: if the shared backend cannot be reached,
+   signup/login stop with an honest message instead of silently
+   creating an insecure on-device account with a fast unsalted hash. */
+const normUser=u=>String(u||"").trim().toLowerCase();
+function validUsername(u){return u.length>=2&&u.length<=64&&!/\s/.test(u)}
+function validNewPassword(pw){return pw.length>=8&&pw.length<=128}
+function authError(t){const e=$("#authErr");if(e)e.textContent=t;else alert(t)}
+function lockState(username){try{return JSON.parse(localStorage.getItem("pubgLock:"+username)||"{}")}catch(e){return{}}}
+function lockFail(username){const lock=lockState(username),n=(lock.n||0)+1;
+ try{localStorage.setItem("pubgLock:"+username,JSON.stringify({n,until:n>=5?Date.now()+300000:0}))}catch(e){}
+ return n}
+function lockClear(username){try{localStorage.removeItem("pubgLock:"+username)}catch(e){}}
+async function signup(){const username=normUser(($("#authUser")||$("#suUser"))?.value),
+ displayName=($("#suName")?.value||"").trim().slice(0,60),
+ pass=($("#authPass")||$("#suPass"))?.value||"",
+ platform=$("#suPlatform")?.value||"Xbox",pubgId=($("#suPubg")?.value||"").trim().slice(0,80);
+ if(!username||!displayName||!pass)return authError("همه فیلدهای اصلی را کامل کن");
+ if(!validUsername(username))return authError("یوزرنیم باید ۲ تا ۶۴ حرف و بدون فاصله باشد");
+ if(!validNewPassword(pass))return authError("رمز عبور باید حداقل ۸ حرف باشد؛ یک رمز قوی‌تر بزن");
+ if(!sb)return authError("اتصال به سرور حساب‌ها برقرار نیست؛ اینترنت را چک کن و دوباره تلاش کن. حساب محلی ساخته نمی‌شود.");
  readPhoto($("#suPhoto")?.files[0],async photo=>{
-  if(sb){try{const pw=await sha(username.toLowerCase()+":"+pass);
+  try{const pw=await sha(username+":"+pass);
    let{data,error}=await sb.auth.signUp({email:emailFor(username),password:pw});
-   if(error&&/registered|exists/i.test(error.message))return alert("این یوزرنیم قبلاً گرفته شده");
+   if(error&&/registered|exists/i.test(error.message))return authError("این یوزرنیم قبلاً گرفته شده؛ اگر حسابت است از بخش ورود وارد شو");
    if(error)throw error;
    if(!data.session){const r=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});data=r.data;if(r.error)throw r.error}
    const user=data.user||data.session?.user;if(!user)throw new Error("no user");
-   const pe=await saveOwnProfile({id:user.id,username:username.toLowerCase(),display_name:displayName,platform,pubg_id:pubgId,photo_url:photo});
-   if(pe)throw pe;meId=user.id;rememberMe();await pull();go("profile");return}catch(e){console.warn("Supabase signup fallback",e)}}
-  if(db.users.some(u=>u.username?.toLowerCase()===username.toLowerCase()))return alert("این یوزرنیم قبلاً گرفته شده");
-  const u={id:uid(),username,passHash:await sha(username.toLowerCase()+":"+pass),displayName,platform,pubgId,photo,friends:[],mapReq:null,timeReq:null};
-  db.users.push(u);meId=u.id;rememberMe();save();badge(false);go("profile")})}
-async function login(){const username=($("#authUser")||$("#liUser"))?.value.trim()||"",pass=($("#authPass")||$("#liPass"))?.value||"",lockKey="pubgLock:"+username.toLowerCase(),lock=JSON.parse(localStorage.getItem(lockKey)||"{}");if(lock.until>Date.now()){if($("#authErr"))$("#authErr").textContent="به خاطر تلاش‌های اشتباه، ورود موقتاً قفل است؛ چند دقیقه بعد دوباره تلاش کن";return}
- if(sb){try{const pw=await sha(username.toLowerCase()+":"+pass);
+   const pe=await saveOwnProfile({id:user.id,username,display_name:displayName,platform,pubg_id:pubgId,photo_url:photo});
+   if(pe)throw pe;
+   meId=user.id;rememberMe();lockClear(username);clearAuthDraft();
+   await pull();go("profile");
+  }catch(e){console.warn("signup",e);
+   authError(/fetch|network/i.test(e?.message||"")
+    ?"اتصال به سرور قطع شد؛ اینترنت را چک کن و دوباره تلاش کن."
+    :"ساخت حساب انجام نشد؛ یوزرنیم و رمز را چک کن و دوباره تلاش کن.")}})}
+async function login(){const username=normUser(($("#authUser")||$("#liUser"))?.value),
+ pass=($("#authPass")||$("#liPass"))?.value||"";
+ if(!username||!pass)return authError("یوزرنیم و رمز را کامل کن");
+ const lock=lockState(username);
+ if(lock.until>Date.now())return authError("به خاطر تلاش‌های اشتباه، ورود موقتاً قفل است؛ چند دقیقه بعد دوباره تلاش کن");
+ if(!sb)return authError("اتصال به سرور حساب‌ها برقرار نیست؛ اینترنت را چک کن و دوباره تلاش کن.");
+ try{const pw=await sha(username+":"+pass);
   const{data,error}=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});
-  if(!error&&data.user){meId=data.user.id;rememberMe();
-   if(await pull()){if(!me()){await saveOwnProfile({id:meId,username:username.toLowerCase(),display_name:username,platform:"Xbox"});await pull()}go("profile");return}}}catch(e){console.warn(e)}}
- const h=await sha(username.toLowerCase()+":"+pass),u=db.users.find(x=>x.username?.toLowerCase()===username.toLowerCase()&&x.passHash===h);
- if(!u){if($("#authErr"))$("#authErr").textContent="یوزرنیم یا رمز اشتباه است";return}meId=u.id;rememberMe();go("profile")}
-function saveProfile(){const u=me();readPhoto($("#pPhoto").files[0],async photo=>{
- const newUser=$("#pUser")?.value.trim().toLowerCase();if(newUser&&sbReady){const{error:ue}=await sb.from("profiles").update({username:newUser}).eq("id",meId);if(ue)return alert("یوزرنیم عوض نشد: "+ue.message);await sb.auth.updateUser({email:emailFor(newUser)});alert("یوزرنیم عوض شد؛ دفعه بعد با یوزرنیم جدید وارد شو")}const vals={display_name:$("#pName").value.trim()||u.displayName,platform:$("#pPlatform").value,pubg_id:$("#pPubg").value.trim(),...(photo?{photo_url:photo}:{})};
- if(sbReady){const{error}=await sb.from("profiles").update(vals).eq("id",meId);if(!error)return pull()}
- u.displayName=vals.display_name;u.platform=vals.platform;u.pubgId=vals.pubg_id;if(photo)u.photo=photo;save();render()})}
-async function inviteFriend(squadId,friendId){if(sbReady){const{error}=await sb.from("squad_requests").upsert({squad_id:squadId,user_id:friendId,status:"invited"},{onConflict:"squad_id,user_id"});if(error)return alert(error.message);alert("دعوت ارسال شد");return pull()}if(db.squadReqs.some(r=>r.squadId===squadId&&r.userId===friendId&&["pending","invited"].includes(r.status)))return alert("قبلاً دعوت/درخواست هست");db.squadReqs.push({id:uid(),squadId,userId:friendId,status:"invited"});save();alert("دعوت ارسال شد")}
-async function inviteAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r?.squadId);if(ok&&s&&s.members.length>=6)return alert("اسکواد پر است");if(sbReady){await sb.from("squad_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);if(ok&&s)await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});return pull()}if(r){r.status=ok?"accepted":"rejected";if(ok&&s&&!s.members.includes(meId))s.members.push(meId);save();render()}}
-async function teamAnswer(id,ok){const t=db.teamFinder.find(x=>x.id===id),s=db.squads.find(x=>x.id===t?.squadId);if(ok&&s&&s.members.length>=6)return alert("تیم پر شده");if(sbReady){await sb.from("team_finder").update({status:ok&&s?"عضو تیم "+s.name+" شدی":"رد شد"}).eq("id",id);if(ok&&s)await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});return pull()}if(t){if(ok&&s){if(!s.members.includes(meId))s.members.push(meId);t.status="عضو تیم "+s.name+" شدی"}else t.status="رد شد";save();render()}}
-async function logout(){try{await sb?.auth.signOut()}catch(e){}forgetMe();go("home")}
+  if(error||!data.user){const n=lockFail(username);
+   return authError(n>=5?"۵ تلاش اشتباه؛ ورود ۵ دقیقه قفل شد":"یوزرنیم یا رمز اشتباه است")}
+  lockClear(username);meId=data.user.id;rememberMe();clearAuthDraft();
+  if(await pull()){
+   if(!me()){await saveOwnProfile({id:meId,username,display_name:username.slice(0,60),platform:"Xbox"});await pull()}
+   /* last_seen for Online/Offline (spec SQL); harmless before it runs. */
+   try{await sb.from("profiles").update({last_seen:new Date().toISOString()}).eq("id",meId)}catch(e){}
+   go("profile");return}
+  authError("وارد شدی ولی اطلاعات سایت لود نشد؛ صفحه را تازه کن.");
+ }catch(e){console.warn("login",e);
+  authError("اتصال به سرور قطع شد؛ اینترنت را چک کن و دوباره تلاش کن.")}}
+/* Changing the login username or password requires the current
+   password again, so a borrowed/unlocked phone cannot quietly take
+   over the account. Fields live in Settings > Account (exact.js). */
+async function reauth(username,pass){
+ const pw=await sha(username+":"+pass);
+ const{data,error}=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});
+ return !error&&data.user&&data.user.id===meId}
+async function changePassword(){if(!sb||!me())return alert("اول وارد حسابت شو");
+ const username=normUser($("#pCurUser")?.value),cur=$("#pCurPass")?.value||"",
+  next=$("#pNewPass")?.value||"";
+ if(!username||!cur||!next)return alert("یوزرنیم، رمز فعلی و رمز جدید را کامل کن");
+ if(!validNewPassword(next))return alert("رمز جدید باید حداقل ۸ حرف باشد");
+ if(next===cur)return alert("رمز جدید با رمز فعلی یکی است؛ یک رمز تازه بزن");
+ try{if(!await reauth(username,cur))return alert("یوزرنیم یا رمز فعلی اشتباه است؛ رمز عوض نشد");
+  const{error}=await sb.auth.updateUser({password:await sha(username+":"+next)});
+  if(error)return alert("رمز عوض نشد؛ دوباره تلاش کن.");
+  if($("#pCurPass"))$("#pCurPass").value="";if($("#pNewPass"))$("#pNewPass").value="";
+  alert("رمز عبور عوض شد ✅ دفعه بعد با رمز جدید وارد شو");
+ }catch(e){alert("اتصال به سرور قطع شد؛ رمز عوض نشد.")}}
+function saveProfile(){const u=me();if(!u)return;
+ readPhoto($("#pPhoto")?.files[0],async photo=>{
+  const newUser=normUser($("#pUser")?.value);
+  if(newUser&&sbReady){
+   if(!validUsername(newUser))return alert("یوزرنیم جدید باید ۲ تا ۶۴ حرف و بدون فاصله باشد");
+   const curUser=normUser($("#pCurUser")?.value),curPass=$("#pCurPass")?.value||"";
+   if(!curUser||!curPass)return alert("برای عوض کردن یوزرنیم، اول یوزرنیم و رمز فعلی را در بخش امنیت حساب بنویس");
+   try{if(!await reauth(curUser,curPass))return alert("یوزرنیم یا رمز فعلی اشتباه است؛ یوزرنیم عوض نشد");
+    /* Auth email first, then profile row; roll the email back if the
+       profile update fails (e.g. username taken) so they never split. */
+    const{data:au,error:ae}=await sb.auth.updateUser({email:emailFor(newUser),
+     password:await sha(newUser+":"+curPass)});
+    if(ae||au?.user?.email!==emailFor(newUser))
+     return alert("یوزرنیم عوض نشد؛ شاید قبلاً گرفته شده باشد.");
+    const{error:ue}=await sb.from("profiles").update({username:newUser}).eq("id",meId);
+    if(ue){await sb.auth.updateUser({email:emailFor(curUser),
+      password:await sha(curUser+":"+curPass)}).catch(()=>{});
+     return alert("یوزرنیم عوض نشد؛ شاید قبلاً گرفته شده باشد.")}
+    alert("یوزرنیم عوض شد ✅ دفعه بعد با یوزرنیم جدید و همان رمز وارد شو");
+   }catch(e){return alert("اتصال به سرور قطع شد؛ یوزرنیم عوض نشد.")}}
+  const vals={display_name:($("#pName")?.value||"").trim().slice(0,60)||u.displayName,
+   platform:$("#pPlatform")?.value||u.platform,
+   pubg_id:($("#pPubg")?.value||"").trim().slice(0,80),
+   ...(photo?{photo_url:photo}:{})};
+  if(sbReady){const{error}=await sb.from("profiles").update(vals).eq("id",meId);
+   if(!error)return pull();
+   return alert("پروفایل ذخیره نشد؛ اتصال را چک کن و دوباره تلاش کن.")}
+  u.displayName=vals.display_name;u.platform=vals.platform;u.pubgId=vals.pubg_id;
+  if(photo)u.photo=photo;save();render()})}
+async function inviteFriend(squadId,friendId){if(sbReady){let{error}=await sb.rpc("invite_to_squad",{p_squad:squadId,p_friend:friendId});
+ if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
+  ({error}=await sb.from("squad_requests").upsert({squad_id:squadId,user_id:friendId,status:"invited"},{onConflict:"squad_id,user_id"}));
+ if(error)return alert("دعوت ارسال نشد؛ فقط دوست‌های قبول‌شده را می‌شود دعوت کرد.");alert("دعوت ارسال شد");return pull()}if(db.squadReqs.some(r=>r.squadId===squadId&&r.userId===friendId&&["pending","invited"].includes(r.status)))return alert("قبلاً دعوت/درخواست هست");db.squadReqs.push({id:uid(),squadId,userId:friendId,status:"invited"});save();alert("دعوت ارسال شد")}
+async function inviteAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r?.squadId);if(ok&&s&&s.members.length>=6)return alert("اسکواد پر است");
+ if(sbReady){let{error}=await sb.rpc("answer_squad_request",{p_id:id,p_accept:ok});
+  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+   await sb.from("squad_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);
+   if(ok&&s)await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});error=null}
+  if(error)return alert("پاسخ دعوت ثبت نشد؛ دوباره تلاش کن.");return pull()}if(r){r.status=ok?"accepted":"rejected";if(ok&&s&&!s.members.includes(meId))s.members.push(meId);save();render()}}
+async function teamAnswer(id,ok){const t=db.teamFinder.find(x=>x.id===id),s=db.squads.find(x=>x.id===t?.squadId);if(ok&&s&&s.members.length>=6)return alert("تیم پر شده");
+ if(sbReady){let{error}=await sb.rpc("answer_team_finder",{p_id:id,p_accept:ok});
+  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+   await sb.from("team_finder").update({status:ok&&s?"عضو تیم "+s.name+" شدی":"رد شد"}).eq("id",id);
+   if(ok&&s)await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});error=null}
+  if(error)return alert("پاسخ تیم ثبت نشد؛ دوباره تلاش کن.");return pull()}if(t){if(ok&&s){if(!s.members.includes(meId))s.members.push(meId);t.status="عضو تیم "+s.name+" شدی"}else t.status="رد شد";save();render()}}
+async function logout(){try{await sb?.auth.signOut()}catch(e){}
+ forgetMe();clearAuthDraft();go("home")}
 sbInit();

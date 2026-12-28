@@ -107,7 +107,7 @@ function auth(showHead=true,inSettings=false){const d=authDraft(),reg=authMode!=
   <button type="button" class="${reg?"":"on"}" aria-pressed="${!reg}" onclick="setAuthMode('login')">🔐 ورود</button></div>
  <form id="authForm" onsubmit="event.preventDefault();authSubmit()">
   ${F("👤",`<input id="authUser" autocomplete="username" placeholder="یوزرنیم (خصوصی)" value="${esc(d.authUser||d.suUser||d.liUser||"")}">`)}
-  ${F("🔑",`<input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" placeholder="رمز عبور">`)}
+  ${F("🔑",`<input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" minlength="8" maxlength="128" placeholder="رمز عبور">`)}
   ${reg?`${F("🆔",`<input id="suPubg" placeholder="آیدی بازی (PUBG ID)" value="${esc(d.suPubg||"")}">`)}
   ${F("🎮",`<input id="suName" placeholder="اسم نمایشی / اسم بازی" value="${esc(d.suName||"")}">`)}
   ${F("🕹️",`<select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select>`)}
@@ -124,7 +124,7 @@ function rankedPlayers(tab){return db.users.filter(u=>tab==="all"||groupOf(u)===
 function playersListHTML(){const q=playerQuery.trim().toLowerCase();
  const rows=rankedPlayers(playerTab).filter(({u})=>!q||u.displayName.toLowerCase().includes(q)||String(u.pubgId||"").toLowerCase().includes(q));
  return rows.length?rows.map(({u,st},i)=>`<div class="lbRow playerRow"><span class="score">${st.score} ⭐</span>
-  <span class="person"><img class="avatar" src="${u.photo||"bg.webp"}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}</small>${statChips(st)}</span></span>
+  <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}</small>${statChips(st)}</span></span>
   <span class="rank">${i+1}</span></div>`).join("")
  :'<p class="muted" style="text-align:center;padding:18px">پلیری در این بخش پیدا نشد.</p>'}
 function renderPlayersList(){const el=document.getElementById("playersList");if(el)el.innerHTML=playersListHTML()}
@@ -139,7 +139,7 @@ function playersPage(){return `${head("پلیرها")}${playersSection()}`}
 function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const st=playerStats(u.id);
  document.querySelectorAll(".panel.playerPanel").forEach(x=>x.remove());
  const d=document.createElement("div");d.className="panel playerPanel";
- d.innerHTML=`<div class="person"><img class="avatar" style="width:64px;height:64px" src="${u.photo||"bg.webp"}" alt=""><span><h2>${esc(u.displayName)}</h2><p class="muted small">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · ${st.score} ⭐</p>${statChips(st)}</span></div>
+ d.innerHTML=`<div class="person"><img class="avatar" style="width:64px;height:64px" src="${safeImg(u.photo)}" alt=""><span><h2>${esc(u.displayName)}</h2><p class="muted small">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · ${st.score} ⭐</p>${statChips(st)}</span></div>
  <p class="muted small" style="margin-top:10px">امتیاز خودکار از نتایج تاییدشده حساب می‌شه: هر کیل ۱۰ امتیاز و هر اسیست ۴ امتیاز.</p>
  ${me()&&u.id!==meId?`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button> `:""}<button type="button" class="miniBtn" onclick="this.parentElement.remove()">بستن</button>`;
  document.body.appendChild(d)}
@@ -150,7 +150,7 @@ function board(){const rows=rankedPlayers(lbTab);
   <p class="muted small lbFormula">🏆 امتیاز لیدربورد خودکار حساب می‌شه: <b>هر کیل ۱۰</b>، <b>هر اسیست ۴</b>، هر مرگ ۲- و امتیاز رتبه نهایی؛ فقط از نتایج تاییدشده مدیر.</p>
   <div class="lbHead"><span>امتیاز</span><span>نام پلیر · بازی، کیل و اسیست</span><span style="text-align:center">رتبه</span></div>
   ${rows.length?rows.map(({u,st},i)=>`<div class="lbRow"><span class="score">${st.score} ⭐</span>
-   <span class="person"><img class="avatar" src="${u.photo||"bg.webp"}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${esc(u.platform)}</small>${statChips(st)}</span></span>
+   <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${esc(u.platform)}</small>${statChips(st)}</span></span>
    <span class="rank">${i===0&&st.score>0?"👑":i+1}</span></div>`).join(""):'<p class="muted" style="text-align:center;padding:22px">هنوز پلیری ثبت‌نام نکرده.</p>'}
  </section>
  ${playersSection()}
@@ -177,15 +177,15 @@ function friendsPage(){if(!me())return `${head("دوستان")}<section class="c
 function renderFriendSearch(){const el=$("#flist");if(!el)return;const q=($("#fq")?.value||"").trim().toLowerCase();
  let list;
  if(friendTab==="req"){el.innerHTML=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").map(r=>{const u=db.users.find(x=>x.id===r.from);if(!u)return"";
-   return `<div class="lbRow" style="grid-template-columns:1fr auto"><span class="person"><img class="avatar" src="${u.photo||"bg.webp"}"><span><b>${esc(u.displayName)}</b><small>درخواست دوستی</small></span></span>
+   return `<div class="lbRow" style="grid-template-columns:1fr auto"><span class="person"><img class="avatar" src="${safeImg(u.photo)}"><span><b>${esc(u.displayName)}</b><small>درخواست دوستی</small></span></span>
    <span><button type="button" class="miniBtn gold" onclick="friendAnswer('${r.id}',true)">قبول</button> <button type="button" class="miniBtn" onclick="friendAnswer('${r.id}',false)">رد</button></span></div>`}).join("")||'<p class="muted" style="text-align:center;padding:16px">درخواستی نیست.</p>';return}
  list=db.users.filter(u=>u.id!==meId&&u.displayName.toLowerCase().includes(q));
  if(friendTab==="mine"&&!q)list=list.filter(u=>(me().friends||[]).includes(u.id));
  if(friendTab==="online")list=list.filter(u=>isOnline(u));
  el.innerHTML=list.map(u=>{const isF=(me().friends||[]).includes(u.id);
-  return `<div class="lbRow" style="grid-template-columns:1fr auto"><span class="person"><img class="avatar" src="${u.photo||"bg.webp"}"><span class="dot ${isOnline(u)?"":"off"}"></span>
+  return `<div class="lbRow" style="grid-template-columns:1fr auto"><span class="person"><img class="avatar" src="${safeImg(u.photo)}"><span class="dot ${isOnline(u)?"":"off"}"></span>
   <span onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${isOnline(u)?"آنلاین":esc(u.platform)}</small></span></span>
-  ${isF?`<button type="button" class="chatBtn" onclick="toast('💬 ${esc(u.displayName)}')">💬</button>`:`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button>`}</div>`}).join("")
+  ${isF?`<button type="button" class="chatBtn" onclick="toast(decodeURIComponent('${jsArg("💬 "+u.displayName)}'))">💬</button>`:`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button>`}</div>`}).join("")
   ||'<p class="muted" style="text-align:center;padding:16px">بازیکنی پیدا نشد؛ اسمش رو جستجو کن.</p>'}
 
 function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
@@ -201,7 +201,7 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
   <p class="muted small" style="margin-top:10px">قدرت ما در اتحاد است.</p></section>
  <div class="search"><span>🔍</span><input id="sqQ" placeholder="جستجوی اسم اسکواد" oninput="filterSquads()"></div>
  ${db.squads.map(s=>`<section class="card sqCard" data-name="${esc(s.name.toLowerCase())}">
-  <div class="person"><img class="avatar" src="${s.logo||"bg.webp"}"><span><b>${esc(s.name)}</b><small>${s.members.length}/6 عضو · ${s.members.length>=6?"پر":"در حال جذب"}</small></span></div>
+  <div class="person"><img class="avatar" src="${safeImg(s.logo)}"><span><b>${esc(s.name)}</b><small>${s.members.length}/6 عضو · ${s.members.length>=6?"پر":"در حال جذب"}</small></span></div>
   <p class="muted small" style="margin:8px 0">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>
   ${me()&&s.members.includes(meId)?`<button type="button" class="miniBtn gold" onclick="openSquadChat('${s.id}')">💬 چت اسکواد</button>`
   :me()?`<button type="button" class="miniBtn gold" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}
@@ -415,16 +415,22 @@ function setItem(k,ic,title,value,panel){const open=setOpen===k;
 function accountPanel(){const u=me(),en=langPref()==="en";
  if(!u)return `<p class="muted small">${en?"Sign in with one username and one password, or create an account. No Gmail, no phone number.":"با یک یوزرنیم و یک رمز وارد شو، یا حساب بساز. بدون جیمیل و شماره."}</p>${auth(false,true)}`;
  const st=playerStats(u.id);
- return `<div class="accHead"><img class="avatar" style="width:72px;height:72px" src="${u.photo||"bg.webp"}" alt="">
+ return `<div class="accHead"><img class="avatar" style="width:72px;height:72px" src="${safeImg(u.photo)}" alt="">
   <span><b>${esc(u.displayName)}</b><small>${rankOf(st.score)[1]} ⭐ · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}</small>
   <small>${en?"Matches":"بازی"} ${st.matches} · ${en?"Kills":"کیل"} ${st.kills} · ${en?"Assists":"اسیست"} ${st.assists} · ${en?"Wins":"برد"} ${st.wins} · KD ${st.kd} · ${en?"Score":"امتیاز"} ${st.score} · ${en?"Today":"چالش امروز"} ${dailyDoneCount()}/3</small></span></div>
   <label>${en?"Display name":"اسم نمایشی"}</label><input class="plain" id="pName" value="${esc(u.displayName)}">
   <label>${en?"New login username (optional)":"یوزرنیم ورود جدید (اختیاری)"}</label><input class="plain" id="pUser" placeholder="${en?"Only if you want to change it":"فقط اگر می‌خوای عوضش کنی"}">
   <label>${en?"Platform":"پلتفرم"}</label><select class="plain" id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select>
   <label>PUBG ID</label><input class="plain" id="pPubg" value="${esc(u.pubgId||"")}">
-  <label>Bio</label><input class="plain" id="pBio" value="${esc(localStorage.getItem("pubgBio:"+meId)||"")}">
+  <label>Bio</label><input class="plain" id="pBio" maxlength="300" value="${esc(u.bio||localStorage.getItem("pubgBio:"+meId)||"")}">
   <label>${en?"New photo":"عکس جدید"}</label><input class="plain" id="pPhoto" type="file" accept="image/*">
-  <button type="button" class="goldBtn wide" onclick="saveProfile();saveBio()">${en?"Save":"ذخیره"}</button>`}
+  <button type="button" class="goldBtn wide" onclick="saveProfile();saveBio()">${en?"Save":"ذخیره"}</button>
+  <h4 style="margin:16px 0 4px">🔐 ${en?"Account security":"امنیت حساب"}</h4>
+  <p class="muted small">${en?"Changing your username or password needs your current username and password.":"برای عوض کردن یوزرنیم یا رمز، یوزرنیم و رمز فعلی لازم است."}</p>
+  <label>${en?"Current username":"یوزرنیم فعلی"}</label><input class="plain" id="pCurUser" autocomplete="username">
+  <label>${en?"Current password":"رمز فعلی"}</label><input class="plain" id="pCurPass" type="password" autocomplete="current-password">
+  <label>${en?"New password (min 8)":"رمز جدید (حداقل ۸ حرف)"}</label><input class="plain" id="pNewPass" type="password" autocomplete="new-password" minlength="8" maxlength="128">
+  <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="changePassword()">${en?"Change password":"عوض کردن رمز عبور"}</button>`}
 function requestsPanel(){const en=langPref()==="en";
  const inc=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending");
  const inv=db.squadReqs.filter(r=>r.userId===meId&&r.status==="invited");
@@ -574,7 +580,7 @@ function videosPage(){const u=me();
     <div class="videoMeta"><span class="videoCatChip">${videoCatLabel(v.category)}</span>
     <b>${esc(v.display_name||"بازیکن")}</b><span class="muted small">${esc(v.platform||"")} · ⏱️ ${fmtDur(v.duration_sec)} · ${v.created_at?new Date(v.created_at).toLocaleDateString("fa-IR"):""}</span></div>
     ${v.caption?`<p class="videoCaption">${esc(v.caption)}</p>`:""}
-    ${u&&v.user_id===meId?`<button type="button" class="miniBtn" onclick="deletePlayerVideo('${v.id}','${esc(v.storage_path)}')">🗑️ حذف ویدیوی من</button>`:""}
+    ${u&&v.user_id===meId?`<button type="button" class="miniBtn" onclick="deletePlayerVideo('${v.id}',decodeURIComponent('${jsArg(v.storage_path)}'))">🗑️ حذف ویدیوی من</button>`:""}
    </section>`).join("")
   :'<section class="card"><p class="muted">هنوز ویدیویی نیست؛ اولین نفر تو باش 🎬</p></section>'}`}
 

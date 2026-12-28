@@ -27,7 +27,7 @@ function showNotifs(){showPanel("<h2>🔔 اعلان‌ها</h2>"+notifs().map((
 function globalSearch(q){q=q.trim().toLowerCase();if(!q)return closePanel();
  const us=db.users.filter(u=>(u.displayName+" "+u.platform+" "+(u.pubgId||"")).toLowerCase().includes(q));
  const sq=db.squads.filter(s=>s.name.toLowerCase().includes(q));const mp=MAPDATA.filter(m=>m[0].toLowerCase().includes(q));
- showPanel(`<h2>🔎 نتایج جستجو</h2><h3>بازیکنان</h3>${us.map(u=>`<div class="match row"><img class="avatar" src="${u.photo||"bg.webp"}" alt=""><span><b>${esc(u.displayName)}</b><br><span class="muted">${esc(u.platform)} · ${scoreOf(u.id)} ⭐</span></span>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""}</div>`).join("")||'<p class="muted">بازیکنی نیست.</p>'}
+ showPanel(`<h2>🔎 نتایج جستجو</h2><h3>بازیکنان</h3>${us.map(u=>`<div class="match row"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span><b>${esc(u.displayName)}</b><br><span class="muted">${esc(u.platform)} · ${scoreOf(u.id)} ⭐</span></span>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""}</div>`).join("")||'<p class="muted">بازیکنی نیست.</p>'}
  <h3>اسکوادها</h3>${sq.map(s=>`<div class="match"><b>${esc(s.name)}</b> · ${s.members.length}/6 عضو</div>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}
  <h3>مپ‌ها</h3>${mp.map(m=>`<div class="match"><b>${m[0]}</b> ${m[2]} — ${m[3]}</div>`).join("")||'<p class="muted">مپی نیست.</p>'}`)}
 function newsHTML(){return `<section class="card" aria-label="آخرین خبرهای پابجی"><div class="row between"><h2>📰 آخرین خبرهای پابجی</h2><span class="pill">Console / PC</span></div>
@@ -89,7 +89,7 @@ function lobbyHTML(){const open=db.squads.filter(s=>s.members.length<6).length;
  ${fills}<p class="muted small">${(()=>{const p=nextAutoCustom(platformFilter);return p?`✅ ${esc(MODES[p.mode].name)} خودکار تأیید شد · مپ <b>${esc(p.map)}</b> · 📅 ${autoPlanDateText(p)} · 🕘 ${customTimeLabel(p.time)}`:"🗺️ مپ و ساعت را میوز با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ فردای رسیدن کاستوم به ۸ نفر است."})()}</p></section>`}
 function recruitingHTML(){const open=db.squads.filter(s=>s.members.length<6);
  return `<section class="card" aria-label="اسکوادهای در حال عضوگیری"><h2>🛡️ اسکوادهای در حال عضوگیری</h2>
- ${open.map(s=>`<div class="boardRow"><span class="row"><img class="avatar" style="width:44px;height:44px" src="${s.logo||"bg.webp"}" alt=""><span><b>${esc(s.name)}</b><br><span class="muted small">${s.members.length}/6 عضو · ${6-s.members.length} جای خالی</span></span></span>
+ ${open.map(s=>`<div class="boardRow"><span class="row"><img class="avatar" style="width:44px;height:44px" src="${safeImg(s.logo)}" alt=""><span><b>${esc(s.name)}</b><br><span class="muted small">${s.members.length}/6 عضو · ${6-s.members.length} جای خالی</span></span></span>
  ${me()&&!s.members.includes(meId)?`<button class="btn2" onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:me()?"<span class='pill'>عضو هستی</span>":`<button class="btn2" onclick="go('auth')">ورود</button>`}</div>`).join("")||'<p class="muted">فعلاً اسکوادی جای خالی ندارد؛ اسکواد خودت را بساز.</p>'}
  <button class="btn2" onclick="go('squads')">همه اسکوادها</button></section>`}
 function fraggersHTML(){const agg={};db.scores.filter(s=>s.approved).forEach(s=>{const a=agg[s.userId]||(agg[s.userId]={k:0,a:0});a.k+=s.kills;a.a+=s.assists});

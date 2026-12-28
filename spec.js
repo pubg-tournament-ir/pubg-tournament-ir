@@ -73,15 +73,16 @@ function board(){const rows=db.users.filter(u=>boardFilter==="all"||groupOf(u)==
  <p class="muted small">Real approved results only · فقط نتایج واقعی تاییدشده، بدون آمار آزمایشی.</p></section>
  ${me()?results():""}`}
 /* --- Friends --- */
-const isOnline=u=>u.id===meId;
+const isOnline=u=>u.id===meId||(u.lastSeen&&Date.now()-Date.parse(u.lastSeen)<5*60*1000);
 async function removeFriend(id){if(sbReady&&sb){const r=db.friendReqs.find(x=>x.status==="accepted"&&((x.from===meId&&x.to===id)||(x.from===id&&x.to===meId)));
-  if(r){const{error}=await sb.from("friend_requests").delete().eq("id",r.id);if(!error)return pull()}}
+  if(r){const{error}=await sb.from("friend_requests").delete().eq("id",r.id);
+   if(!error)return pull();alert("حذف دوست انجام نشد؛ دوباره تلاش کن.");return}}
  db.friendReqs=db.friendReqs.filter(x=>!((x.from===meId&&x.to===id)||(x.from===id&&x.to===meId)));
  const u=me();if(u)u.friends=(u.friends||[]).filter(x=>x!==id);save();render()}
 function friendsPage(){if(!me())return `<section class="card"><h2 class="en">👥 Friends</h2><p class="muted">برای دوستان اول وارد شو.</p><button class="btn" onclick="go('auth')">Login / Register</button></section>`;
  const u=me(),incoming=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending"),outgoing=db.friendReqs.filter(r=>r.from===meId&&r.status==="pending");
  const friendIds=[...new Set([...(u.friends||[]),...db.friendReqs.filter(r=>r.status==="accepted"&&(r.from===meId||r.to===meId)).map(r=>r.from===meId?r.to:r.from)])];
- const row=(x,actions)=>`<div class="friendRow"><span class="row"><img class="avatar" style="width:46px;height:46px" src="${x.photo||"bg.webp"}" alt=""><span><b>${esc(x.displayName)}</b><br><span class="muted small">${esc(x.platform)} · ${scoreOf(x.id)} ⭐</span> <span class="statusPill ${isOnline(x)?"online":"offline"}">${isOnline(x)?"🟢 Online":"⚪ Offline"}</span></span></span><span class="row">${actions}</span></div>`;
+ const row=(x,actions)=>`<div class="friendRow"><span class="row"><img class="avatar" style="width:46px;height:46px" src="${safeImg(x.photo)}" alt=""><span><b>${esc(x.displayName)}</b><br><span class="muted small">${esc(x.platform)} · ${scoreOf(x.id)} ⭐</span> <span class="statusPill ${isOnline(x)?"online":"offline"}">${isOnline(x)?"🟢 Online":"⚪ Offline"}</span></span></span><span class="row">${actions}</span></div>`;
  return `<section class="card"><h2 class="en">👥 Friends <span class="muted small">· دوستان</span></h2>
  <label>Search username / display name · جستجوی بازیکن</label><input id="fq" placeholder="🔎 Username…" oninput="renderFriendSearch()"><div id="flist"></div></section>
  <section class="card"><h2 class="en">📩 Requests · درخواست‌ها</h2>
@@ -93,11 +94,11 @@ function renderFriendSearch(){const q=($("#fq")?.value||"").trim().toLowerCase()
  const list=db.users.filter(x=>x.id!==meId&&(!q||(x.displayName+" "+x.platform+" "+(x.pubgId||"")).toLowerCase().includes(q))).slice(0,20);
  el.innerHTML=list.map(x=>{const pending=db.friendReqs.some(r=>r.from===meId&&r.to===x.id&&r.status==="pending");
   const isF=(me().friends||[]).includes(x.id);
-  return `<div class="friendRow"><span class="row"><img class="avatar" style="width:46px;height:46px" src="${x.photo||"bg.webp"}" alt=""><span><b>${esc(x.displayName)}</b><br><span class="muted small">${esc(x.platform)} · ${scoreOf(x.id)} ⭐</span></span></span>
+  return `<div class="friendRow"><span class="row"><img class="avatar" style="width:46px;height:46px" src="${safeImg(x.photo)}" alt=""><span><b>${esc(x.displayName)}</b><br><span class="muted small">${esc(x.platform)} · ${scoreOf(x.id)} ⭐</span></span></span>
   ${isF?'<span class="statusPill done">Friend · دوست</span>':pending?'<span class="statusPill pending">Pending</span>':`<button class="btn2" onclick="friendReq('${x.id}')">Add Friend · درخواست دوستی</button>`}</div>`}).join("")||'<p class="muted">بازیکنی پیدا نشد.</p>'}
 /* --- Squads: leader can remove members, status + member platforms --- */
 async function removeSquadMember(squadId,userId){if(sbReady&&sb){const{error}=await sb.from("squad_members").delete().eq("squad_id",squadId).eq("user_id",userId);
-  if(!error)return pull();alert("حذف عضو از بک‌اند ممکن نشد؛ سیاست مدیر اسکواد در SQL لازم است.")}
+  if(!error)return pull();alert("حذف عضو انجام نشد؛ فقط لیدر اسکواد می‌تواند عضو حذف کند.");return}
  const s=db.squads.find(x=>x.id===squadId);if(s)s.members=s.members.filter(id=>id!==userId);save();render()}
 const _squadsSpec=squads;squads=function(){const mine=db.squads.filter(s=>me()&&s.members.includes(meId));
  const extra=mine.length?`<section class="card"><h2 class="en">🛡️ My Squad Status · وضعیت اسکواد من</h2>${mine.map(s=>`<h3>${esc(s.name)} <span class="pill">${s.members.length}/6 · ${s.members.length>=6?"Full · پر":"Recruiting · عضو می‌گیرد"}</span></h3>
@@ -116,8 +117,11 @@ const _profileSpec=profile;profile=function(){const u=me();if(!u)return auth();c
  <div class="lobbyStat"><b>${dailyDoneCount()}/3</b><span>Daily Challenges</span></div><div class="lobbyStat"><b>${(u.friends||[]).length}</b><span>Friends</span></div></div>
  <p class="muted">Squad: <b>${mySquads.map(s=>esc(s.name)).join("، ")||"—"}</b></p>
  <div class="row"><button class="btn" onclick="go('challenges')">🎯 Daily Challenges</button><button class="btn2" onclick="go('friends')">👥 Friends</button><button class="btn2" onclick="go('squads')">🛡️ Squads</button></div></section>`};
-async function saveBio(){const v=$("#pBio")?.value.trim()||"";localStorage.setItem("pubgBio:"+meId,v);
- if(sbReady&&sb){try{await sb.from("profiles").update({bio:v}).eq("id",meId)}catch(e){}}
+async function saveBio(){const v=($("#pBio")?.value||"").trim().slice(0,300);
+ localStorage.setItem("pubgBio:"+meId,v);
+ if(sbReady&&sb){const{error}=await sb.from("profiles").update({bio:v}).eq("id",meId);
+  if(error){toast("Bio روی همین گوشی ذخیره شد؛ اشتراکش بعد از فعال‌سازی دیتابیس انجام می‌شود");return}
+  const u=me();if(u)u.bio=v}
  toast("✅ Bio saved · ذخیره شد")}
 /* --- Auth: English UI, same IDs/backend (username+password, hashed by Supabase Auth) --- */
 function auth(){const d=typeof authDraft==="function"?authDraft():{},reg=authMode!=="login";
@@ -125,7 +129,7 @@ function auth(){const d=typeof authDraft==="function"?authDraft():{},reg=authMod
  <p class="muted">One username + one password only — no email, no phone. فقط یک یوزرنیم و یک رمز؛ با تاگل بین ثبت‌نام و ورود جابه‌جا شو.</p>
  <div class="seg" role="group" aria-label="Register or Login"><button type="button" class="${reg?"btn":"btn2"}" onclick="setAuthMode('register')">Register · ثبت‌نام</button><button type="button" class="${reg?"btn2":"btn"}" onclick="setAuthMode('login')">Login · ورود</button></div>
  <form id="authForm" onsubmit="event.preventDefault();authSubmit()">
- <label>Username · یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>Password · رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}">
+ <label>Username · یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>Password · رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" minlength="8" maxlength="128">
  ${reg?`<label>Display name · اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>Platform · پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select>
  <label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>Avatar · عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*">`:""}
  <button type="submit" class="btn en">${reg?"Create Account · ساخت حساب":"Login · ورود"}</button></form><p id="authErr" class="err"></p></section>`}
