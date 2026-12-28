@@ -162,6 +162,42 @@ nav button.on{box-shadow:none}
 select{color:#fff}
 details summary:after{color:#ff00e5;text-shadow:0 0 12px #00b0ff}
 .heroSub{color:#e8eef5;font-weight:700;text-shadow:0 2px 10px #000;margin:0 0 12px;max-width:560px}.hero.sub{min-height:340px}.hero.sub h1{font-size:clamp(38px,10vw,58px)}
+
+/* ===== 2026 GAME MENU — clean premium, RGB ring only where it matters ===== */
+:root{--blade:22px 7px 22px 7px;--blade-lg:32px 12px 32px 12px;--glass:linear-gradient(165deg,#ffffff14,#ffffff05 55%,#00000033);--rgb:conic-gradient(from var(--rgbA),#f2a900,#ff2e88,#7c4dff,#00c2ff,#00e6a8,#f2a900)}
+/* kill the rainbow-on-everything */
+.btn,.btn2,.chip,.pill,.seg,details,select,.mapbtn,nav,nav button{animation:none!important}
+.btn,.btn2,.mapbtn{border-radius:var(--blade)!important;position:relative;overflow:hidden;transition:transform .38s cubic-bezier(.34,1.56,.64,1),box-shadow .38s,filter .38s,border-color .38s}
+.btn{background:linear-gradient(160deg,#ffd36b,#f2a900 58%,#d98e00)!important;border:1px solid #ffe6a366!important;color:#1a1206;box-shadow:0 10px 28px #f2a90040,inset 0 1px #ffffffaa,inset 0 -2px 6px #00000022}
+.btn:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff88 50%,transparent 65%);transform:translateX(130%);transition:transform .7s ease;pointer-events:none}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 16px 36px #f2a90059,0 0 26px #ff2e8833,inset 0 1px #fff}
+.btn:hover:after{transform:translateX(-130%)}
+.btn2{background:var(--glass)!important;border:1px solid #ffffff24!important;color:#eef3f9;backdrop-filter:blur(12px);box-shadow:inset 0 1px #ffffff26,0 8px 22px #00000055}
+.btn2:hover{transform:translateY(-2px);border-color:#f2a90099!important;box-shadow:inset 0 1px #ffffff33,0 12px 28px #00000066,0 0 18px #00c2ff33}
+.btn:active,.btn2:active,.mapbtn:active{transform:scale(.94)}
+.btn2.sel,.seg .btn{color:#1a1206}
+.chip,.pill{border-radius:var(--blade)!important;background:#0b111acc!important;border:1px solid #f2a90073!important;color:#ffd36b;box-shadow:inset 0 1px #ffffff22,0 6px 18px #0008;backdrop-filter:blur(10px)}
+.pill{color:#c7d2df;border-color:#ffffff2b!important}
+/* segmented selector = glass track, gold thumb */
+.seg{border-radius:var(--blade-lg)!important;background:#0a1018cc!important;border:1px solid #ffffff1f!important;box-shadow:inset 0 2px 16px #000c,0 10px 28px #0007;backdrop-filter:blur(14px)}
+.seg button{border-radius:var(--blade)!important}
+/* dropdowns */
+details{border-radius:var(--blade-lg)!important;background:linear-gradient(165deg,#16212f,#0c141f)!important;border:1px solid #ffffff1f!important;box-shadow:inset 0 1px #ffffff1c,0 12px 30px #0008}
+details[open]{border-color:#00c2ff66!important;box-shadow:inset 0 1px #ffffff26,0 16px 38px #000a,0 0 22px #00c2ff2b}
+details summary:after{color:#ffd36b;text-shadow:0 0 10px #f2a90088}
+.mapbtn.sel{background:linear-gradient(160deg,#ffd36b,#f2a900)!important;color:#1a1206;border-color:#ffe6a3!important;box-shadow:0 8px 24px #f2a90055}
+/* inputs */
+input,select,textarea{border-radius:16px 6px 16px 6px!important;border:1px solid #ffffff22!important;background:#0a111bd9!important}
+input:focus,select:focus,textarea:focus{border-color:#00c2ff88!important;box-shadow:0 0 0 3px #00c2ff2e,0 10px 26px #0008}
+/* floating dock: glass + slow RGB ring */
+nav{border-radius:var(--blade-lg)!important;border:1.5px solid transparent!important;background-image:linear-gradient(165deg,#182635f5,#080d14fa 70%),var(--rgb)!important;background-origin:border-box!important;background-clip:padding-box,border-box!important;animation:rgbSpin 7s linear infinite!important;backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 22px 50px #000d,0 0 26px #7c4dff2e,inset 0 1px #ffffff2e}
+#navPill{border-radius:var(--blade);background:linear-gradient(160deg,#ffd36b,#f2a900 60%,#d98e00);box-shadow:0 8px 24px #f2a90066,inset 0 1px #ffffffcc,inset 0 -2px 6px #0002;transition:left .6s cubic-bezier(.34,1.45,.5,1),width .6s cubic-bezier(.34,1.45,.5,1)}
+#navPill:after{display:none}
+nav button{border-radius:var(--blade)!important;background:none!important;border:0!important;box-shadow:none!important;color:#9fb0c3}
+nav button:hover{transform:translateY(-3px);color:#fff;filter:none;box-shadow:none!important}
+nav button.on{color:#1a1206;font-weight:900}
+nav button.on .ic{transform:translateY(-3px) scale(1.22)}
+@media(prefers-reduced-motion:reduce){nav{animation:none!important}.btn:after{display:none}}
 </style></head><body>
 <a class="skip" href="#app">پرش به محتوا</a><div class="topbar" role="search"><label class="sr" for="globalQ">جستجو</label><input id="globalQ" placeholder="🔎 جستجوی بازیکن، اسکواد، مپ…" oninput="globalSearch(this.value)" aria-label="جستجوی بازیکن، اسکواد و مپ"><button class="btn2 iconBtn" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" class="badgeN" style="display:none"></span></button><button id="installBtn" class="btn2" style="display:none" onclick="installApp()">📲 نصب</button></div><header class="hero" id="hero"><div class="wrap">
 <div class="platforms" id="heroKicker" dir="ltr" style="text-align:right">Xbox · PlayStation · PC</div>

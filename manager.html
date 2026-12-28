@@ -22,7 +22,8 @@ function approve(i,ok){db.scores[i].approved=ok;save();renderData()}
 function backup(){const safe=JSON.parse(JSON.stringify(db));safe.users.forEach(u=>{delete u.username;delete u.passHash});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}));a.download="pubg-tournament-backup.json";a.click()}
 async function pullShared(){try{if(!window.supabase||!window.PUBG_CONFIG?.supabaseUrl)return;const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
 const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
-const[profiles,regs,squads,members,scores,settings]=await Promise.all([q("profiles","id,display_name,platform,pubg_id,map_req"),q("registrations"),q("squads"),q("squad_members"),q("scores"),q("settings")]);
+const settled=await Promise.allSettled([q("profiles","id,display_name,platform,pubg_id,map_req"),q("registrations"),q("squads"),q("squad_members"),q("scores"),q("settings")]);
+const[profiles,regs,squads,members,scores,settings]=settled.map(r=>r.status==="fulfilled"?r.value:[]);
 db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id,mapReq:p.map_req})),
 regs:regs.map(r=>({userId:r.user_id,mode:r.mode,platformGroup:r.platform_group,size:r.size})),
 squads:squads.map(x=>({name:x.name,code:x.code,members:members.filter(m=>m.squad_id===x.id)})),

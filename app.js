@@ -103,8 +103,11 @@ const badge=ok=>{const b=$("#backendBadge");if(!b)return;if(ok){b.style.display=
 function readPhoto(file,cb){if(!file)return cb("");const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement("canvas"),s=Math.min(1,512/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL("image/jpeg",.82))};img.onerror=()=>cb("");img.src=url}
 async function pull(){if(!sb)return false;
  try{const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
- const[profiles,regs,votes,squads,members,freqs,sreqs,tf,scores,settings]=await Promise.all([
+ const settled=await Promise.allSettled([
   q("profiles","id,display_name,platform,pubg_id,photo_url,map_req"),q("registrations"),q("votes"),q("squads"),q("squad_members"),q("friend_requests"),q("squad_requests"),q("team_finder"),q("scores"),q("settings")]);
+ if(settled[0].status!=="fulfilled")throw settled[0].reason;
+ settled.forEach((r,i)=>{if(r.status==="rejected")console.warn("Supabase table unavailable",i,r.reason?.message||r.reason)});
+ const[profiles,regs,votes,squads,members,freqs,sreqs,tf,scores,settings]=settled.map(r=>r.status==="fulfilled"?r.value:[]);
  const friends={};freqs.filter(r=>r.status==="accepted").forEach(r=>{(friends[r.from_user]??=[]).push(r.to_user);(friends[r.to_user]??=[]).push(r.from_user)});
  db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id||"",photo:p.photo_url||"",friends:friends[p.id]||[],mapReq:p.map_req||null})),
  regs:regs.map(r=>({id:r.id,userId:r.user_id,mode:r.mode,platformGroup:r.platform_group,size:r.size})),
@@ -152,6 +155,9 @@ async function squadAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.s
  if(sbReady){await sb.from("squad_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);
   if(ok&&s&&s.members.length<4)await sb.from("squad_members").insert({squad_id:s.id,user_id:r.userId});return pull()}
  if(r){r.status=ok?"accepted":"rejected";if(ok&&s&&s.members.length<4&&!s.members.includes(r.userId))s.members.push(r.userId);save();render()}}
+async function saveOwnProfile(row){let{error}=await sb.from("profiles").insert(row);
+ if(error&&(error.code==="23505"||/duplicate|unique/i.test(error.message||""))){const{id,username,...rest}=row;({error}=await sb.from("profiles").update(rest).eq("id",id))}
+ return error}
 async function signup(){const username=$("#suUser").value.trim(),displayName=$("#suName").value.trim(),pass=$("#suPass").value;
  if(!username||!displayName||!pass)return alert("همه فیلدهای اصلی را کامل کن");
  readPhoto($("#suPhoto").files[0],async photo=>{
@@ -161,7 +167,7 @@ async function signup(){const username=$("#suUser").value.trim(),displayName=$("
    if(error)throw error;
    if(!data.session){const r=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});data=r.data;if(r.error)throw r.error}
    const user=data.user||data.session?.user;if(!user)throw new Error("no user");
-   const{error:pe}=await sb.from("profiles").upsert({id:user.id,username:username.toLowerCase(),display_name:displayName,platform:$("#suPlatform").value,pubg_id:$("#suPubg").value.trim(),photo_url:photo});
+   const pe=await saveOwnProfile({id:user.id,username:username.toLowerCase(),display_name:displayName,platform:$("#suPlatform").value,pubg_id:$("#suPubg").value.trim(),photo_url:photo});
    if(pe)throw pe;meId=user.id;localStorage.setItem("pubgMe",meId);await pull();go("profile");return}catch(e){console.warn("Supabase signup fallback",e)}}
   if(db.users.some(u=>u.username?.toLowerCase()===username.toLowerCase()))return alert("این یوزرنیم قبلاً گرفته شده");
   const u={id:uid(),username,passHash:await sha(username.toLowerCase()+":"+pass),displayName,platform:$("#suPlatform").value,pubgId:$("#suPubg").value.trim(),photo,friends:[],mapReq:null};
@@ -170,7 +176,7 @@ async function login(){const username=$("#liUser").value.trim(),pass=$("#liPass"
  if(sb){try{const pw=await sha(username.toLowerCase()+":"+pass);
   const{data,error}=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});
   if(!error&&data.user){meId=data.user.id;localStorage.setItem("pubgMe",meId);
-   if(await pull()){if(!me()){await sb.from("profiles").upsert({id:meId,username:username.toLowerCase(),display_name:username,platform:"Xbox"});await pull()}go("profile");return}}}catch(e){console.warn(e)}}
+   if(await pull()){if(!me()){await saveOwnProfile({id:meId,username:username.toLowerCase(),display_name:username,platform:"Xbox"});await pull()}go("profile");return}}}catch(e){console.warn(e)}}
  const h=await sha(username.toLowerCase()+":"+pass),u=db.users.find(x=>x.username?.toLowerCase()===username.toLowerCase()&&x.passHash===h);
  if(!u){$("#authErr").textContent="یوزرنیم یا رمز اشتباه است";return}meId=u.id;localStorage.setItem("pubgMe",meId);go("profile")}
 function saveProfile(){const u=me();readPhoto($("#pPhoto").files[0],async photo=>{
