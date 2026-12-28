@@ -3,10 +3,10 @@
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
 const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["settings","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"board",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
  const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",settings:"Settings"};
  $("#nav").innerHTML=NAV5.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
-const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v)};
+const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
@@ -23,7 +23,7 @@ function home(){const left=3-dailyDoneCount();return `
  ${platToggle()}
  <section class="hero" style="background-image:url(art/hero.jpg)">
   <h1>تورنمنت پابجی<span class="g">کنسول و PC</span></h1>
-  <p class="sub">رقابت تیمی در نقشه‌های کلاسیک<br>بدون محدودیت، با جوایز ویژه رتبه‌بندی<br>بدون جایزه — فقط برای تفریح و افتخار</p>
+  <p class="sub">رقابت تیمی در نقشه‌های کلاسیک<br>بدون جایزه — فقط برای تفریح و افتخار</p>
   <div class="heroBot"><div class="cd"><small>⏳ زمان باقی‌مانده</small><b id="cdNum">${cdText()}</b><span>ثانیه&nbsp;&nbsp;دقیقه&nbsp;&nbsp;ساعت&nbsp;&nbsp;روز</span></div>
   <button type="button" class="goldBtn" onclick="go('tour')">مشاهده قوانین و ثبت‌نام</button></div>
  </section>
@@ -31,7 +31,10 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="mapCards">${dailyMapCards()}</div>
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
  <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
-  return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>`}
+  return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
+ <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
+ <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
+ <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
 
 function tour(){const s=db.settings||{},d=s.start?new Date(s.start):null;
  const cap=m=>m==="battle"?Number(s.battleCap||32):MODES[m].cap;
@@ -371,12 +374,103 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
     <p class="muted small">🎮 Deathmatch · Instate Battle Royale · Battle Royale<br>🖥️ PC و 🎮 کنسول جدا از هم<br>🎯 چالش روزانه · 🏆 لیدربورد · 👥 اسکواد و دوستان<br>🎧 سؤال یا مشکلی داری؟ از بخش «پشتیبانی» همین صفحه به مدیر پیام بده.</p>`)}
  ${u?`<button type="button" class="logout" onclick="logout()">${t.logout} ⎋</button>`:""}
  </section>`}
+
+/* ===== Player Videos: up to 1 minute, bilingual category only =====
+   No "custom" and no "I killed <person>" text: the player picks a
+   category (English + Persian) and may add a short caption that is
+   checked against those phrases (also enforced in the database). */
+const VIDEO_CATS=[
+ ["squad-wipe","💥","Squad Wipe","اسکواد وایپ"],
+ ["four-kills","🎯","4 Kills","چهار کیل"],
+ ["fun","😂","Fun","فان"],
+ ["zone-escape","🏃","Zone Escape","فرار از زون"],
+ ["chicken-dinner","🍗","Winner Winner","وینر وینر"],
+ ["headshot","🎯","Headshot","هدشات"],
+ ["sniper","🔭","Sniper","اسنایپر"],
+ ["clutch","🔥","Clutch","کلچ؛ نجات لحظه آخر"]];
+const VIDEO_MAX_SEC=60,VIDEO_MAX_MB=50;
+let videoCat="squad-wipe",videoFilter="all",playerVideos=null,videosLoading=false,videoErr="",uploadingVideo=false;
+function videoCatOf(id){return VIDEO_CATS.find(c=>c[0]===id)||VIDEO_CATS[0]}
+function videoCatLabel(id){const c=videoCatOf(id);return `${c[1]} ${c[2]} · ${c[3]}`}
+const VIDEO_BANNED=/(custom|کاستوم|killed|kill\s*کردم|کیل\s*کردم|کشتم|زدمش)/i;
+function videoDuration(file){return new Promise((res,rej)=>{const v=document.createElement("video"),u=URL.createObjectURL(file);
+ v.preload="metadata";v.onloadedmetadata=()=>{URL.revokeObjectURL(u);res(v.duration)};v.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("meta"))};v.src=u})}
+async function loadPlayerVideos(force){if(videosLoading||(playerVideos&&!force))return;
+ if(typeof sb==="undefined"||!sb){videoErr="بک‌اند وصل نیست؛ ویدیوها بعد از اتصال میان.";playerVideos=[];if(view==="videos")render();return}
+ videosLoading=true;videoErr="";
+ try{const{data,error}=await sb.from("player_videos")
+   .select("id,user_id,display_name,platform,category,caption,storage_path,duration_sec,size_bytes,created_at")
+   .eq("approved",true).order("created_at",{ascending:false}).limit(60);
+  if(error)throw error;playerVideos=data||[]}
+ catch(e){playerVideos=[];videoErr="بخش ویدیو هنوز فعال نشده؛ مدیر باید یک بار فایل supabase-videos.sql رو اجرا کنه."}
+ videosLoading=false;if(view==="videos")render()}
+function videoPublicUrl(path){try{return sb.storage.from("player-videos").getPublicUrl(path).data.publicUrl}catch(e){return""}}
+async function uploadPlayerVideo(){if(uploadingVideo)return;
+ if(!me())return go("auth");
+ if(typeof sb==="undefined"||!sb)return toast("بک‌اند وصل نیست");
+ const f=document.getElementById("vidFile")?.files[0];
+ const caption=(document.getElementById("vidCaption")?.value||"").trim().slice(0,120);
+ if(!f)return toast("اول یه ویدیو انتخاب کن 🎬");
+ if(!/^video\//.test(f.type)&&!/\.(mp4|webm|mov|m4v)$/i.test(f.name))return toast("فقط فایل ویدیو (MP4/WebM/MOV) قبول می‌شه");
+ if(f.size>VIDEO_MAX_MB*1024*1024)return toast(`حجم ویدیو بیشتر از ${VIDEO_MAX_MB} مگه؛ کوتاه‌تر یا فشرده‌ش کن`);
+ if(VIDEO_BANNED.test(caption))return toast("توضیح نباید «کاستوم» یا «فلانی رو کیل کردم» داشته باشه؛ فقط دسته رو انتخاب کن");
+ let dur=0;try{dur=await videoDuration(f)}catch(e){return toast("مدت ویدیو خونده نشد؛ MP4 بفرست")}
+ if(!isFinite(dur)||dur>VIDEO_MAX_SEC+0.5)return toast("ویدیو باید حداکثر ۱ دقیقه باشه ⏱️");
+ const ext=(f.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
+ const path=`${meId}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+ uploadingVideo=true;render();
+ try{const up=await sb.storage.from("player-videos").upload(path,f,{contentType:f.type||"video/mp4",upsert:false});
+  if(up.error)throw up.error;
+  const row={user_id:meId,display_name:me().displayName,platform:me().platform||"",category:videoCat,
+   caption,storage_path:path,duration_sec:Math.round(dur),size_bytes:f.size};
+  const ins=await sb.from("player_videos").insert(row);
+  if(ins.error){await sb.storage.from("player-videos").remove([path]);throw ins.error}
+  toast("ویدیوت آپلود شد 🎬✅");uploadingVideo=false;await loadPlayerVideos(true);render()}
+ catch(e){uploadingVideo=false;render();
+  toast(/bucket|not found|relation|does not exist/i.test(e.message||"")?
+   "بخش ویدیو هنوز فعال نشده؛ به مدیر بگو supabase-videos.sql رو اجرا کنه":
+   "آپلود نشد: "+(e.message||"خطا"))}}
+async function deletePlayerVideo(id,path){if(!confirm("ویدیوت حذف بشه؟"))return;
+ try{await sb.storage.from("player-videos").remove([path]);
+  const{error}=await sb.from("player_videos").delete().eq("id",id);if(error)throw error;
+  toast("ویدیو حذف شد");await loadPlayerVideos(true);render()}
+ catch(e){toast("حذف نشد: "+(e.message||"خطا"))}}
+function fmtDur(sec){sec=Math.max(0,Math.round(sec||0));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}
+function videosPage(){const u=me();
+ const list=(playerVideos||[]).filter(v=>videoFilter==="all"||v.category===videoFilter);
+ return `${head("ویدیوهای بازیکن‌ها")}
+ <section class="card videoUpload"><h3>🎬 آپلود ویدیوی گیم‌پلی · Upload Gameplay</h3>
+ <p class="muted small">ویدیو حداکثر <b>۱ دقیقه</b> و ${VIDEO_MAX_MB} مگابایت. دسته رو انتخاب کن؛ اسم کسی که کیل کردی یا «کاستوم» ننویس — فقط دسته و یه توضیح کوتاه.</p>
+ ${u?`<div class="videoCats" role="group" aria-label="دسته ویدیو">${VIDEO_CATS.map(c=>
+   `<button type="button" class="optBtn ${videoCat===c[0]?"sel":""}" aria-pressed="${videoCat===c[0]}" onclick="videoCat='${c[0]}';render()">${c[1]} ${c[2]}<small>${c[3]}</small></button>`).join("")}</div>
+  <label class="fld"><span>توضیح کوتاه (اختیاری) · Caption</span>
+  <input id="vidCaption" maxlength="120" placeholder="مثلاً: لحظه آخر بازی…"></label>
+  <label class="fld"><span>فایل ویدیو · Video file (MP4/WebM/MOV)</span>
+  <input id="vidFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/*"></label>
+  <button type="button" class="goldBtn wide" ${uploadingVideo?"disabled":""} onclick="uploadPlayerVideo()">${uploadingVideo?"⏳ در حال آپلود… وایسا":"🎬 آپلود ویدیو"}</button>`
+ :`<p class="muted">برای آپلود اول وارد شو.</p><br><button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button>`}
+ </section>
+ <div class="videoCats filter" role="group" aria-label="فیلتر دسته">
+  <button type="button" class="optBtn ${videoFilter==="all"?"sel":""}" onclick="videoFilter='all';render()">🌍 همه · All</button>
+  ${VIDEO_CATS.map(c=>`<button type="button" class="optBtn ${videoFilter===c[0]?"sel":""}" onclick="videoFilter='${c[0]}';render()">${c[1]} ${c[2]} · ${c[3]}</button>`).join("")}
+ </div>
+ ${videosLoading?'<section class="card"><p class="muted">⏳ در حال آوردن ویدیوها…</p></section>'
+  :videoErr?`<section class="card"><p class="muted">${esc(videoErr)}</p></section>`
+  :list.length?list.map(v=>`<section class="card videoCard">
+    <video controls playsinline preload="metadata" src="${esc(videoPublicUrl(v.storage_path))}"></video>
+    <div class="videoMeta"><span class="videoCatChip">${videoCatLabel(v.category)}</span>
+    <b>${esc(v.display_name||"بازیکن")}</b><span class="muted small">${esc(v.platform||"")} · ⏱️ ${fmtDur(v.duration_sec)} · ${v.created_at?new Date(v.created_at).toLocaleDateString("fa-IR"):""}</span></div>
+    ${v.caption?`<p class="videoCaption">${esc(v.caption)}</p>`:""}
+    ${u&&v.user_id===meId?`<button type="button" class="miniBtn" onclick="deletePlayerVideo('${v.id}','${esc(v.storage_path)}')">🗑️ حذف ویدیوی من</button>`:""}
+   </section>`).join("")
+  :'<section class="card"><p class="muted">هنوز ویدیویی نیست؛ اولین نفر تو باش 🎬</p></section>'}`}
+
 function profile(){return settingsPage()}
 
 function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
-  view==="friends"?friendsPage():view==="players"?playersPage():view==="settings"?settingsPage():view==="profile"?profile():
+  view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
  if(view==="friends")renderFriendSearch()}
 render();flushSupport();

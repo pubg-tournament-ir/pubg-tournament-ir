@@ -396,3 +396,20 @@ body.q-low .mapCard img{filter:saturate(.75)}
 @media (max-width:380px){.lbHead,.lbRow{grid-template-columns:48px minmax(0,1fr) 38px;gap:6px;padding-inline:2px}.lbStats span{font-size:10.5px;padding:2px 6px}}
 
 .themeGrid{display:grid!important}.fld{display:block;margin:9px 0}.fld span{display:block;font-weight:800;font-size:13px;margin-bottom:5px}.fld input,.fld textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line2);background:var(--card);color:var(--txt);border-radius:14px;padding:11px;font:inherit;font-size:16px}
+
+
+/* player videos: 1-minute gameplay uploads, bilingual categories */
+.videoEntry p{line-height:1.9;margin-bottom:10px}
+.videoUpload h3{color:var(--head);margin-bottom:6px}
+.videoCats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.videoCats .optBtn{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.35;padding:9px 13px}
+.videoCats .optBtn small{font-size:11px;font-weight:700;opacity:.85}
+.videoCats.filter{margin:14px 2px}
+.videoCats.filter .optBtn{flex-direction:row;font-size:13px}
+.videoCard{padding:10px}
+.videoCard video{width:100%;max-height:70vh;border-radius:14px;background:#000;display:block}
+.videoMeta{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:10px}
+.videoCatChip{background:linear-gradient(135deg,var(--sel1),var(--sel2) 45%,var(--accent));color:var(--onSel);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:900}
+.videoCaption{margin-top:7px;line-height:1.8;color:var(--deep3)}
+.videoCard .miniBtn{margin-top:9px}
+.goldBtn[disabled]{opacity:.55}
