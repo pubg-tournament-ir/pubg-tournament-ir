@@ -440,3 +440,22 @@ body.q-low .mapCard img{filter:saturate(.75)}
  color:var(--txt);border-radius:999px;padding:11px 16px;font:inherit;font-size:16px}
 .chatSendBtn{flex:none;border-radius:999px;padding-inline:20px}
 .chatSendBtn[disabled]{opacity:.55}
+
+/* squad chat: private members-only, reuses global chat bubbles */
+.squadChatHomeBtn{display:block;width:100%;margin-top:9px;padding:11px;border-radius:999px;font-size:14px}
+.squadChatPick{margin:10px 0 2px}
+
+/* secret rooms inside Maps: numbered map image + Persian locations */
+.secretIntro h3,.secretCard h3,.secretNone h3,.secretSources h3{color:var(--head);margin-bottom:6px}
+.secretIntro p,.secretNote,.secretNone p,.secretSources p{line-height:1.9}
+.secretChips{margin-top:12px}
+.secretHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.secretHead span{background:var(--soft2);color:var(--deep2);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;white-space:nowrap}
+.secretMapImg{display:block;margin:12px 0;border:1.5px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--soft);color:var(--deep3);text-decoration:none}
+.secretMapImg img{display:block;width:100%;height:auto}
+.secretMapImg span{display:block;padding:9px 12px;font-size:12.5px;font-weight:900;text-align:center}
+.secretList{list-style:none;margin:12px 0 2px;padding:0}
+.secretList li{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);line-height:1.8}
+.secretList li:last-child{border-bottom:0}
+.secretList b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--sel1),var(--sel2) 45%,var(--accent));color:var(--onSel);font-size:13px}
+.secretSources a{color:var(--head);font-weight:900;line-height:2}

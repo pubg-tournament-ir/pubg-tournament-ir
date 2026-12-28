@@ -3,10 +3,10 @@
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
 const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["settings","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"board",videos:"home",chat:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"friends",players:"board",videos:"home",chat:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
  const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",settings:"Settings"};
  $("#nav").innerHTML=NAV5.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
-const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat()};
+const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
@@ -30,14 +30,15 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="secHead"><h2>🔥 چالش‌های روزانه</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards">${dailyMapCards()}</div>
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
- <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
+ <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
  <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>
  <div class="secHead"><h2>💬 چت سراسری · Global Chat</h2><button type="button" onclick="go('chat')">ورود به چت ‹</button></div>
  <section class="card chatEntry"><p class="muted">با همه پلیرهای کنسول و PC ایران یه جا حرف بزن؛ هم‌تیمی پیدا کن، برای کاستوم هماهنگ شو و از بازی بگو. 🪖</p>
- <button type="button" class="goldBtn wide" onclick="go('chat')">💬 ورود به چت سراسری</button></section>`}
+ <button type="button" class="goldBtn wide" onclick="go('chat')">💬 ورود به چت سراسری</button>
+ <button type="button" class="miniBtn gold squadChatHomeBtn" onclick="go('squadchat')">🛡️ چت اسکواد من · فقط اعضا</button></section>`}
 
 function tour(){const s=db.settings||{},d=s.start?new Date(s.start):null;
  const cap=m=>m==="battle"?Number(s.battleCap||32):MODES[m].cap;
@@ -178,17 +179,19 @@ function renderFriendSearch(){const el=$("#flist");if(!el)return;const q=($("#fq
 function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
  return `${head("اسکواد")}
  <section class="emblem"><div class="wings">🦅</div><h2>${mine?esc(mine.name):"PUBG"}</h2><p class="clan">${mine?"Clan of Legends":"هنوز اسکوادی نداری"}</p>
-  <div class="stat3"><div><b>${mine?mine.members.length+"/4":"—"}</b><span>اعضا</span></div>
+  <div class="stat3"><div><b>${mine?mine.members.length+"/6":"—"}</b><span>اعضا</span></div>
   <div><b>${db.squads.length}</b><span>کل اسکوادها</span></div>
   <div><b>${mine?"#"+(db.squads.indexOf(mine)+1):"—"}</b><span>رتبه کلن</span></div></div>
-  ${mine?`<button type="button" class="goldBtn wide" onclick="toast('${mine.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}')">مشاهده اعضا</button>
+  ${mine?`<button type="button" class="goldBtn wide" onclick="openSquadChat('${mine.id}')">💬 چت اسکواد · فقط اعضا</button>
+  <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="toast('${mine.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}')">مشاهده اعضا</button>
   <p class="muted small" style="margin-top:9px">کد گروه: <b>${esc(mine.code)}</b></p>`:""}
   <p class="muted small" style="margin-top:10px">قدرت ما در اتحاد است.</p></section>
  <div class="search"><span>🔍</span><input id="sqQ" placeholder="جستجوی اسم اسکواد" oninput="filterSquads()"></div>
  ${db.squads.map(s=>`<section class="card sqCard" data-name="${esc(s.name.toLowerCase())}">
-  <div class="person"><img class="avatar" src="${s.logo||"bg.webp"}"><span><b>${esc(s.name)}</b><small>${s.members.length}/4 عضو · ${s.members.length>=4?"پر":"در حال جذب"}</small></span></div>
+  <div class="person"><img class="avatar" src="${s.logo||"bg.webp"}"><span><b>${esc(s.name)}</b><small>${s.members.length}/6 عضو · ${s.members.length>=6?"پر":"در حال جذب"}</small></span></div>
   <p class="muted small" style="margin:8px 0">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>
-  ${me()&&!s.members.includes(meId)?`<button type="button" class="miniBtn gold" ${s.members.length>=4?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}</section>`).join("")||'<p class="muted" style="text-align:center">هنوز اسکوادی ساخته نشده.</p>'}
+  ${me()&&s.members.includes(meId)?`<button type="button" class="miniBtn gold" onclick="openSquadChat('${s.id}')">💬 چت اسکواد</button>`
+  :me()?`<button type="button" class="miniBtn gold" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}</section>`).join("")||'<p class="muted" style="text-align:center">هنوز اسکوادی ساخته نشده.</p>'}
  ${me()?`<section class="card"><h3>ساخت اسکواد خودم</h3><input class="plain" id="sqName" placeholder="اسم اسکواد">
   <label>لوگو/عکس اسکواد</label><input class="plain" id="sqLogo" type="file" accept="image/*">
   <button type="button" class="goldBtn wide" onclick="createSquad()">ساخت اسکواد</button>
@@ -211,10 +214,37 @@ function challengesPage(){const p=dailyProg(),done=dailyDoneCount();
   ${me()?(isDone?'<span class="ck">تکمیل شد</span>':`<button type="button" class="miniBtn gold" onclick="markDailyCompleted(${i})">Mark as Completed</button>`):`<button type="button" class="miniBtn gold" onclick="go('auth')">ورود</button>`}</div>`}).join("")}</section>`}
 function showDaily(){go("challenges")}
 
-let mapTab="maps";
+let mapTab="maps",secretMap="Erangel";
+/* Secret rooms: numbered locations follow ImmortalBoost (Update 44.2, Dec 2026),
+   cross-checked with Noobs2pro (verified Update 42.3). Keys spawn randomly as
+   world loot; there is no fixed key location. */
+const SECRET_ROOMS={
+Erangel:{key:"Secret Room Key · کلید اتاق مخفی",ranked:"در رنکد هست ✅",img:"https://immortalboost.com/storage/blog/pubg-secret-room-locations/pubg-erangel-secret-room-locations-map.webp",note:"همه زیرزمینی‌اند؛ دریچه چوبی با ضربدر قرمز را بشکن، از پله‌ها پایین برو و کلید را روی در بزن.",places:["ساحل شمالی، شرق Severny","Zharki، کنار جاده جنوبی به سمت Georgopol","شرق Shooting Range، جنوب Severny","تپه‌های شمال‌شرقی Georgopol، بالای رودخانه","ساحل شرقی، جنوب Kameshki","جنوب Hospital، غرب Gatka","بین Gatka و Pochinki","جنوب‌شرقی Pochinki، غرب Farm","شمال Shelter، جنوب‌غربی Mansion","شمال Primorsk، کنار Quarry","جنوب Pochinki، بالای جاده ساحلی","لبه شمالی Sosnovka Military Base","جنوب Mylta Power","انتهای غربی جزیره Sosnovka","جنوب‌شرقی Sosnovka Military Base، نزدیک پل Novorepnoye"]},
+Miramar:{key:"Secret Room Key · کلید اتاق مخفی",ranked:"در رنکد هست ✅",img:"https://immortalboost.com/storage/blog/pubg-secret-room-locations/pubg-miramar-secret-room-locations-map.webp",note:"ورودی‌ها معدن‌های متروکه داخل تپه‌ها و صخره‌های بیابانی‌اند؛ با ماشین برو، پیاده خیلی طول می‌کشد.",places:["بین La Cobreria و Crater Fields","جنوب‌غربی Oasis","شمال‌شرقی Water Treatment، به سمت Cruz del Valle","شمال El Azahar، پایین Tierra Bronca","درست جنوب El Pozo","شرق Crater Fields، شمال‌غربی San Martin","غرب Truck Stop، شمال Minas Generales","شمال Pecado","شمال Impala","غرب Brick Yard، شمال Valle del Mar","لبه شمالی Chumacera","سمت شمال‌غربی Los Leones","Prison، در جزیره جنوبی","جاده ساحلی غرب Resort","بین Resort و Puerto Paraiso"]},
+Taego:{key:"Secret Room Key · کلید اتاق مخفی",ranked:"در رنکد هست ✅",img:"https://immortalboost.com/storage/blog/pubg-secret-room-locations/pubg-taego-secret-room-locations-map.webp",note:"داخل ساختمان‌های معمولی، پشت دیوار تزئینی قفل‌شده‌اند؛ بیشترشان نزدیک لبه‌های مپ‌اند.",places:["شمال‌غربی Wol Song","تپه‌های شرق Wol Song، به سمت Army Base","شمال Go Dok","غرب Shipyard، شمال Yong Cheon","جنوب Hae Moo Sa","تپه‌های شمال Airport","Airport، سمت جنوبی","جزیره کوچک غرب Hae Moo Sa","تپه‌های شمال Kang Neung","جنوب Ha Po","شرق Ho San، به سمت Buk San Sa","شمال‌شرقی Oh Hyang","شرق Ho San Prison","غرب Oh Hyang، به سمت Song Am","جنوب‌شرقی Hospital"]},
+Rondo:{key:"Secret Room Key · کلید اتاق مخفی",ranked:"در رنکد هست ✅",img:"https://immortalboost.com/storage/blog/pubg-secret-room-locations/pubg-rondo-secret-room-locations-map.webp",note:"هر اتاق چهار در دارد؛ با یک کلید هر چهار در باز می‌شوند. درِ باز یعنی یکی قبل از تو رسیده!",places:["شمال Bei Li","بین Nan Chuan و Rai An","شمال Mu Ho Ban","لبه شمال‌غربی Jao Tin","شرق Stadium","شمال‌غربی Lo Hua Xing، کنار پیچ رودخانه","تپه‌های شرق Mey Ran","جنوب Neox Factory","جنوب‌شرقی Mey Ran","شرق Fong Tun","جنوب‌شرقی Yu Lin","غرب Jadena City، شرق Tu Ling","شمال Long Ho","شرق Rin Jiang","Tin Long Garden"]},
+Vikendi:{key:"Security Key · کلید امنیتی",ranked:"در رنکد نیست؛ کاستوم Esports دارد",img:"https://immortalboost.com/storage/blog/pubg-secret-room-locations/pubg-vikendi-secret-room-locations-map.webp",note:"اینجا Secret Room Key کار نمی‌کند؛ Security Key لازم است. غارهای خرس و Lab Campها جدا از این ۱۰ اتاق‌اند.",places:["غرب Observatory","جنوب‌غربی Cosmodrome","جنوب‌شرقی Naros","شرق Laveni","جنوب‌غربی Dinoland","بین Villa و Trika","شمال Pavilka","شمال‌شرقی Deka Mesto، به سمت Castle","شمال Kranik","جنوب Deka Mesto، شمال‌شرقی Winery"]},
+Deston:{key:"Secret Room Key + Security Key · هر دو کلید",ranked:"در رنکد نیست؛ کاستوم Esports دارد",img:"https://immortalboost.com/storage/blog/pubg-secret-room-locations/pubg-deston-secret-room-locations-map.webp",note:"۱۸ اتاق شماره‌دار با Secret Room Key باز می‌شوند؛ علاوه بر آن‌ها ۲۵ Security Room هم هست که Security Key می‌خواهند و بیشترشان در برج‌های Ripton و دو تا در Los Arcos‌اند.",places:["Ten Forts","Los Arcos","Concert","Carpenter's End","Assembly","تپه‌های غربی، غرب Turrita","Construction Site","Buxley","Wind Farm","Cavala","Hydroelectric Dam","Turrita","جنوب‌غربی Arena","Arena","Sancarna","Ripton، لبه جنوب‌شرقی","El Koro","Holston Meadows"]},
+Paramo:{key:"Secret Room Key · کلید اتاق مخفی",ranked:"در رنکد نیست",img:"https://immortalboost.com/storage/blog/pubg-secret-room-locations/pubg-paramo-secret-room-locations-map.webp",note:"داخل خرابه‌های سنگی قدیمی‌اند. زون Paramo سریع حرکت می‌کند؛ فقط اگر سر راهت بود برو.",places:["ساحل شمال‌غربی","میدان گدازه شمالی، سمت غرب","جنوب‌شرقی Lab، کنار جریان گدازه","لبه شرقی مپ","ساحل غربی","مرکز مپ","شرق مرکز، جنوب جریان گدازه","ساحل جنوبی"]}};
+const SECRET_NONE=["Sanhok","Karakin","Haven","Warehouse"];
+function secretRoomsHTML(){const names=[...Object.keys(SECRET_ROOMS),...SECRET_NONE],d=SECRET_ROOMS[secretMap];
+ const chips=`<div class="chips secretChips">${names.map(n=>`<button type="button" class="chip ${secretMap===n?"sel":""}" onclick="secretMap='${n}';render()">${SECRET_ROOMS[n]?"🔐":"🚫"} ${n}</button>`).join("")}</div>`;
+ const intro=`<section class="card secretIntro"><h3>🔐 اتاق‌های مخفی · Secret Rooms</h3>
+ <p class="muted small">کلیدها جای ثابت ندارند؛ مثل لوت معمولی تصادفی در ساختمان‌ها و کمپاندها پیدا می‌شوند و هر کلید فقط یک اتاق را باز می‌کند. روی نقشه شماره‌دار بزن تا بزرگ ببینی.</p>${chips}</section>`;
+ if(!d)return intro+`<section class="card secretNone"><h3>🚫 ${secretMap} اتاق مخفی ندارد</h3>
+ <p class="muted small">در این مپ Secret Room و کلید مخفی نیست؛ دنبالش نگرد. اتاق‌های مخفی فقط در Erangel، Miramar، Taego، Rondo، Vikendi، Deston و Paramo هستند.</p></section>`+secretSourcesHTML();
+ return intro+`<section class="card secretCard"><div class="secretHead"><h3 dir="ltr">${secretMap}</h3><span>${d.places.length} اتاق</span></div>
+ <div class="chips"><span class="chip sel">🗝️ ${d.key}</span><span class="chip">${d.ranked}</span></div>
+ <a class="secretMapImg" href="${d.img}" target="_blank" rel="noopener"><img src="${d.img}" alt="نقشه شماره‌دار اتاق‌های مخفی ${secretMap}" loading="lazy"><span>🔍 نقشه شماره‌دار — برای بزرگ دیدن بزن</span></a>
+ <p class="muted small secretNote">${d.note}</p>
+ <ol class="secretList">${d.places.map((x,i)=>`<li><b>${i+1}</b><span>${x}</span></li>`).join("")}</ol></section>`+secretSourcesHTML()}
+function secretSourcesHTML(){return `<section class="card secretSources"><h3>منبع‌ها</h3>
+ <p class="muted small">شماره و موقعیت‌ها از راهنمای تازه ImmortalBoost برای آپدیت 44.2 (دسامبر ۲۰۲۶) است و با نقشه تعاملی Noobs2pro (بررسی‌شده در آپدیت 42.3) چک شده؛ تعداد بعضی مپ‌ها بین دو منبع فرق دارد، برای همین لیست شماره‌دار همین‌جا ملاک است.</p>
+ <p class="small"><a href="https://immortalboost.com/blog/pubg/secret-locations/" target="_blank" rel="noopener">ImmortalBoost — Secret Room Locations ↗</a><br>
+ <a href="https://noobs2pro.com/pubg-secret-room-locations/" target="_blank" rel="noopener">Noobs2pro — Interactive Map ↗</a></p></section>`}
 function mapsPage(){return `${head("کاستوم‌ها")}
- <div class="seg">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
- ${mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
+ <div class="seg">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["secret","🔐 اتاق مخفی"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
+ ${mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
  <div class="secHead"><h2>کاستوم‌های ویژه</h2></div>
  <div class="modeNeon"><button type="button" class="c1" onclick="go('tour')"><span class="ic">🪖</span>Classic</button>
  <button type="button" class="c2" onclick="go('tour')"><span class="ic">🎯</span>Arcade</button>
@@ -556,13 +586,139 @@ function chatPage(){const u=me();
     <button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button>`}
  </section>`}
 
+/* ===== Squad chat (Supabase): PRIVATE, members only.
+   UI shows it only to members, and RLS in supabase-squad-chat.sql
+   enforces the same on the server (anon gets nothing, non-members
+   can neither read nor write). Realtime + 15s poll while open;
+   list updates touch only #squadChatList so typing is never wiped. ===== */
+let squadChatId="",squadChatLoadedId="",squadChatMsgs=null,squadChatLoading=false,
+    squadChatErr="",squadChatSending=false,squadChatDraft="",squadChatChannel=null,
+    squadChatPoll=null,squadChatLastSent=0;
+function mySquads(){return me()?db.squads.filter(s=>s.members.includes(meId)):[]}
+function selectedSquad(){const mine=mySquads();
+ const s=mine.find(x=>x.id===squadChatId)||mine[0]||null;
+ if(s)squadChatId=s.id;else squadChatId="";
+ return s}
+function openSquadChat(id){if(mySquads().some(s=>s.id===id)){squadChatId=id;squadChatDraft=""}go("squadchat")}
+function selectSquadChat(id){if(!mySquads().some(s=>s.id===id))return;
+ squadChatId=id;squadChatDraft="";squadChatMsgs=null;squadChatLoadedId="";squadChatErr="";
+ render();loadSquadChat()}
+function squadChatMsgHTML(m,s){const own=me()&&m.user_id===meId,leader=s&&s.leader===meId;
+ return `<div class="chatMsg ${own?"own":""}"><div class="chatBubble">
+  <div class="chatMeta"><b>${esc(m.display_name||"بازیکن")}${s&&s.leader===m.user_id?" 👑":""}</b><span>${esc(m.platform||"")}${m.created_at?" · "+chatTime(m.created_at):""}</span></div>
+  <p>${esc(m.message)}</p>
+  ${own||leader?`<button type="button" class="chatDel" onclick="deleteSquadChatMsg('${m.id}')" aria-label="حذف پیام">🗑️ حذف</button>`:""}
+ </div></div>`}
+function squadChatListHTML(s){
+ if(!s||squadChatLoadedId!==s.id)return '<p class="muted chatEmpty">⏳ در حال آوردن پیام‌های اسکواد…</p>';
+ if(squadChatErr)return `<p class="muted chatEmpty">${esc(squadChatErr)}</p>`;
+ if(!squadChatMsgs||!squadChatMsgs.length)return '<p class="muted chatEmpty">هنوز توی اسکواد پیامی نیست؛ اولین نفر تو باش 🛡️</p>';
+ return squadChatMsgs.map(m=>squadChatMsgHTML(m,s)).join("")}
+function paintSquadChatList(){const el=document.getElementById("squadChatList");if(!el)return;
+ const s=selectedSquad();
+ if(!s){squadChatMsgs=null;squadChatLoadedId="";render();return} /* kicked/left: drop private msgs */
+ const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<140;
+ el.innerHTML=squadChatListHTML(s);if(nearBottom)el.scrollTop=el.scrollHeight}
+function scrollSquadChatBottom(){requestAnimationFrame(()=>{const el=document.getElementById("squadChatList");if(el)el.scrollTop=el.scrollHeight})}
+function upsertSquadChatMsg(m){const s=selectedSquad();
+ if(!m||!m.id||!s||m.squad_id!==s.id)return; /* other squad / non-member: ignore */
+ if(m.approved===false&&m.user_id!==meId){squadChatMsgs=(squadChatMsgs||[]).filter(x=>x.id!==m.id)}
+ else{squadChatMsgs=squadChatMsgs||[];const i=squadChatMsgs.findIndex(x=>x.id===m.id);
+  if(i>=0)squadChatMsgs[i]={...squadChatMsgs[i],...m};else squadChatMsgs.push(m);
+  squadChatMsgs.sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  if(squadChatMsgs.length>120)squadChatMsgs=squadChatMsgs.slice(-120)}
+ squadChatLoadedId=s.id;
+ if(view==="squadchat")paintSquadChatList()}
+async function fetchSquadChatMsgs(s){const{data,error}=await sb.from("squad_chat_messages")
+  .select("id,squad_id,user_id,display_name,platform,message,approved,created_at")
+  .eq("squad_id",s.id).order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;return (data||[]).reverse()}
+async function loadSquadChat(){const s=selectedSquad();
+ if(!me()||!s){squadChatMsgs=null;squadChatLoadedId="";return}
+ if(typeof sb==="undefined"||!sb){squadChatErr="بک‌اند وصل نیست؛ چت اسکواد بعد از اتصال میاد.";squadChatMsgs=[];squadChatLoadedId=s.id;if(view==="squadchat")paintSquadChatList();return}
+ if(squadChatLoading)return;squadChatLoading=true;
+ try{const fresh=await fetchSquadChatMsgs(s);
+  if(selectedSquad()?.id===s.id){squadChatMsgs=fresh;squadChatErr="";squadChatLoadedId=s.id}}
+ catch(e){if(selectedSquad()?.id===s.id){squadChatMsgs=squadChatMsgs||[];squadChatLoadedId=s.id;
+  squadChatErr="چت اسکواد هنوز فعال نشده؛ مدیر باید یک بار فایل supabase-squad-chat.sql رو اجرا کنه."}}
+ squadChatLoading=false;if(view==="squadchat"){paintSquadChatList();scrollSquadChatBottom()}
+ subscribeSquadChat();startSquadChatPoll()}
+function subscribeSquadChat(){const s=selectedSquad();
+ if(typeof sb==="undefined"||!sb||!sb.channel||!s)return;
+ if(squadChatChannel&&squadChatChannel._squadId===s.id)return;
+ if(squadChatChannel){try{sb.removeChannel(squadChatChannel)}catch(e){}squadChatChannel=null}
+ try{squadChatChannel=sb.channel("squad-chat-"+s.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"squad_chat_messages",filter:"squad_id=eq."+s.id},p=>upsertSquadChatMsg(p.new))
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"squad_chat_messages",filter:"squad_id=eq."+s.id},p=>upsertSquadChatMsg(p.new))
+  .on("postgres_changes",{event:"DELETE",schema:"public",table:"squad_chat_messages",filter:"squad_id=eq."+s.id},p=>{
+    squadChatMsgs=(squadChatMsgs||[]).filter(x=>x.id!==p.old?.id);if(view==="squadchat")paintSquadChatList()})
+  .subscribe();squadChatChannel._squadId=s.id}catch(e){squadChatChannel=null}}
+function startSquadChatPoll(){if(squadChatPoll)return;
+ squadChatPoll=setInterval(async()=>{if(view!=="squadchat"||document.hidden||typeof sb==="undefined"||!sb)return;
+  const s=selectedSquad();
+  if(!s){squadChatMsgs=null;squadChatLoadedId="";render();return}
+  try{const fresh=await fetchSquadChatMsgs(s);
+   if(selectedSquad()?.id!==s.id)return;
+   if(JSON.stringify(fresh.map(m=>m.id))!==JSON.stringify((squadChatMsgs||[]).map(m=>m.id))){
+    squadChatMsgs=fresh;squadChatErr="";squadChatLoadedId=s.id;paintSquadChatList()}}
+  catch(e){/* keep last good list; realtime may still deliver */}},15000)}
+async function sendSquadChatMsg(){if(squadChatSending)return;
+ if(!me())return go("auth");
+ const s=selectedSquad();
+ if(!s)return toast("اول عضو یه اسکواد شو 🛡️");
+ if(typeof sb==="undefined"||!sb)return toast("بک‌اند وصل نیست");
+ const input=document.getElementById("squadChatInput");
+ const msg=(input?.value||squadChatDraft||"").trim().slice(0,CHAT_MAX);
+ if(!msg)return toast("اول پیامت رو بنویس ✍️");
+ if(Date.now()-squadChatLastSent<2000)return toast("یه لحظه صبر کن، بعد دوباره بفرست ⏳");
+ squadChatSending=true;const btn=document.getElementById("squadChatSend");if(btn)btn.disabled=true;
+ try{const row={squad_id:s.id,user_id:meId,display_name:me().displayName,platform:me().platform||"",message:msg};
+  const{data,error}=await sb.from("squad_chat_messages").insert(row).select().single();
+  if(error)throw error;
+  squadChatLastSent=Date.now();squadChatDraft="";if(input)input.value="";
+  upsertSquadChatMsg(data);scrollSquadChatBottom()}
+ catch(e){toast(/relation|does not exist|not found/i.test(e.message||"")?
+   "چت اسکواد هنوز فعال نشده؛ به مدیر بگو supabase-squad-chat.sql رو اجرا کنه":
+   /row-level|policy|permission/i.test(e.message||"")?
+   "فقط اعضای اسکواد می‌تونن پیام بدن 🛡️":
+   "پیام ارسال نشد: "+(e.message||"خطا"))}
+ squadChatSending=false;if(btn)btn.disabled=false;input?.focus()}
+async function deleteSquadChatMsg(id){if(!confirm("این پیام حذف بشه؟"))return;
+ try{const{error}=await sb.from("squad_chat_messages").delete().eq("id",id);if(error)throw error;
+  squadChatMsgs=(squadChatMsgs||[]).filter(x=>x.id!==id);paintSquadChatList();toast("پیام حذف شد")}
+ catch(e){toast("حذف نشد: "+(e.message||"خطا"))}}
+function squadChatPage(){const u=me(),mine=mySquads(),s=selectedSquad();
+ if(!u)return `${head("چت اسکواد")}
+  <section class="card chatCard" style="text-align:center"><h3>🛡️ چت اسکواد · Squad Chat</h3>
+  <p class="muted">این چت خصوصیه و فقط اعضای اسکواد می‌بیننش. برای دیدنش اول وارد شو.</p><br>
+  <button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
+ if(!s)return `${head("چت اسکواد")}
+  <section class="card chatCard" style="text-align:center"><h3>🛡️ چت اسکواد · Squad Chat</h3>
+  <p class="muted">هنوز عضو اسکوادی نیستی. اسکواد بساز یا با کد گروه عضو شو؛ بعدش چت خصوصی اسکوادت اینجا باز می‌شه.</p><br>
+  <button type="button" class="goldBtn" onclick="go('squads')">رفتن به اسکوادها</button></section>`;
+ const names=s.members.map(id=>esc(db.users.find(x=>x.id===id)?.displayName||"بازیکن")).join("، ");
+ return `${head("چت اسکواد")}
+ <section class="card chatCard">
+  <h3>🛡️ چت ${esc(s.name)} · Squad Chat</h3>
+  <p class="muted small">🔒 خصوصی — فقط ${s.members.length} عضو این اسکواد می‌بینن: ${names}</p>
+  ${mine.length>1?`<div class="chips squadChatPick" role="group" aria-label="انتخاب اسکواد">${mine.map(x=>
+   `<button type="button" class="chip ${x.id===s.id?"sel":""}" aria-pressed="${x.id===s.id}" onclick="selectSquadChat('${x.id}')">${esc(x.name)}${x.id===s.id?" ✓":""}</button>`).join("")}</div>`:""}
+  <div id="squadChatList" class="chatList" role="log" aria-label="پیام‌های چت اسکواد">${squadChatListHTML(s)}</div>
+  <form class="chatForm" onsubmit="event.preventDefault();sendSquadChatMsg()">
+   <input id="squadChatInput" maxlength="${CHAT_MAX}" autocomplete="off" enterkeyhint="send"
+     placeholder="به اسکوادت پیام بده…" aria-label="متن پیام اسکواد" value="${esc(squadChatDraft)}"
+     oninput="squadChatDraft=this.value">
+   <button type="submit" id="squadChatSend" class="goldBtn chatSendBtn" aria-label="ارسال پیام به اسکواد">ارسال ➤</button>
+  </form>
+ </section>`}
+
 function profile(){return settingsPage()}
 
 function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
-  view==="chat"?chatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
+  view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
- if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom()}
+ if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom()}
 render();flushSupport();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);
