@@ -59,7 +59,7 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
   <div><small>ساعت شروع</small><b>${d?d.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"—"}</b></div>
   <div><small>تاریخ برگزاری</small><b>${d?d.toLocaleDateString("fa-IR"):"به‌زودی"}</b></div></div>
  <section class="card"><h3 style="color:var(--gold)">🏆 قوانین مسابقه</h3>
-  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم به ۸ نفر درخواست برسد، میوز خودش خودکار قبولش می‌کند؛ از مدیر دسترسی نمی‌گیرد</li><li>میوز مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی قرعه‌کشی می‌کند، تاریخ را روز بعد می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود؛ هنگام ثبت‌نام ساعتت را انتخاب کن</li><li>📸 بعد از کاستوم، لیدر یا یکی از بازیکن‌های حاضر حتماً عکس نتیجه را بفرستد تا اسکور اضافه شود؛ بدون عکس نتیجه ثبت نمی‌شود</li></ul>
+  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم به ۸ نفر درخواست برسد، میوز خودش خودکار قبولش می‌کند؛ از مدیر دسترسی نمی‌گیرد</li><li>میوز مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی قرعه‌کشی می‌کند، تاریخ را روز بعد می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود؛ هنگام ثبت‌نام ساعتت را انتخاب کن</li><li>📸 ارسال عکس اسکور فقط برای Amirooo91 و لیدرهای اسکواد باز است؛ بقیه بازیکن‌ها عکس نتیجه را به لیدر اسکوادشان بدهند. بدون عکس نتیجه ثبت نمی‌شود</li></ul>
   <p class="muted small">${plan?`✅ کاستوم خودکار تأییدشده: <b>${esc(MODES[plan.mode].name)}</b> · مپ <b>${esc(plan.map)}</b> · 📅 ${autoPlanDateText(plan)} · 🕘 ${customTimeLabel(plan.time)}`:"🗺️ مپ و ساعت را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۸ نفر برسد."}</p></section>
  ${platToggle()}
  ${Object.entries(MODES).map(([k,m])=>{const regs=db.regs.filter(r=>r.mode===k&&r.platformGroup===platformFilter),people=regs.reduce((a,r)=>a+r.size,0);
@@ -234,12 +234,13 @@ function board(){const rows=rankedPlayers(lbTab);
  ${playersSection()}
  ${me()?results():""}`}
 function results(){const rows=db.scores.filter(x=>x.approved).slice().sort((a,b)=>(+b.at||0)-(+a.at||0));return `
- ${me()?`<section class="card" style="margin-top:14px"><h3>📊 ثبت نتیجه خودم</h3><p class="muted small">کیل و اسیست رو بنویس؛ عکس نتیجه <b>اجباریه</b> و باید لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی بعد از کاستوم بفرسته تا اسکور اضافه بشه. بدون عکس ارسال نمی‌شه. 🏆 اگر تیمت برنده شده (رتبه ۱)، علاوه بر +۵۰ امتیاز خودت، +۲۵ اسکور تیمی هم برای اسکوادت ثبت می‌شه.</p>
+ ${me()&&!canSubmitScorePhoto()?`<section class="card" style="margin-top:14px"><h3>📊 ثبت نتیجه</h3><p class="muted small">🔒 ارسال عکس اسکور فقط برای <b>Amirooo91</b> و <b>لیدرهای اسکواد</b> باز است. بقیه بازیکن‌ها عکس نتیجه را به لیدر اسکوادشان بدهند تا او بفرستد.</p></section>`:""}
+ ${me()&&canSubmitScorePhoto()?`<section class="card" style="margin-top:14px"><h3>📊 ثبت نتیجه خودم</h3><p class="muted small">کیل و اسیست رو بنویس؛ عکس نتیجه <b>اجباریه</b> و ارسالش فقط برای Amirooo91 و لیدرهای اسکواد باز است. بدون عکس ارسال نمی‌شه. 🏆 اگر تیمت برنده شده (رتبه ۱)، علاوه بر +۵۰ امتیاز خودت، +۲۵ اسکور تیمی هم برای اسکوادت ثبت می‌شه.</p>
  <label>کیل</label><input class="plain" id="kills" type="number" min="0" value="0">
  <label>اسیست</label><input class="plain" id="assists" type="number" min="0" value="0">
  <label>مرگ</label><input class="plain" id="deaths" type="number" min="0" value="0">
  <label>رتبه نهایی</label><select class="plain" id="rankPoints"><option value="50">رتبه ۱ — تیم برنده (+۵۰ فردی و +۲۵ اسکور تیمی)</option><option value="35">رتبه ۲ (+۳۵)</option><option value="25">رتبه ۳ (+۲۵)</option><option value="15">رتبه ۴ تا ۱۰ (+۱۵)</option><option value="5" selected>رتبه ۱۱ به بعد (+۵)</option></select>
- <label>نقش فرستنده عکس</label><select class="plain" id="shotRole"><option value="leader">👑 لیدر کاستوم هستم</option><option value="player">🎮 بازیکن حاضر در کاستوم هستم</option></select><label>📸 عکس نتیجه بازی (اجباری)</label><input class="plain" id="shot" type="file" accept="image/*" required>
+<label>📸 عکس نتیجه بازی (اجباری)</label><input class="plain" id="shot" type="file" accept="image/*" required>
  <button type="button" class="goldBtn wide" onclick="submitScore()">ارسال برای مدیر</button></section>`:""}
  <section class="card"><h3>نتایج تاییدشده</h3>${rows.length?rows.map(x=>`<div class="chRow"><span><b>${esc(db.users.find(u=>u.id===x.userId)?.displayName||"بازیکن")}</b><br><span class="muted small">کیل ${x.kills} · اسیست ${x.assists} · مرگ ${x.deaths}</span>${isWinResult(x)?'<span class="winTeamBadge">🍗 تیم برنده · +۲۵ اسکور تیمی</span>':""}${isWinResult(x)?`<br><button type="button" class="miniBtn gold chickenMiniBtn" onclick="showChickenCard(decodeURIComponent('${jsArg(x.id)}'))">🎉 کارت تبریک چیکن</button>`:""}</span><b style="color:var(--gold)">${x.kills*10+x.assists*4-x.deaths*2+Number(x.rankPoints||0)}</b></div>`).join(""):'<p class="muted">هنوز نتیجه‌ای ثبت نشده.</p>'}</section>`}
 
@@ -1758,71 +1759,29 @@ function weaponGuideHTML(){
  <div id="weaponList">${weaponListHTML()}</div></section>`}
 
 
-/* ===== Server status (owner pick 18, 2026-12-28) =====
-   Honest live checks from THIS device: the site itself and the
-   shared database (accounts/chat/customs), with ping. PUBG has no
-   public status API for Console/PC, so the game-server part is
-   player reports from the last 2 hours (console/PC separate) plus
-   the official PUBG news link for maintenance announcements. */
-let srvState={checking:false,site:null,db:null,ms:null,reports:null,my:null,at:0,err:""};
-function srvVerdict(rows,group){
- const r=(rows||[]).filter(x=>x.platform_group===group);
- const on=r.filter(x=>x.status==="online").length,off=r.length-on;
- if(!r.length)return{cls:"wait",txt:"هنوز گزارشی نیست",on,off};
- if(off>on)return{cls:"bad",txt:"احتمالاً قطعی/مشکل سرور",on,off};
- if(off>0)return{cls:"warn",txt:"بعضی‌ها مشکل دارن",on,off};
- return{cls:"ok",txt:"وصل به نظر می‌رسه",on,off}}
+/* ===== Site status only (owner correction 2026-12-28) =====
+   The card checks only this tournament site from the player's
+   device. No database row, game-server row or player report. */
+let srvState={checking:false,site:null,ms:null,at:0};
 function srvRow(ic,name,st,sub){
  const cls=st===null?"wait":st?"ok":"bad",txt=st===null?"در حال بررسی…":st?"آنلاین ✅":"قطع ❌";
  return `<div class="srvRow"><span class="srvDot ${cls}"></span><span class="srvName">${ic} ${name}<small>${sub}</small></span><b class="srvTxt ${cls}">${txt}</b></div>`}
 function serverStatusHTML(){
- const c=srvVerdict(srvState.reports,"console"),pc=srvVerdict(srvState.reports,"pc");
- const rep=(v,ic,name)=>`<div class="srvRow"><span class="srvDot ${v.cls}"></span><span class="srvName">${ic} سرور بازی ${name}<small>گزارش بازیکن‌ها در ۲ ساعت اخیر: ${v.on} وصل · ${v.off} قطع</small></span><b class="srvTxt ${v.cls}">${v.txt}</b></div>`;
- const my=srvState.my;
- return `<section class="card srvCard" aria-label="وضعیت سرور"><div class="row between"><h3>🖥️ وضعیت سرور · Server Status</h3>
+ return `<section class="card srvCard" aria-label="وضعیت سایت"><div class="row between"><h3>🌐 وضعیت سایت · Site Status</h3>
  <button type="button" class="miniBtn" onclick="loadServerStatus(true)" ${srvState.checking?"disabled":""}>${srvState.checking?"⏳ بررسی…":"🔄 بررسی دوباره"}</button></div>
- ${srvRow("🌐","سایت تورنمنت",srvState.site,"همین صفحه‌ای که باز کردی")}
- ${srvRow("🗄️","دیتابیس و حساب‌ها",srvState.db,srvState.ms!=null?`پینگ از گوشی/PC تو: ${srvState.ms} میلی‌ثانیه`:"ثبت‌نام، چت، اسکواد و کاستوم")}
- ${rep(c,"🎮","کنسول")}${rep(pc,"🖥️","PC")}
- ${srvState.err?`<p class="muted small">⚠️ ${esc(srvState.err)}</p>`:""}
- <p class="muted small">سرور خود بازی API عمومی نداره؛ وضعیتش از گزارش خود بازیکن‌هاست. الان توی بازی هستی؟ بگو تا بقیه بدونن:</p>
- ${me()?`<div class="srvBtns">
-  <button type="button" class="goldBtn ${my==="online"?"srvSel":""}" onclick="reportServer('online')">✅ سرور برام وصله</button>
-  <button type="button" class="guestLoginBtn ${my==="offline"?"srvSel":""}" onclick="reportServer('offline')">❌ سرور برام قطعه</button></div>`
- :`<button type="button" class="goldBtn wide" onclick="go('auth')">برای گزارش وضعیت سرور وارد شو</button>`}
- <p class="small" style="margin-top:9px"><a href="https://pubg.com/en/news" target="_blank" rel="noopener">📢 اعلامیه‌های رسمی PUBG (تعمیرات سرور) ↗</a>
- ${srvState.at?`<span class="muted"> · آخرین بررسی: ${new Date(srvState.at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}</span>`:""}</p></section>`}
+ ${srvRow("🌐","سایت تورنمنت",srvState.site,srvState.ms!=null?`پینگ سایت از گوشی/PC تو: ${srvState.ms} میلی‌ثانیه`:"همین صفحه‌ای که باز کردی")}
+ ${srvState.at?`<p class="muted small" style="margin-top:9px">آخرین بررسی: ${new Date(srvState.at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}</p>`:""}</section>`}
 async function loadServerStatus(force){
  if(srvState.checking)return;
  if(!force&&srvState.at&&Date.now()-srvState.at<60000)return;
- srvState.checking=true;srvState.err="";
+ srvState.checking=true;
  if(view==="home")render();
  try{const t0=performance.now();
   const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
-  srvState.site=r.ok;srvState.ms=Math.round(performance.now()-t0)}catch(e){srvState.site=false;srvState.ms=null}
- try{if(!sb)throw new Error("no backend");
-  const t0=performance.now();
-  const{error}=await sb.from("profiles").select("id").limit(1);
-  srvState.db=!error;if(!error)srvState.ms=Math.round(performance.now()-t0)}catch(e){srvState.db=false}
- try{if(sb){const since=new Date(Date.now()-2*3600*1000).toISOString();
-  const{data,error}=await sb.from("server_reports").select("platform_group,status,updated_at").gte("updated_at",since);
-  if(error)throw error;srvState.reports=data||[];
-  if(me()){const{data:mine}=await sb.from("server_reports").select("status").eq("user_id",meId).maybeSingle();
-   srvState.my=mine?mine.status:null}}}catch(e){
-  srvState.reports=srvState.reports||[];
-  srvState.err="گزارش بازیکن‌ها هنوز فعال نشده (SQL وضعیت سرور اجرا نشده)."}
+  srvState.site=r.ok;srvState.ms=r.ok?Math.round(performance.now()-t0):null}
+ catch(e){srvState.site=false;srvState.ms=null}
  srvState.checking=false;srvState.at=Date.now();
  if(view==="home")render()}
-async function reportServer(status){
- if(!me())return go("auth");
- if(!sb)return toast("❌ اتصال به سرور نیست");
- const group=me().platform==="PC"?"pc":"console";
- const{error}=await sb.from("server_reports").upsert(
-  {user_id:meId,platform_group:group,status,updated_at:new Date().toISOString()},
-  {onConflict:"user_id"});
- if(error)return toast("❌ گزارش ثبت نشد؛ شاید SQL وضعیت سرور هنوز اجرا نشده");
- srvState.my=status;toast(status==="online"?"✅ گزارش شد: سرور وصله":"❌ گزارش شد: سرور قطعه");
- loadServerStatus(true)}
 
 /* ===== 21) 3D profile card (owner picked 2026-12-28) =====
    Interactive tilt + flip card from real approved stats/medals.

@@ -558,24 +558,20 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .wBar em{font-style:normal;font-weight:900;color:var(--gold);min-width:26px;text-align:left}
 @media(max-width:380px){.wBars{grid-template-columns:1fr}}
 
-/* Server status */
+/* Site status only */
 .srvCard h3{margin:0}
 .srvRow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px dashed var(--line)}
 .srvRow:last-of-type{border-bottom:0}
 .srvDot{width:13px;height:13px;border-radius:50%;flex:0 0 auto;background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.18)}
 .srvDot.ok{background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.18);animation:srvPulse 1.8s infinite}
 .srvDot.bad{background:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.18)}
-.srvDot.warn{background:#f97316;box-shadow:0 0 0 4px rgba(249,115,22,.2)}
 @keyframes srvPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){.srvDot.ok{animation:none}}
 .srvName{flex:1;min-width:0;font-weight:800}
 .srvName small{display:block;color:var(--mut);font-weight:600;font-size:12px;margin-top:2px}
 .srvTxt{font-size:13px;text-align:left;white-space:nowrap}
-.srvTxt.ok{color:#15803d}.srvTxt.bad{color:#dc2626}.srvTxt.warn{color:#ea580c}.srvTxt.wait{color:var(--mut)}
-.srvBtns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.srvBtns button{min-height:48px}
-.srvSel{outline:3px solid var(--gold);outline-offset:2px}
-@media(max-width:380px){.srvBtns{grid-template-columns:1fr}.srvTxt{white-space:normal}}
+.srvTxt.ok{color:#15803d}.srvTxt.bad{color:#dc2626}.srvTxt.wait{color:var(--mut)}
+@media(max-width:380px){.srvTxt{white-space:normal}}
 
 
 /* 21) 3D profile card */
