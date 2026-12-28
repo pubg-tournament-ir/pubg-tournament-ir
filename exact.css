@@ -394,3 +394,5 @@ body.q-low .mapCard img{filter:saturate(.75)}
 .playersCard .seg{margin-top:12px}
 .playerRow .score{font-size:15px}
 @media (max-width:380px){.lbHead,.lbRow{grid-template-columns:48px minmax(0,1fr) 38px;gap:6px;padding-inline:2px}.lbStats span{font-size:10.5px;padding:2px 6px}}
+
+.themeGrid{display:grid!important}.fld{display:block;margin:9px 0}.fld span{display:block;font-weight:800;font-size:13px;margin-bottom:5px}.fld input,.fld textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line2);background:var(--card);color:var(--txt);border-radius:14px;padding:11px;font:inherit;font-size:16px}

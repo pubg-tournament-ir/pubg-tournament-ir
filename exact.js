@@ -319,6 +319,20 @@ function requestsPanel(){const en=langPref()==="en";
  if(inv.length)parts.push(`<h4>${en?"Squad invites":"دعوت‌های اسکواد"}</h4>`+inv.map(r=>row(db.squads.find(s=>s.id===r.squadId)?.name||"","inviteAnswer",r.id)).join(""));
  if(sqInc.length)parts.push(`<h4>${en?"Squad join requests":"درخواست‌های عضویت اسکواد"}</h4>`+sqInc.map(r=>row(db.users.find(x=>x.id===r.userId)?.displayName||"","squadAnswer",r.id)).join(""));
  return parts.join("")||`<p class="muted small">${en?"No requests right now.":"الان درخواستی نیست."}</p>`}
+async function sendSupport(){const name=(document.getElementById("supName")?.value||"").trim().slice(0,80);
+ const msg=(document.getElementById("supMsg")?.value||"").trim().slice(0,2000);
+ const out=document.getElementById("supOut");if(!msg){if(out)out.textContent="✍️ اول پیامت رو بنویس.";return}
+ const u=me();const row={name:name||u?.displayName||"مهمان",message:msg,platform:u?.platform||"",pubg_id:u?.pubgId||"",user_id:(typeof meId!=="undefined"&&meId&&String(meId).length>20)?meId:null};
+ try{if(typeof sb!=="undefined"&&sb){const{error}=await sb.from("support_messages").insert(row);if(error)throw error;
+  if(out)out.textContent="✅ پیامت رسید؛ مدیر می‌بینه و جواب می‌ده.";document.getElementById("supMsg").value="";toast("🎧 پیام پشتیبانی ارسال شد ✓");return}
+  throw new Error("offline")}catch(e){
+  const q=JSON.parse(localStorage.getItem("pubgSupportQueue")||"[]");q.push({...row,at:new Date().toISOString()});
+  localStorage.setItem("pubgSupportQueue",JSON.stringify(q));
+  if(out)out.textContent="📩 پیامت روی گوشی ذخیره شد و وقتی جدول پشتیبانی فعال بشه خودکار ارسال می‌شه.";toast("📩 پیام ذخیره شد")}}
+async function flushSupport(){try{const q=JSON.parse(localStorage.getItem("pubgSupportQueue")||"[]");
+ if(!q.length||typeof sb==="undefined"||!sb)return;const rest=[];
+ for(const r of q){const{error}=await sb.from("support_messages").insert({name:r.name,message:r.message,platform:r.platform,pubg_id:r.pubg_id,user_id:r.user_id});if(error)rest.push(r)}
+ localStorage.setItem("pubgSupportQueue",JSON.stringify(rest))}catch(e){}}
 function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
  const notifOn=localStorage.getItem("pubg-set-notif")!=="0";
  const reqCount=u?db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").length
@@ -333,7 +347,7 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
    `<div class="row between"><span>${t.notif}</span><button type="button" class="switch ${notifOn?"on":""}" aria-label="${t.notif}" aria-pressed="${notifOn}" onclick="setNotif(this)"></button></div>
     ${notifs().map(([a,b])=>`<div class="chRow"><span><b>${esc(a)}</b><br><span class="muted small">${esc(b)}</span></span></div>`).join("")}`)}
  ${setItem("theme","🎨",t.theme,(()=>{const ct=themeById(themePref());return `<span class="themePill" style="background:linear-gradient(135deg,${ct.v[16]},${ct.v[17]} 48%,${ct.v[7]});color:${ct.v[18]}">${ct.ic} ${themeName(ct)}</span>`})(),
-   `<div class="themeGrid">${THEMES.map(th=>{const sel=themePref()===th.id;return `<button type="button" class="themeBtn ${sel?"sel":""}" data-theme="${th.id}" aria-pressed="${sel}" onclick="setTheme('${th.id}')"><span class="sw" style="background:linear-gradient(135deg,${th.v[1]} 0 45%,${th.v[7]} 45% 75%,${th.v[8]} 75%)"></span><span>${th.ic} ${themeName(th)}</span><span class="ck">${sel?"✓":""}</span></button>`}).join("")}</div>
+   `<p class="muted small"><b>${THEMES.length} ${en?"themes":"تم"}</b> — ${en?"tap one:":"یکی رو بزن:"}</p><div class="themeGrid">${THEMES.map(th=>{const sel=themePref()===th.id;return `<button type="button" class="themeBtn ${sel?"sel":""}" data-theme="${th.id}" aria-pressed="${sel}" onclick="setTheme('${th.id}')"><span class="sw" style="background:linear-gradient(135deg,${th.v[1]} 0 45%,${th.v[7]} 45% 75%,${th.v[8]} 75%)"></span><span>${th.ic} ${themeName(th)}</span><span class="ck">${sel?"✓":""}</span></button>`}).join("")}</div>
     <p class="muted small">${en?THEMES.length+" themes. Your choice is saved on this phone.":THEMES.length+" تم؛ انتخابت روی همین گوشی ذخیره می‌شه."}</p>`)}
  ${setItem("lang","🌐",t.lang,en?"English":"فارسی",
    `<div class="chips">${opt(`onclick="setLang('fa')"`,`🇮🇷 فارسی`,!en)}${opt(`onclick="setLang('en')"`,`🇬🇧 English`,en)}</div>
@@ -345,11 +359,16 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
    `<p class="muted small">${en?"Install Pubg console on your phone home screen.":"Pubg console رو روی صفحه اصلی گوشی نصب کن."}</p>
     <button type="button" class="goldBtn wide" onclick="installApp()">${t.install} 📱</button>`)}
  ${setItem("support","🎧",t.support,"",
-   `<p class="muted small">${en?"Forgot your password or have a problem? Tell the tournament manager. First check the tournament rules:":"رمزت رو یادت رفته یا مشکلی داری؟ به مدیر تورنمنت بگو. اول قوانین رو ببین:"}</p>
+   `<p class="muted small">${en?"Message the tournament manager directly. Your message is saved and the manager will see it.":"مستقیم به مدیر پیام بده؛ پیامت ذخیره می‌شه و مدیر می‌بینه."}</p>
+    <label class="fld"><span>${en?"Your name":"اسمت"}</span><input id="supName" maxlength="80" placeholder="${en?"Player name":"اسم پلیر"}" value="${u?esc(u.displayName):""}"></label>
+    <label class="fld"><span>${en?"Message":"پیامت"}</span><textarea id="supMsg" rows="4" maxlength="2000" placeholder="${en?"Write your problem or question...":"مشکل یا سؤالت رو بنویس..."}"></textarea></label>
+    <button type="button" class="goldBtn wide" onclick="sendSupport()">${en?"Send to manager 🎧":"ارسال به مدیر 🎧"}</button>
+    <p class="muted small" id="supOut"></p>
     <div class="chips"><button type="button" class="optBtn" onclick="go('tour')">${en?"Tournament rules":"قوانین تورنمنت"}</button>
     <button type="button" class="optBtn" onclick="copySiteLink()">${en?"Copy site link":"کپی لینک سایت"}</button></div>`)}
  ${setItem("about","ℹ️",t.about,"",
-   `<p class="muted small"><b>Pubg console</b> · Console / PC<br>${en?"Friendly PUBG tournaments for Iran's console and PC community. No prizes — just for fun and ranking.":"تورنمنت دوستانه پابجی برای جامعه کنسول و PC ایران. بدون جایزه — فقط برای تفریح و رتبه."}</p>`)}
+   `<p class="muted small"><b>Pubg console</b> · Console / PC<br>${en?"Friendly PUBG tournaments for Iran's console and PC community. No prizes — just for fun and ranking.":"تورنمنت دوستانه پابجی برای جامعه کنسول و PC ایران. بدون جایزه — فقط برای تفریح و رتبه."}</p>
+    <p class="muted small">🎮 Deathmatch · Instate Battle Royale · Battle Royale<br>🖥️ PC و 🎮 کنسول جدا از هم<br>🎯 چالش روزانه · 🏆 لیدربورد · 👥 اسکواد و دوستان<br>🎧 سؤال یا مشکلی داری؟ از بخش «پشتیبانی» همین صفحه به مدیر پیام بده.</p>`)}
  ${u?`<button type="button" class="logout" onclick="logout()">${t.logout} ⎋</button>`:""}
  </section>`}
 function profile(){return settingsPage()}
@@ -360,5 +379,5 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="friends"?friendsPage():view==="players"?playersPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
  if(view==="friends")renderFriendSearch()}
-render();
+render();flushSupport();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);
