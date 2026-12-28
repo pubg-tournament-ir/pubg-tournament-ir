@@ -112,4 +112,27 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel();if(e.ke
 let installEvt;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;const b=$("#installBtn");if(b)b.style.display=""});
 async function installApp(){if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null}else toast("از منوی مرورگر «افزودن به صفحه اصلی» را بزن")}
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+/* ===== MOCKUP EXACT (2026-12-28 image): layout/order ===== */
+function goMaps(){go('home');setTimeout(()=>document.querySelector('.mapsStrip')?.scrollIntoView({behavior:'smooth'}),80)}
+function syncTabs(){const bar=$("#tabbar");if(!bar)return;
+ const items=[["home","🏠","خانه","go('home')"],["maps","🗺️","نقشه‌ها","goMaps()"],["tour","🎯","حالت‌ها","go('tour')"],["board","🏆","لیدربورد","go('board')"],["daily","◎","چالش‌ها","showDaily()"]];
+ bar.innerHTML=items.map(([v,i,t,fn])=>`<button class="tabBtn${view===v?" on":""}" ${view===v?'aria-current="page"':""} onclick="${fn}"><span class="ic">${i}</span>${t}</button>`).join("")}
+function syncMock(){const c=$("#platConsole"),pc=$("#platPc");if(c)c.classList.toggle("on",platformFilter==="console");if(pc)pc.classList.toggle("on",platformFilter==="pc");
+ const e=$("#heroCdNum");if(e){const cd=countdown();e.textContent=cd.length===4?cd.map(x=>String(x[0]).padStart(2,"0")).join(" : "):"شروع شده 🎮"}}
+const _renderMock=render;render=function(){_renderMock();syncMock()};
+setInterval(()=>{if(!document.hidden)syncMock()},1000);
+function dailyCards(){const p=dailyProg();return `<section class="mockSec" aria-label="چالش‌های روزانه"><div class="mockHead"><h2>🔥 چالش‌های روزانه <span class="todayTag">امروز</span></h2><button class="mockMore" onclick="showDaily()">مشاهده همه ‹</button></div>
+ <div class="dailyCards">${todaysChallenges().map((c,i)=>{const n=Math.min(p[i]||0,c[3]),done=n>=c[3];
+  return `<article class="dailyCard${done?" done":""}"><div class="dcIcon">${c[0]}</div><b>${c[1]}</b><p>${c[2]}</p>
+  <div class="pollBar"><div class="pollFill" style="width:${Math.round(n/c[3]*100)}%"></div></div>
+  <div class="dcFoot"><span dir="ltr">${n} / ${c[3]}</span>${done?'<span class="doneTag">تکمیل شد</span>':`<button class="doneBtn" onclick="bumpDaily(${i},1)">+۱ انجام شد</button>`}</div></article>`}).join("")}</div></section>`}
+function mapsStrip(){return `<section class="mockSec mapsStrip" aria-label="نقشه‌ها"><div class="mockHead"><h2>🗺️ نقشه‌ها</h2><button class="mockMore" onclick="go('tour')">همه نقشه‌ها ‹</button></div>
+ <div class="mapsRow">${MAPDATA.map(([n,img,size])=>`<article class="mapMini" onclick="showMap('${n}')" title="نمایش بزرگ"><img src="${img}" alt="${n}" loading="lazy"><div><b dir="ltr">${n}</b><span>${size} کیلومتر</span></div></article>`).join("")}</div></section>`}
+function modesMock(){return `<section class="mockSec" aria-label="حالت‌های بازی"><div class="mockHead"><h2>🎮 حالت‌های بازی</h2><button class="mockMore" onclick="go('tour')">جزئیات ‹</button></div>
+ <div class="modesGrid">${Object.entries(MODES).map(([k,m],i)=>`<button class="modeMini ${i%2?"blue":"gold"}" onclick="go('tour')"><span class="mmName" dir="ltr">${m.name}</span><span class="mmDesc">${m.desc}<br>سولو · دوئو · اسکواد</span><span class="mmIcon">${k==="deathmatch"?"💥":k==="instate"?"⚔️":"🪂"}</span></button>`).join("")}
+ <button class="modeMini blue" onclick="go('tour')"><span class="mmName" dir="ltr">Solo / Duo</span><span class="mmDesc">تک‌نفره و دونفره<br>انفرادی / دو نفره</span><span class="mmIcon">👥</span></button></div></section>`}
+const _homeMock=home;home=function(){return dailyCards()+mapsStrip()+modesMock()+liveBoardHTML()+
+ `<section class="noPrize">🏆 <span>این تورنمنت <b>بدون جایزه</b> برگزار می‌شود؛ هدف: رقابت سالم، رتبه‌بندی و تجربه بهتر Console و PC.</span></section>`+_homeMock()};
+
 render();

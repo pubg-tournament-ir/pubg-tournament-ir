@@ -199,12 +199,14 @@ nav button.on{color:#1a1206;font-weight:900}
 nav button.on .ic{transform:translateY(-3px) scale(1.22)}
 @media(prefers-reduced-motion:reduce){nav{animation:none!important}.btn:after{display:none}}
 </style></head><body>
-<a class="skip" href="#app">پرش به محتوا</a><div class="topbar" role="search"><button id="dailyBtn" class="btn dailyBtn" onclick="showDaily()" aria-label="چالش‌های روزانه پابجی">🎯<span>چالش روزانه</span><span id="dailyBadge" class="badgeN" style="display:none"></span></button><button class="brand" onclick="go('home')" aria-label="خانه — Pubg console">🎮<span>Pubg<b>console</b></span></button><label class="sr" for="globalQ">جستجو</label><input id="globalQ" placeholder="🔎 جستجوی بازیکن، اسکواد، مپ…" oninput="globalSearch(this.value)" aria-label="جستجوی بازیکن، اسکواد و مپ"><button class="btn2 iconBtn" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" class="badgeN" style="display:none"></span></button><button id="installBtn" class="btn2" style="display:none" onclick="installApp()">📲 نصب</button></div><nav class="tabbar" id="tabbar" aria-label="بخش‌های سایت"></nav><header class="hero" id="hero"><div class="wrap">
-<div class="platforms" id="heroKicker" dir="ltr" style="text-align:right">Xbox · PlayStation · PC</div>
+<a class="skip" href="#app">پرش به محتوا</a><div class="topbar"><button class="brand" onclick="go('home')" aria-label="خانه — Pubg console"><span class="brandFa">تورنمنت<br>کنسول</span><span class="brandHelmet">🪖</span><span class="brandEn">PUBG<small>CONSOLE TOURNAMENT</small></span></button><div class="dailyWrap"><button id="dailyBtn" class="dailyBtn" onclick="showDaily()" aria-label="چالش‌های روزانه پابجی">📅<span>چالش‌های روزانه</span><span id="dailyBadge" class="badgeN" style="display:none"></span></button><small>امروز ۳ چالش</small></div><button class="btn2 iconBtn bellBtn" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" class="badgeN" style="display:none"></span></button><button id="installBtn" class="btn2" style="display:none" onclick="installApp()">📲 نصب</button></div>
+<div class="platToggle" role="group" aria-label="Console / PC"><button id="platConsole" onclick="platformFilter='console';render()">🎮 <b>Console</b><small>Console / PC</small></button><button id="platPc" onclick="platformFilter='pc';render()">🖥️ <b>PC</b><small>Console / PC</small></button></div>
+<div class="searchRow" role="search"><label class="sr" for="globalQ">جستجو</label><input id="globalQ" placeholder="🔎 جستجوی بازیکن، اسکواد، مپ…" oninput="globalSearch(this.value)" aria-label="جستجوی بازیکن، اسکواد و مپ"></div>
+<header class="hero" id="hero"><div class="wrap">
+<div><span class="chip" id="heroChip">تورنمنت هفتگی • فصل ۱۲</span></div><div class="platforms" id="heroKicker" dir="ltr">Pubg console · Console / PC</div>
 <h1 id="heroTitle" dir="ltr">Pubg console</h1><p id="heroSub" class="heroSub"></p>
-<div><span class="chip" id="heroChip">🎮 رقابت دوستانه، بدون جایزه</span></div>
-<div class="heroBtns"><button id="heroJoinBtn" class="btn" onclick="go(me()?'tour':'register')">ثبت‌نام در تورنمنت</button><button class="btn2" id="heroBtn2" onclick="go('board')">دیدن لیدربورد</button></div>
-</div></header>
+<div class="heroCd"><small>پایان ثبت‌نام در</small><b id="heroCdNum" dir="ltr">-- : -- : -- : --</b><span>روز&nbsp;&nbsp;ساعت&nbsp;&nbsp;دقیقه&nbsp;&nbsp;ثانیه</span></div><div class="heroBtns"><button id="heroJoinBtn" class="btn" onclick="go(me()?'tour':'register')">مشاهده قوانین و ثبت‌نام ‹</button><button class="btn2" id="heroBtn2" onclick="go('board')">دیدن لیدربورد</button></div>
+</div></header><nav class="tabbar" id="tabbar" aria-label="بخش‌های سایت"></nav>
 <div class="wrap"><div class="stats" id="heroStats"></div><p style="text-align:center;margin:8px 0 0"><span id="backendBadge" class="pill"></span></p></div>
 <main class="wrap" id="app"></main>
 <nav id="nav" aria-label="منوی اصلی"></nav>

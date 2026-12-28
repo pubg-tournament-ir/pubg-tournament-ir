@@ -82,7 +82,7 @@ function friendAnswer(id,ok){const r=db.friendReqs.find(x=>x.id===id);r.status=o
 function squadAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r.squadId);r.status=ok?"accepted":"rejected";if(ok&&s.members.length<4&&!s.members.includes(r.userId))s.members.push(r.userId);save();render()}
 
 const HEROES={
- home:{t:"Pubg console",s:"تورنمنت پابجی ایران؛ کنسول و PC جدا، رقابت دوستانه و بدون جایزه.",c:"🎮 رقابت دوستانه، بدون جایزه",k:"Xbox · PlayStation · PC",img:"art/hero.jpg",b2:["دیدن لیدربورد","board"],stats:1},
+ home:{t:"تورنمنت پابجی",s:"کنسول و PC — رقابت تیمی در نقشه‌های کلاسیک، بدون جایزه؛ فقط برای اثبات مهارت و کسب رتبه در لیدربورد.",c:"تورنمنت هفتگی • فصل ۱۲",k:"Pubg console · Console / PC",img:"art/hero.jpg",b2:["دیدن لیدربورد","board"],stats:1},
  tour:{t:"تورنمنت‌ها",s:"مودت رو انتخاب کن، مپ درخواست بده و سولو، دوئو یا اسکواد ثبت‌نام کن.",c:"🏆 Deathmatch · Instate · Battle Royale",k:"TOURNAMENTS",img:"art/mode-battle.jpg",b2:["دیدن نتایج","results"],stats:0},
  register:{t:"ثبت‌نام",s:"بدون جیمیل و شماره؛ فقط یوزرنیم و رمز بساز و وارد شو.",c:"📝 ساخت حساب بازیکن",k:"REGISTER",img:"art/mode-instate.jpg",b2:["ورود به حساب","auth"],stats:0},
  board:{t:"لیدربورد",s:"برترین بازیکن‌های جامعه؛ امتیاز از کیل، اسیست و رتبه میاد.",c:"🥇 جدول برترین‌ها",k:"LEADERBOARD",img:"art/mode-deathmatch.jpg",b2:["بازیکنان","players"],stats:0},
