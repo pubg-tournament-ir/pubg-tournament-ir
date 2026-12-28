@@ -61,14 +61,14 @@ function challengesPage(){return `<section class="card"><h2 class="en">🎯 Dail
  ${me()?dailyRows():`<button class="btn" onclick="go('auth')">Login / Register · ورود / ثبت‌نام</button>`}</section>`}
 /* --- Leaderboard: real approved stats, Console/PC/All --- */
 function playerStats(id){const s=db.scores.filter(x=>x.userId===id&&x.approved);
- const kills=s.reduce((a,x)=>a+ +x.kills,0),deaths=s.reduce((a,x)=>a+ +x.deaths,0),wins=s.filter(x=>+x.rankPoints>=50).length;
- return{matches:s.length,wins,kills,deaths,kd:deaths?(kills/deaths).toFixed(2):String(kills),wr:s.length?Math.round(wins/s.length*100)+"%":"—",score:scoreOf(id)}}
+ const kills=s.reduce((a,x)=>a+ +x.kills,0),assists=s.reduce((a,x)=>a+ +x.assists,0),deaths=s.reduce((a,x)=>a+ +x.deaths,0),wins=s.filter(x=>+x.rankPoints>=50).length;
+ return{matches:s.length,wins,kills,assists,deaths,kd:deaths?(kills/deaths).toFixed(2):String(kills),wr:s.length?Math.round(wins/s.length*100)+"%":"—",score:scoreOf(id)}}
 function board(){const rows=db.users.filter(u=>boardFilter==="all"||groupOf(u)===boardFilter)
  .map(u=>({u,st:playerStats(u.id)})).sort((a,b)=>b.st.score-a.st.score||b.st.wins-a.st.wins);
  return `<section class="card"><h2 class="en">🏆 Leaderboard <span class="muted small">· لیدربورد</span></h2>
  <div class="seg" role="group" aria-label="Leaderboard filter">${[["console","🎮 Console"],["pc","🖥️ PC"],["all","🌍 All Players"]].map(([k,t])=>`<button class="${boardFilter===k?"btn":"btn2"} en" onclick="boardFilter='${k}';render()">${t}</button>`).join("")}</div>
- ${rows.length?`<div class="lbWrap"><table class="lb en"><thead><tr><th>Rank</th><th>Username</th><th>Platform</th><th>Matches</th><th>Wins</th><th>K/D</th><th>Win Rate</th><th>Score</th></tr></thead>
- <tbody>${rows.map(({u,st},i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><b>${esc(u.displayName)}</b></td><td>${esc(u.platform)}</td><td>${st.matches}</td><td>${st.wins}</td><td>${st.kd}</td><td>${st.wr}</td><td><b>${st.score} ⭐</b></td></tr>`).join("")}</tbody></table></div>`
+ ${rows.length?`<div class="lbWrap"><table class="lb en"><thead><tr><th>Rank</th><th>Username</th><th>Platform</th><th>Matches</th><th>Kills</th><th>Assists</th><th>Wins</th><th>K/D</th><th>Win Rate</th><th>Score</th></tr></thead>
+ <tbody>${rows.map(({u,st},i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><b>${esc(u.displayName)}</b></td><td>${esc(u.platform)}</td><td>${st.matches}</td><td>${st.kills}</td><td>${st.assists}</td><td>${st.wins}</td><td>${st.kd}</td><td>${st.wr}</td><td><b>${st.score} ⭐</b></td></tr>`).join("")}</tbody></table></div>`
  :'<p class="muted">No real results yet — آمار واقعی هنوز ثبت نشده؛ بعد از تایید نتایج مدیر اینجا می‌آید.</p>'}
  <p class="muted small">Real approved results only · فقط نتایج واقعی تاییدشده، بدون آمار آزمایشی.</p></section>
  ${me()?results():""}`}

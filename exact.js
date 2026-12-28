@@ -3,7 +3,7 @@
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
 const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["settings","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"friends",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"board",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
  const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",settings:"Settings"};
  $("#nav").innerHTML=NAV5.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
 const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v)};
@@ -97,16 +97,45 @@ function auth(showHead=true,inSettings=false){const d=authDraft(),reg=authMode!=
  <p id="authErr" class="err"></p>
  ${inSettings?"":'<button type="button" class="backLink" onclick="go(\'home\')">بازگشت به صفحه قبل ←</button>'}`}
 
-let lbTab="all";
-function board(){const rows=db.users.filter(u=>lbTab==="all"||groupOf(u)===lbTab).map(u=>({u,st:playerStats(u.id)})).sort((a,b)=>b.st.score-a.st.score);
+let lbTab="all",playerTab="all",playerQuery="";
+function statChips(st){return `<span class="lbStats"><span>🎮 ${st.matches} بازی</span><span>💀 ${st.kills} کیل</span><span>🤝 ${st.assists} اسیست</span><span>K/D ${st.kd}</span></span>`}
+function platformTabs(current,setter){return `<div class="seg" role="group" aria-label="PC، کنسول یا همه">${[["pc","🖥️ PC"],["console","🎮 کنسول"],["all","🌍 همه"]].map(([k,t])=>`<button type="button" class="${current===k?"on":""}" aria-pressed="${current===k}" onclick="${setter}='${k}';render()">${t}</button>`).join("")}</div>`}
+function rankedPlayers(tab){return db.users.filter(u=>tab==="all"||groupOf(u)===tab).map(u=>({u,st:playerStats(u.id)}))
+ .sort((a,b)=>b.st.score-a.st.score||b.st.kills-a.st.kills||b.st.assists-a.st.assists||b.st.matches-a.st.matches||a.u.displayName.localeCompare(b.u.displayName))}
+function playersListHTML(){const q=playerQuery.trim().toLowerCase();
+ const rows=rankedPlayers(playerTab).filter(({u})=>!q||u.displayName.toLowerCase().includes(q)||String(u.pubgId||"").toLowerCase().includes(q));
+ return rows.length?rows.map(({u,st},i)=>`<div class="lbRow playerRow"><span class="score">${st.score} ⭐</span>
+  <span class="person"><img class="avatar" src="${u.photo||"bg.webp"}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}</small>${statChips(st)}</span></span>
+  <span class="rank">${i+1}</span></div>`).join("")
+ :'<p class="muted" style="text-align:center;padding:18px">پلیری در این بخش پیدا نشد.</p>'}
+function renderPlayersList(){const el=document.getElementById("playersList");if(el)el.innerHTML=playersListHTML()}
+function playersSection(){const count=db.users.filter(u=>playerTab==="all"||groupOf(u)===playerTab).length;
+ return `<section class="card playersCard" id="playersSection">
+  <div class="playersHead"><h3>👥 پلیرها</h3><span>${count} پلیر</span></div>
+  <p class="muted small">همه پلیرهای ثبت‌نام‌کرده؛ جدا بر اساس PC، کنسول یا همه. کنار اسم هر پلیر تعداد بازی، کیل و اسیستش نوشته شده.</p>
+  ${platformTabs(playerTab,"playerTab")}
+  <div class="search"><span>🔍</span><input id="playerQ" placeholder="جستجوی اسم پلیر یا PUBG ID..." value="${esc(playerQuery)}" oninput="playerQuery=this.value;renderPlayersList()"></div>
+  <div id="playersList">${playersListHTML()}</div></section>`}
+function playersPage(){return `${head("پلیرها")}${playersSection()}`}
+function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const st=playerStats(u.id);
+ document.querySelectorAll(".panel.playerPanel").forEach(x=>x.remove());
+ const d=document.createElement("div");d.className="panel playerPanel";
+ d.innerHTML=`<div class="person"><img class="avatar" style="width:64px;height:64px" src="${u.photo||"bg.webp"}" alt=""><span><h2>${esc(u.displayName)}</h2><p class="muted small">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · ${st.score} ⭐</p>${statChips(st)}</span></div>
+ <p class="muted small" style="margin-top:10px">امتیاز خودکار از نتایج تاییدشده حساب می‌شه: هر کیل ۱۰ امتیاز و هر اسیست ۴ امتیاز.</p>
+ ${me()&&u.id!==meId?`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button> `:""}<button type="button" class="miniBtn" onclick="this.parentElement.remove()">بستن</button>`;
+ document.body.appendChild(d)}
+function board(){const rows=rankedPlayers(lbTab);
  return `${head("لیدربورد")}
- <div class="seg">${[["pc","PC"],["console","کنسول"],["all","عمومی"]].map(([k,t])=>`<button type="button" class="${lbTab===k?"on":""}" onclick="lbTab='${k}';render()">${t}</button>`).join("")}</div>
- <div class="lbHead"><span>امتیاز</span><span>نام بازیکن</span><span style="text-align:center">رتبه</span></div>
- ${rows.length?rows.map(({u,st},i)=>`<div class="lbRow"><span class="score">${st.score}</span>
-  <span class="person"><img class="avatar" src="${u.photo||"bg.webp"}" alt=""><span><b>${esc(u.displayName)}</b><small>${esc(u.platform)} · ${st.matches} بازی · K/D ${st.kd}</small></span></span>
-  <span class="rank">${i===0?"👑":i+1}</span></div>`).join(""):'<p class="muted" style="text-align:center;padding:22px">هنوز امتیازی ثبت نشده.</p>'}
+ ${platformTabs(lbTab,"lbTab")}
+ <section class="card leaderboardCard">
+  <p class="muted small lbFormula">🏆 امتیاز لیدربورد خودکار حساب می‌شه: <b>هر کیل ۱۰</b>، <b>هر اسیست ۴</b>، هر مرگ ۲- و امتیاز رتبه نهایی؛ فقط از نتایج تاییدشده مدیر.</p>
+  <div class="lbHead"><span>امتیاز</span><span>نام پلیر · بازی، کیل و اسیست</span><span style="text-align:center">رتبه</span></div>
+  ${rows.length?rows.map(({u,st},i)=>`<div class="lbRow"><span class="score">${st.score} ⭐</span>
+   <span class="person"><img class="avatar" src="${u.photo||"bg.webp"}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${esc(u.platform)}</small>${statChips(st)}</span></span>
+   <span class="rank">${i===0&&st.score>0?"👑":i+1}</span></div>`).join(""):'<p class="muted" style="text-align:center;padding:22px">هنوز پلیری ثبت‌نام نکرده.</p>'}
+ </section>
+ ${playersSection()}
  ${me()?results():""}`}
-
 function results(){const rows=db.scores.filter(x=>x.approved);return `
  ${me()?`<section class="card" style="margin-top:14px"><h3>📊 ثبت نتیجه خودم</h3><p class="muted small">کیل و اسیست رو خودت بنویس؛ عکس نتیجه اختیاریه ولی حتماً بفرست.</p>
  <label>کیل</label><input class="plain" id="kills" type="number" min="0" value="0">
@@ -272,7 +301,7 @@ function accountPanel(){const u=me(),en=langPref()==="en";
  const st=playerStats(u.id);
  return `<div class="accHead"><img class="avatar" style="width:72px;height:72px" src="${u.photo||"bg.webp"}" alt="">
   <span><b>${esc(u.displayName)}</b><small>${rankOf(st.score)[1]} ⭐ · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}</small>
-  <small>${en?"Matches":"بازی"} ${st.matches} · ${en?"Wins":"برد"} ${st.wins} · KD ${st.kd} · ${en?"Score":"امتیاز"} ${st.score} · ${en?"Today":"چالش امروز"} ${dailyDoneCount()}/3</small></span></div>
+  <small>${en?"Matches":"بازی"} ${st.matches} · ${en?"Kills":"کیل"} ${st.kills} · ${en?"Assists":"اسیست"} ${st.assists} · ${en?"Wins":"برد"} ${st.wins} · KD ${st.kd} · ${en?"Score":"امتیاز"} ${st.score} · ${en?"Today":"چالش امروز"} ${dailyDoneCount()}/3</small></span></div>
   <label>${en?"Display name":"اسم نمایشی"}</label><input class="plain" id="pName" value="${esc(u.displayName)}">
   <label>${en?"New login username (optional)":"یوزرنیم ورود جدید (اختیاری)"}</label><input class="plain" id="pUser" placeholder="${en?"Only if you want to change it":"فقط اگر می‌خوای عوضش کنی"}">
   <label>${en?"Platform":"پلتفرم"}</label><select class="plain" id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select>
@@ -328,8 +357,8 @@ function profile(){return settingsPage()}
 function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
-  view==="friends"||view==="players"?friendsPage():view==="settings"?settingsPage():view==="profile"?profile():
+  view==="friends"?friendsPage():view==="players"?playersPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
- if(view==="friends"||view==="players")renderFriendSearch()}
+ if(view==="friends")renderFriendSearch()}
 render();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);
