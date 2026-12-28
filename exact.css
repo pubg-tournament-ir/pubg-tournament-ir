@@ -347,3 +347,27 @@ label,.muted{color:var(--mut)}
 .settingsIntro p{line-height:1.9;margin-top:6px}
 .settingsCard{border:1.5px solid #fdba74;background:#ffffff}
 .themePill{background:linear-gradient(135deg,#ffd166,#f97316);color:#3a1800;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900;white-space:nowrap}
+
+/* settings ONE page: every row opens its panel under itself, no duplicates */
+.settingsCard{padding:6px 14px 14px}
+.setItem{border-bottom:1px solid #ffedd5}
+.setItem:last-of-type{border-bottom:0}
+button.setRow{background:none;border:0;cursor:pointer;font:inherit;color:inherit;min-height:54px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.setRow .setVal{margin-inline-start:auto;color:#9a3412;font-size:13px;font-weight:700;text-align:left;overflow-wrap:anywhere}
+.setRow .chev{color:#f97316;font-size:22px;font-weight:900;transition:transform .2s;flex:none}
+.setItem.open .setRow .chev{transform:rotate(-90deg)}
+.setItem.open .setRow{color:#c2410c}
+.setPanel{padding:4px 2px 16px}
+.setPanel[hidden]{display:none}
+.setPanel h4{margin:12px 0 6px;color:#9a3412}
+.setPanel .row.between{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.accHead{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.accHead b{display:block;font-size:18px}
+.accHead small{display:block;color:#9a3412;margin-top:3px;line-height:1.7}
+.optBtn{border:1.5px solid #fdba74;background:#fff7ed;color:#7c2d12;border-radius:999px;padding:9px 16px;font-weight:800;font:inherit;cursor:pointer;min-height:44px}
+.optBtn.sel{background:linear-gradient(135deg,#ffd166,#ff8a00 45%,#f97316);color:#3a1800;border-color:#f97316}
+/* image quality setting really applies */
+body.q-medium .hero,body.q-medium .mh{filter:saturate(.92)}
+body.q-low .hero,body.q-low .mh{background-image:none!important;background:linear-gradient(135deg,#ffedd5,#fed7aa)!important}
+body.q-low .hero h1,body.q-low .hero .sub,body.q-low .mh h3{color:#7c2d12;text-shadow:none}
+body.q-low .mapCard img{filter:saturate(.75)}

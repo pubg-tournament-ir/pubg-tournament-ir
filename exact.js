@@ -4,7 +4,8 @@
 function heroFor(){}
 const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["settings","⚙️","تنظیمات"]];
 function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"friends",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
- $("#nav").innerHTML=NAV5.map(([v,i,t])=>`<button type="button" data-view="${v}" aria-label="${t}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${t}</button>`).join("")}
+ const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",settings:"Settings"};
+ $("#nav").innerHTML=NAV5.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
 const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v)};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
@@ -79,9 +80,9 @@ function mapVoteSection(){const lead=mapVoteTally()[0];
    return `<button type="button" class="chip ${sel?"sel":""}" aria-pressed="${sel}" onclick="mapReq('${k}','${mp}')">${mp}${sel?" ✓":""}${n?` <span class="voteN">${n} رأی</span>`:""}</button>`}).join("")}</div>`).join("")}
   ${leadHTML}</section>`}
 
-function auth(showHead=true){const d=authDraft(),reg=authMode!=="login";const F=(ic,inner)=>`<div class="field"><span class="ic">${ic}</span>${inner}</div>`;
+function auth(showHead=true,inSettings=false){const d=authDraft(),reg=authMode!=="login";const F=(ic,inner)=>`<div class="field"><span class="ic">${ic}</span>${inner}</div>`;
  return `${showHead?head(reg?"ثبت‌نام در تورنمنت":"ورود به حساب"):""}
- <div class="trophy"><div class="cup">🏆</div><p>${reg?"برای ثبت‌نام اطلاعات خود را وارد کنید":"خوش برگشتی؛ یوزرنیم و رمزت رو بزن"}</p></div>
+ ${inSettings?"":`<div class="trophy"><div class="cup">🏆</div><p>${reg?"برای ثبت‌نام اطلاعات خود را وارد کنید":"خوش برگشتی؛ یوزرنیم و رمزت رو بزن"}</p></div>`}
  <div class="seg" role="group" aria-label="ثبت‌نام یا ورود">
   <button type="button" class="${reg?"on":""}" aria-pressed="${reg}" onclick="setAuthMode('register')">📝 ثبت‌نام</button>
   <button type="button" class="${reg?"":"on"}" aria-pressed="${!reg}" onclick="setAuthMode('login')">🔐 ورود</button></div>
@@ -94,7 +95,7 @@ function auth(showHead=true){const d=authDraft(),reg=authMode!=="login";const F=
   ${F("📷",`<input id="suPhoto" type="file" accept="image/*" aria-label="عکس پروفایل">`)}`:""}
   <button type="submit" class="goldBtn wide">${reg?"ثبت‌نام ✈️":"ورود 🔐"}</button></form>
  <p id="authErr" class="err"></p>
- <button type="button" class="backLink" onclick="go('home')">بازگشت به صفحه قبل ←</button>`}
+ ${inSettings?"":'<button type="button" class="backLink" onclick="go(\'home\')">بازگشت به صفحه قبل ←</button>'}`}
 
 let lbTab="all";
 function board(){const rows=db.users.filter(u=>lbTab==="all"||groupOf(u)===lbTab).map(u=>({u,st:playerStats(u.id)})).sort((a,b)=>b.st.score-a.st.score);
@@ -191,50 +192,98 @@ function modesPage(){const pref=me()?localStorage.getItem("pubgModePref:"+meId)|
  <div class="mb"><p class="muted small">${m.desc} · ${m.maps.length} مپ</p>
  <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}`}
 
-function appSettingsCard(){const u=me();
- const set=(ic,t,extra="")=>`<div class="setRow"><span class="l"><span class="ic">${ic}</span>${t}</span>${extra}</div>`;
- const sw=(k,label)=>`<button type="button" class="switch ${localStorage.getItem("pubg-set-"+k)!=="0"?"on":""}" aria-label="${label}" aria-pressed="${localStorage.getItem("pubg-set-"+k)!=="0"}" onclick="this.classList.toggle('on');this.setAttribute('aria-pressed',this.classList.contains('on'));localStorage.setItem('pubg-set-${k}',this.classList.contains('on')?'1':'0')"></button>`;
- return `<section class="card settingsCard"><h3 style="margin-bottom:6px">⚙️ تنظیمات برنامه</h3>
-  ${set("👤","حساب کاربری",u?`<span class="muted small">${esc(u.displayName)} · وارد شده‌ای ✓</span>`:'<span class="muted small">وارد نشده‌ای</span>')}
-  ${set("🔔","اعلان‌ها",sw("notif","اعلان‌ها"))}
-  ${set("🎨","تم برنامه","<span class='themePill'>سفید و نارنجی</span>")}
-  ${set("🇮🇷","زبان برنامه","<span class='muted small'>فارسی ‹</span>")}
-  ${set("🖼️","کیفیت تصویر","<span class='muted small'>بالا ‹</span>")}
-  ${set("🎧","پشتیبانی")}${set("ℹ️","درباره ما")}
-  ${u?'<button type="button" class="logout" onclick="logout()">خروج از حساب ⎋</button>':""}</section>`}
-function settingsPage(){if(me())return profile(true);
- return `${head("تنظیمات")}
- <section class="card settingsIntro"><h3>🔐 ورود یا ثبت‌نام</h3>
- <p class="muted">اینجا بخش <b>تنظیمات</b> است. برای تنظیمات حساب، پروفایل و شرکت در تورنمنت، اول با یوزرنیم و رمز وارد شو؛ اگر حساب نداری، از گزینه «ثبت‌نام» حساب بساز.</p></section>
- ${auth(false)}
- ${appSettingsCard()}`}
-function profile(asSettings=false){const u=me();if(!u)return settingsPage();const st=playerStats(u.id);
- const inc=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending");
- const sqInc=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
- return `${head(asSettings?"تنظیمات":"پروفایل")}
- ${asSettings?appSettingsCard():""}
- <section class="emblem"><img class="avatar" style="width:96px;height:96px" src="${u.photo||"bg.webp"}">
-  <h2>${esc(u.displayName)}</h2><p class="clan">${rankOf(st.score)[1]} ⭐ · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}</p>
-  <div class="stat3"><div><b>${st.matches}</b><span>بازی</span></div><div><b>${st.wins}</b><span>برد</span></div><div><b>${st.kd}</b><span>KD</span></div></div>
-  <h3>آمار کلی</h3><div class="rings">
-   <div><div class="ring" style="--p:${st.matches?Math.round(st.wins/st.matches*100):0};--c:#00e5ff"><span>${st.wr}</span></div><div class="ringLbl">برد</div></div>
-   <div><div class="ring" style="--p:${Math.min(100,st.score/5)};--c:#d500f9"><span>${st.score}</span></div><div class="ringLbl">امتیاز</div></div>
-   <div><div class="ring" style="--p:${dailyDoneCount()/3*100};--c:#ff9100"><span>${dailyDoneCount()}/3</span></div><div class="ringLbl">چالش امروز</div></div>
-  </div></section>
- ${asSettings?"":appSettingsCard()}
- <section class="card"><h3>ویرایش پروفایل</h3>
-  <label>اسم نمایشی</label><input class="plain" id="pName" value="${esc(u.displayName)}">
-  <label>یوزرنیم ورود جدید (اختیاری)</label><input class="plain" id="pUser" placeholder="فقط اگر می‌خوای عوضش کنی">
-  <label>پلتفرم</label><select class="plain" id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select>
+/* ===== Settings: ONE page. Every row is a button that opens its panel
+   right under itself on this same page — no duplicate cards, no dead rows.
+   Profile and settings are the same single page. ===== */
+const SET_T={fa:{settings:"تنظیمات",account:"حساب کاربری",requests:"درخواست‌ها",notif:"اعلان‌ها",theme:"تم برنامه",lang:"زبان برنامه",quality:"کیفیت تصویر",install:"نصب برنامه",support:"پشتیبانی",about:"درباره ما",on:"روشن",off:"خاموش",loggedOut:"وارد نشده‌ای",signedIn:"وارد شده‌ای ✓",themeName:"سفید و نارنجی",high:"بالا",medium:"متوسط",low:"کم",logout:"خروج از حساب"},
+en:{settings:"Settings",account:"Account",requests:"Requests",notif:"Notifications",theme:"Theme",lang:"Language",quality:"Image quality",install:"Install app",support:"Support",about:"About",on:"On",off:"Off",loggedOut:"Not signed in",signedIn:"Signed in ✓",themeName:"White & orange",high:"High",medium:"Medium",low:"Low",logout:"Log out"}};
+function langPref(){try{return localStorage.getItem("pubg-set-lang")==="en"?"en":"fa"}catch(e){return"fa"}}
+function T(){return SET_T[langPref()]}
+function qualityPref(){try{return["high","medium","low"].includes(localStorage.getItem("pubg-set-quality"))?localStorage.getItem("pubg-set-quality"):"high"}catch(e){return"high"}}
+function applyQuality(){const q=qualityPref();document.body.dataset.quality=q;document.body.classList.remove("q-high","q-medium","q-low");document.body.classList.add("q-"+q)}
+let setOpen="account";
+function toggleSet(k){setOpen=setOpen===k?"":k;
+ document.querySelectorAll(".setItem").forEach(el=>{const open=el.dataset.set===setOpen;
+  el.classList.toggle("open",open);
+  el.querySelector(".setRow")?.setAttribute("aria-expanded",String(open));
+  const panel=el.querySelector(".setPanel");if(panel)panel.hidden=!open});
+ if(setOpen==="notif"){try{localStorage.setItem("pubgNotifSeen",String(notifs().length))}catch(e){} if(typeof syncTop==="function")syncTop()}
+ if(setOpen)document.getElementById("set-"+setOpen)?.scrollIntoView({block:"nearest",behavior:"smooth"})}
+function setNotif(btn){const on=!btn.classList.contains("on");btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on));
+ localStorage.setItem("pubg-set-notif",on?"1":"0");const v=document.getElementById("setVal-notif");if(v)v.textContent=on?T().on:T().off;
+ toast(on?"🔔 "+T().notif+": "+T().on:"🔕 "+T().notif+": "+T().off)}
+function setLang(l){localStorage.setItem("pubg-set-lang",l);render();toast(l==="en"?"🌐 Language: English":"🌐 زبان: فارسی")}
+function setQuality(q){localStorage.setItem("pubg-set-quality",q);applyQuality();
+ document.querySelectorAll("[data-quality]").forEach(b=>{b.classList.toggle("sel",b.dataset.quality===q);b.setAttribute("aria-pressed",String(b.dataset.quality===q))});
+ const v=document.getElementById("setVal-quality");if(v)v.textContent=T()[q];
+ toast("🖼️ "+T().quality+": "+T()[q])}
+function copySiteLink(){const url="https://pubg-tournament-ir.github.io/pubg-tournament-ir/";
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>toast("🔗 لینک سایت کپی شد")).catch(()=>toast(url));else toast(url)}
+function setItem(k,ic,title,value,panel){const open=setOpen===k;
+ return `<div class="setItem ${open?"open":""}" data-set="${k}" id="set-${k}">
+ <button type="button" class="setRow" aria-expanded="${open}" aria-controls="setPanel-${k}" onclick="toggleSet('${k}')">
+  <span class="l"><span class="ic">${ic}</span>${title}</span>
+  <span class="setVal" id="setVal-${k}">${value}</span><span class="chev" aria-hidden="true">‹</span></button>
+ <div class="setPanel" id="setPanel-${k}" ${open?"":"hidden"}>${panel}</div></div>`}
+function accountPanel(){const u=me(),en=langPref()==="en";
+ if(!u)return `<p class="muted small">${en?"Sign in with one username and one password, or create an account. No Gmail, no phone number.":"با یک یوزرنیم و یک رمز وارد شو، یا حساب بساز. بدون جیمیل و شماره."}</p>${auth(false,true)}`;
+ const st=playerStats(u.id);
+ return `<div class="accHead"><img class="avatar" style="width:72px;height:72px" src="${u.photo||"bg.webp"}" alt="">
+  <span><b>${esc(u.displayName)}</b><small>${rankOf(st.score)[1]} ⭐ · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}</small>
+  <small>${en?"Matches":"بازی"} ${st.matches} · ${en?"Wins":"برد"} ${st.wins} · KD ${st.kd} · ${en?"Score":"امتیاز"} ${st.score} · ${en?"Today":"چالش امروز"} ${dailyDoneCount()}/3</small></span></div>
+  <label>${en?"Display name":"اسم نمایشی"}</label><input class="plain" id="pName" value="${esc(u.displayName)}">
+  <label>${en?"New login username (optional)":"یوزرنیم ورود جدید (اختیاری)"}</label><input class="plain" id="pUser" placeholder="${en?"Only if you want to change it":"فقط اگر می‌خوای عوضش کنی"}">
+  <label>${en?"Platform":"پلتفرم"}</label><select class="plain" id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select>
   <label>PUBG ID</label><input class="plain" id="pPubg" value="${esc(u.pubgId||"")}">
   <label>Bio</label><input class="plain" id="pBio" value="${esc(localStorage.getItem("pubgBio:"+meId)||"")}">
-  <label>عکس جدید</label><input class="plain" id="pPhoto" type="file" accept="image/*">
-  <button type="button" class="goldBtn wide" onclick="saveProfile();saveBio()">ذخیره پروفایل</button></section>
- <section class="card"><h3>درخواست‌های دوستی</h3>${inc.map(r=>`<div class="chRow"><span>${esc(db.users.find(x=>x.id===r.from)?.displayName||"")}</span><span><button type="button" class="miniBtn gold" onclick="friendAnswer('${r.id}',true)">قبول</button> <button type="button" class="miniBtn" onclick="friendAnswer('${r.id}',false)">رد</button></span></div>`).join("")||'<p class="muted">درخواستی نیست.</p>'}
- <h3 style="margin-top:12px">دعوت‌های اسکواد</h3>${db.squadReqs.filter(r=>r.userId===meId&&r.status==="invited").map(r=>`<div class="chRow"><span>${esc(db.squads.find(s=>s.id===r.squadId)?.name||"")}</span><span><button type="button" class="miniBtn gold" onclick="inviteAnswer('${r.id}',true)">قبول</button> <button type="button" class="miniBtn" onclick="inviteAnswer('${r.id}',false)">رد</button></span></div>`).join("")||'<p class="muted">دعوتی نیست.</p>'}
- <h3 style="margin-top:12px">درخواست‌های عضویت اسکواد</h3>${sqInc.map(r=>`<div class="chRow"><span>${esc(db.users.find(x=>x.id===r.userId)?.displayName||"")}</span><span><button type="button" class="miniBtn gold" onclick="squadAnswer('${r.id}',true)">قبول</button> <button type="button" class="miniBtn" onclick="squadAnswer('${r.id}',false)">رد</button></span></div>`).join("")||'<p class="muted">درخواستی نیست.</p>'}</section>`}
+  <label>${en?"New photo":"عکس جدید"}</label><input class="plain" id="pPhoto" type="file" accept="image/*">
+  <button type="button" class="goldBtn wide" onclick="saveProfile();saveBio()">${en?"Save":"ذخیره"}</button>`}
+function requestsPanel(){const en=langPref()==="en";
+ const inc=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending");
+ const inv=db.squadReqs.filter(r=>r.userId===meId&&r.status==="invited");
+ const sqInc=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
+ const row=(name,fn,id)=>`<div class="chRow"><span>${esc(name)}</span><span><button type="button" class="miniBtn gold" onclick="${fn}('${id}',true)">${en?"Accept":"قبول"}</button> <button type="button" class="miniBtn" onclick="${fn}('${id}',false)">${en?"Reject":"رد"}</button></span></div>`;
+ const parts=[];
+ if(inc.length)parts.push(`<h4>${en?"Friend requests":"درخواست‌های دوستی"}</h4>`+inc.map(r=>row(db.users.find(x=>x.id===r.from)?.displayName||"", "friendAnswer",r.id)).join(""));
+ if(inv.length)parts.push(`<h4>${en?"Squad invites":"دعوت‌های اسکواد"}</h4>`+inv.map(r=>row(db.squads.find(s=>s.id===r.squadId)?.name||"","inviteAnswer",r.id)).join(""));
+ if(sqInc.length)parts.push(`<h4>${en?"Squad join requests":"درخواست‌های عضویت اسکواد"}</h4>`+sqInc.map(r=>row(db.users.find(x=>x.id===r.userId)?.displayName||"","squadAnswer",r.id)).join(""));
+ return parts.join("")||`<p class="muted small">${en?"No requests right now.":"الان درخواستی نیست."}</p>`}
+function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
+ const notifOn=localStorage.getItem("pubg-set-notif")!=="0";
+ const reqCount=u?db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").length
+   +db.squadReqs.filter(r=>r.userId===meId&&r.status==="invited").length
+   +db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).length:0;
+ const opt=(attrs,label,sel)=>`<button type="button" class="optBtn ${sel?"sel":""}" aria-pressed="${sel}" ${attrs}>${label}${sel?" ✓":""}</button>`;
+ return `${head(t.settings)}
+ <section class="card settingsCard">
+ ${setItem("account","👤",t.account,u?`${esc(u.displayName)} · ${t.signedIn}`:t.loggedOut,accountPanel())}
+ ${u?setItem("requests","📩",t.requests,reqCount?String(reqCount):"—",requestsPanel()):""}
+ ${setItem("notif","🔔",t.notif,notifOn?t.on:t.off,
+   `<div class="row between"><span>${t.notif}</span><button type="button" class="switch ${notifOn?"on":""}" aria-label="${t.notif}" aria-pressed="${notifOn}" onclick="setNotif(this)"></button></div>
+    ${notifs().map(([a,b])=>`<div class="chRow"><span><b>${esc(a)}</b><br><span class="muted small">${esc(b)}</span></span></div>`).join("")}`)}
+ ${setItem("theme","🎨",t.theme,`<span class="themePill">${t.themeName}</span>`,
+   `<div class="chips">${opt(`onclick="localStorage.setItem('pubg-set-theme','white-orange');toast('🎨 ${t.themeName} ✓')"`,`🤍🧡 ${t.themeName}`,true)}</div>
+    <p class="muted small">${en?"The site theme stays white and orange.":"تم سایت سفید و نارنجی می‌مونه."}</p>`)}
+ ${setItem("lang","🌐",t.lang,en?"English":"فارسی",
+   `<div class="chips">${opt(`onclick="setLang('fa')"`,`🇮🇷 فارسی`,!en)}${opt(`onclick="setLang('en')"`,`🇬🇧 English`,en)}</div>
+    <p class="muted small">${en?"Menu and settings language changes right away.":"زبان منو و تنظیمات همون لحظه عوض می‌شه."}</p>`)}
+ ${setItem("quality","🖼️",t.quality,t[q],
+   `<div class="chips">${["high","medium","low"].map(k=>opt(`data-quality="${k}" onclick="setQuality('${k}')"`,t[k],q===k)).join("")}</div>
+    <p class="muted small">${en?"Low turns big background photos off for weak internet.":"«کم» عکس‌های بزرگ پس‌زمینه رو خاموش می‌کنه تا با اینترنت ضعیف هم سریع باز بشه."}</p>`)}
+ ${setItem("install","📱",t.install,"",
+   `<p class="muted small">${en?"Install Pubg console on your phone home screen.":"Pubg console رو روی صفحه اصلی گوشی نصب کن."}</p>
+    <button type="button" class="goldBtn wide" onclick="installApp()">${t.install} 📱</button>`)}
+ ${setItem("support","🎧",t.support,"",
+   `<p class="muted small">${en?"Forgot your password or have a problem? Tell the tournament manager. First check the tournament rules:":"رمزت رو یادت رفته یا مشکلی داری؟ به مدیر تورنمنت بگو. اول قوانین رو ببین:"}</p>
+    <div class="chips"><button type="button" class="optBtn" onclick="go('tour')">${en?"Tournament rules":"قوانین تورنمنت"}</button>
+    <button type="button" class="optBtn" onclick="copySiteLink()">${en?"Copy site link":"کپی لینک سایت"}</button></div>`)}
+ ${setItem("about","ℹ️",t.about,"",
+   `<p class="muted small"><b>Pubg console</b> · Console / PC<br>${en?"Friendly PUBG tournaments for Iran's console and PC community. No prizes — just for fun and ranking.":"تورنمنت دوستانه پابجی برای جامعه کنسول و PC ایران. بدون جایزه — فقط برای تفریح و رتبه."}</p>`)}
+ ${u?`<button type="button" class="logout" onclick="logout()">${t.logout} ⎋</button>`:""}
+ </section>`}
+function profile(){return settingsPage()}
 
-function render(){nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
+function render(){applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
   view==="friends"||view==="players"?friendsPage():view==="settings"?settingsPage():view==="profile"?profile():
