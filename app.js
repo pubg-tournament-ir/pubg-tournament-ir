@@ -24,7 +24,22 @@ $("#backendBadge").textContent=(window.PUBG_CONFIG?.supabaseUrl?"بک‌اند �
 function nav(){const items=[["home","🏠","خانه"],["tour","🏆","تورنمنت"],...(me()?[]:[["register","📝","ثبت‌نام"]]),["board","🥇","لیدربورد"],["players","👥","بازیکنان"],["squads","🛡️","اسکوادها"],["results","📊","نتایج"],[me()?"profile":"auth",me()?"👤":"🔐",me()?"پروفایل":"ورود"]];$("#nav").innerHTML='<span id="navPill"></span>'+items.map(([v,i,t])=>`<button data-view="${v}" class="${view===v||(view==="register"&&v==="register")?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${t}</button>`).join("");requestAnimationFrame(moveNavPill);const hs=$("#heroStats");if(hs)hs.innerHTML=[["بازیکن",db.users.length],["اسکواد",db.squads.length],["ثبت‌نام",db.regs.length],["مچ ثبت‌شده",db.scores.length]].map(([t,n])=>`<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("")}
 function moveNavPill(){const pill=$("#navPill"),btn=document.querySelector("#nav button.on");if(!pill||!btn)return;pill.style.left=btn.offsetLeft+"px";pill.style.width=btn.offsetWidth+"px"}
 addEventListener("resize",moveNavPill);
-function go(v){view=v;render();const a=$("#app");a.classList.remove("pageIn");void a.offsetWidth;a.classList.add("pageIn");scrollTo({top:0,behavior:"smooth"})}
+/* Registration refresh fix: never let a background refresh wipe a form
+   being filled, never let a form submit reload the page, and keep a
+   non-password draft so even a real reload (e.g. returning from the
+   photo picker on Android) restores what was typed. */
+const AUTH_DRAFT_IDS=["suUser","suName","suPlatform","suPubg","liUser"];
+function authDraft(){try{return JSON.parse(sessionStorage.getItem("pubgAuthDraft")||"{}")}catch(e){return{}}}
+function clearAuthDraft(){try{sessionStorage.removeItem("pubgAuthDraft")}catch(e){}}
+const saveAuthDraft=e=>{if(AUTH_DRAFT_IDS.includes(e.target.id)){const d=authDraft();d[e.target.id]=e.target.value;try{sessionStorage.setItem("pubgAuthDraft",JSON.stringify(d))}catch(err){}}};
+document.addEventListener("input",saveAuthDraft);
+document.addEventListener("change",saveAuthDraft);
+document.addEventListener("submit",e=>e.preventDefault(),true);
+function formBusy(){const a=document.activeElement;
+ if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest&&a.closest("#app"))return true;
+ if(["suUser","suPass","suName","suPubg","liUser","liPass"].some(id=>document.getElementById(id)?.value))return true;
+ return ["suPhoto","shot","sqLogo","pPhoto"].some(id=>document.getElementById(id)?.files?.length)}
+function go(v){if(v==="profile")clearAuthDraft();view=v;render();const a=$("#app");a.classList.remove("pageIn");void a.offsetWidth;a.classList.add("pageIn");scrollTo({top:0,behavior:"smooth"})}
 function pollHTML(){const opts=["Deathmatch","Instate Battle Royale","Battle Royale"],icons={"Deathmatch":"💥","Instate Battle Royale":"⚔️","Battle Royale":"🪂"},vals=Object.values(db.votes),total=vals.length;return `<section class="card"><h2>نظرسنجی: کاستوم بعدی چی باشه؟</h2>${opts.map(o=>{const n=vals.filter(x=>x===o).length,p=total?Math.round(n/total*100):0;return `<div class="pollOpt"><div class="row between"><button class="btn2 ${me()&&db.votes[meId]===o?"sel":""}" onclick="vote('${o}')">${icons[o]} ${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span><b>${n}</b> رأی · <b>${p}%</b></span></div><div class="pollBar"><div class="pollFill" style="width:${p}%"></div></div></div>`}).join("")}<p class="muted">مجموع رأی‌ها: ${total} · برای رأی دادن وارد حسابت شو.</p></section>`}
 function vote(o){if(!me())return go("auth");db.votes[meId]=o;save();render()}
 function countdown(){if(!db.settings.start)return [["--","روز"],["--","ساعت"],["--","دقیقه"],["--","ثانیه"]];let d=new Date(db.settings.start)-Date.now();if(d<0)return [["🎮","شروع شده"]];let s=Math.floor(d/1000);return [[Math.floor(s/86400),"روز"],[Math.floor(s%86400/3600),"ساعت"],[Math.floor(s%3600/60),"دقیقه"],[s%60,"ثانیه"]]}
@@ -66,9 +81,9 @@ function createSquad(){const name=$("#sqName").value.trim();if(!name)return aler
 function squadJoinReq(id){db.squadReqs.push({id:uid(),squadId:id,userId:meId,status:"pending"});save();alert("درخواست عضویت ارسال شد؛ رهبر/عضو اسکواد باید تأیید کند")}
 function joinByCode(){const s=db.squads.find(x=>x.code===$("#joinCode").value.trim().toUpperCase());if(!s)return alert("کد پیدا نشد");if(s.members.length>=4)return alert("اسکواد پر است");if(!s.members.includes(meId))s.members.push(meId);save();render()}
 function teamFind(){const s=db.squads.find(x=>x.members.length<4&&!x.members.includes(meId));db.teamFinder.push({id:uid(),userId:meId,status:s?"پیشنهاد تیم: "+s.name+" — منتظر تأیید":"در صف انتظار",squadId:s?.id||""});save();render()}
-function auth(){return `<section class="card"><h2>ثبت‌نام</h2><p class="muted">بدون جیمیل و شماره؛ فقط یوزرنیم و رمز. یوزرنیم خصوصی و فقط برای ورود است؛ اسم نمایشی جدا و برای نمایش و جستجوست.</p>
-<label>یوزرنیم ورود</label><input id="suUser" autocomplete="username"><label>رمز عبور</label><input id="suPass" type="password" autocomplete="new-password"><label>اسم نمایشی / اسم بازی</label><input id="suName"><label>پلتفرم</label><select id="suPlatform"><option>Xbox</option><option>PlayStation</option><option>PC</option></select><label>PUBG ID</label><input id="suPubg"><label>عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*"><button class="btn" onclick="signup()">ساخت حساب</button></section>
-<section class="card"><h2>ورود</h2><label>یوزرنیم</label><input id="liUser" autocomplete="username"><label>رمز عبور</label><input id="liPass" type="password" autocomplete="current-password"><button class="btn" onclick="login()">ورود</button><p id="authErr" class="err"></p></section>`}
+function auth(){const d=authDraft();return `<section class="card"><h2>ثبت‌نام</h2><p class="muted">بدون جیمیل و شماره؛ فقط یوزرنیم و رمز. یوزرنیم خصوصی و فقط برای ورود است؛ اسم نمایشی جدا و برای نمایش و جستجوست.</p>
+<form id="registerForm" onsubmit="event.preventDefault();signup()"><label>یوزرنیم ورود</label><input id="suUser" autocomplete="username" value="${esc(d.suUser||"")}"><label>رمز عبور</label><input id="suPass" type="password" autocomplete="new-password"><label>اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*"><button type="submit" class="btn">ساخت حساب</button></form></section>
+<section class="card"><h2>ورود</h2><form id="loginForm" onsubmit="event.preventDefault();login()"><label>یوزرنیم</label><input id="liUser" autocomplete="username" value="${esc(d.liUser||"")}"><label>رمز عبور</label><input id="liPass" type="password" autocomplete="current-password"><button type="submit" class="btn">ورود</button></form><p id="authErr" class="err"></p></section>`}
 async function signup(){const username=$("#suUser").value.trim(),displayName=$("#suName").value.trim();if(!username||!displayName||!$("#suPass").value)return alert("همه فیلدهای اصلی را کامل کن");if(db.users.some(u=>u.username.toLowerCase()===username.toLowerCase()))return alert("این یوزرنیم قبلاً گرفته شده");const passHash=await sha(username.toLowerCase()+":"+$("#suPass").value),f=$("#suPhoto").files[0],add=photo=>{const u={id:uid(),username,passHash,displayName,platform:$("#suPlatform").value,pubgId:$("#suPubg").value.trim(),photo:photo||"",friends:[],mapReq:null};db.users.push(u);meId=u.id;localStorage.setItem("pubgMe",meId);save();go("profile")};if(f){const r=new FileReader;r.onload=()=>add(r.result);r.readAsDataURL(f)}else add("")}
 async function login(){const username=$("#liUser").value.trim(),h=await sha(username.toLowerCase()+":"+$("#liPass").value),u=db.users.find(x=>x.username.toLowerCase()===username.toLowerCase()&&x.passHash===h);if(!u){const n=(lock.n||0)+1;localStorage.setItem(lockKey,JSON.stringify({n,until:n>=5?Date.now()+300000:0}));$("#authErr").textContent=n>=5?"۵ تلاش اشتباه؛ ورود ۵ دقیقه قفل شد":"یوزرنیم یا رمز اشتباه است";return}localStorage.removeItem(lockKey);meId=u.id;localStorage.setItem("pubgMe",meId);go("profile")}
 function profile(){const u=me();if(!u)return auth();const incoming=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending"),sqIncoming=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
@@ -125,7 +140,7 @@ async function pull(){if(!sb)return false;
  teamFinder:tf.map(t=>({id:t.id,userId:t.user_id,status:t.status,squadId:t.squad_id||""})),
  scores:scores.map(s=>({id:s.id,userId:s.user_id,kills:s.kills,assists:s.assists,deaths:s.deaths,rankPoints:s.rank_points,photo:s.photo_url||"",approved:s.approved})),
  settings:settings[0]?{start:settings[0].start_at?settings[0].start_at.slice(0,16):"",map:settings[0].map||"",battleCap:settings[0].battle_cap}:{start:"",map:"",battleCap:32}};
- sbReady=true;badge(true);save();render();return true}catch(e){sbReady=false;badge(false);return false}}
+ sbReady=true;badge(true);save();if(!formBusy())render();return true}catch(e){sbReady=false;badge(false);return false}}
 async function sbInit(){if(!sb){badge(false);return}
  try{const{data}=await sb.auth.getSession();if(data.session){meId=data.session.user.id;localStorage.setItem("pubgMe",meId)}}catch(e){}
  await pull();setInterval(()=>{if(!document.hidden)pull()},20000)}
@@ -165,7 +180,7 @@ async function squadAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.s
 async function saveOwnProfile(row){let{error}=await sb.from("profiles").insert(row);
  if(error&&(error.code==="23505"||/duplicate|unique/i.test(error.message||""))){const{id,username,...rest}=row;({error}=await sb.from("profiles").update(rest).eq("id",id))}
  return error}
-async function signup(){const username=$("#suUser").value.trim(),displayName=$("#suName").value.trim(),pass=$("#suPass").value;
+async function signup(){const username=$("#suUser").value.trim(),displayName=$("#suName").value.trim(),pass=$("#suPass").value,platform=$("#suPlatform").value,pubgId=$("#suPubg").value.trim();
  if(!username||!displayName||!pass)return alert("همه فیلدهای اصلی را کامل کن");
  readPhoto($("#suPhoto").files[0],async photo=>{
   if(sb){try{const pw=await sha(username.toLowerCase()+":"+pass);
@@ -174,10 +189,10 @@ async function signup(){const username=$("#suUser").value.trim(),displayName=$("
    if(error)throw error;
    if(!data.session){const r=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});data=r.data;if(r.error)throw r.error}
    const user=data.user||data.session?.user;if(!user)throw new Error("no user");
-   const pe=await saveOwnProfile({id:user.id,username:username.toLowerCase(),display_name:displayName,platform:$("#suPlatform").value,pubg_id:$("#suPubg").value.trim(),photo_url:photo});
+   const pe=await saveOwnProfile({id:user.id,username:username.toLowerCase(),display_name:displayName,platform,pubg_id:pubgId,photo_url:photo});
    if(pe)throw pe;meId=user.id;localStorage.setItem("pubgMe",meId);await pull();go("profile");return}catch(e){console.warn("Supabase signup fallback",e)}}
   if(db.users.some(u=>u.username?.toLowerCase()===username.toLowerCase()))return alert("این یوزرنیم قبلاً گرفته شده");
-  const u={id:uid(),username,passHash:await sha(username.toLowerCase()+":"+pass),displayName,platform:$("#suPlatform").value,pubgId:$("#suPubg").value.trim(),photo,friends:[],mapReq:null};
+  const u={id:uid(),username,passHash:await sha(username.toLowerCase()+":"+pass),displayName,platform,pubgId,photo,friends:[],mapReq:null};
   db.users.push(u);meId=u.id;localStorage.setItem("pubgMe",meId);save();badge(false);go("profile")})}
 async function login(){const username=$("#liUser").value.trim(),pass=$("#liPass").value,lockKey="pubgLock:"+username.toLowerCase(),lock=JSON.parse(localStorage.getItem(lockKey)||"{}");if(lock.until>Date.now()){$("#authErr").textContent="به خاطر تلاش‌های اشتباه، ورود موقتاً قفل است؛ چند دقیقه بعد دوباره تلاش کن";return}
  if(sb){try{const pw=await sha(username.toLowerCase()+":"+pass);
