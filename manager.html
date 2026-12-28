@@ -1,21 +1,25 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>پنل مدیریت Pubg Tournament</title>
-<style>body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#0b0f14;color:#fff;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px}
-input{padding:14px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff10;color:#fff;font-size:16px;text-align:center;margin:12px 0}
-button,a{background:#f2a900;color:#111;text-decoration:none;font-weight:bold;padding:14px 34px;border-radius:12px;border:0;font-size:16px;cursor:pointer}
-#panel{display:none;flex-direction:column;align-items:center;gap:14px}#err{color:#ff7b7b;min-height:20px}</style></head>
-<body>
-<div id="gate"><h1>🔐 پنل مدیریت</h1><p>رمز ورود مدیر رو بزن:</p>
-<input id="pw" type="password" placeholder="رمز عبور" autocomplete="current-password"><br>
-<button onclick="check()">ورود</button><p id="err"></p></div>
-<div id="panel"><h1>پنل مدیریت</h1><p>مدیریت تورنومنت داخل سایت اصلی انجام می‌شود و فقط مدیر به آن دسترسی دارد.</p>
-<a href="https://muse.ai/s/twrnmnt-pbjy-khnswl-ag6xxxy4xj9dx0a/ju1_cT0k3vVE9p5iNWQZJqRxS9lH2qW376bEybdBTig">ورود به سایت و مدیریت</a></div>
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>پنل مدیریت Pubg Tournament</title>
+<style>body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#0b0f14;color:#fff;padding:18px}.wrap{max-width:900px;margin:auto}.card{background:#151d27;border:1px solid #ffffff1c;border-radius:16px;padding:16px;margin:14px 0}input,select{width:100%;padding:12px;margin:7px 0;border-radius:12px;border:1px solid #ffffff2a;background:#0e151f;color:#fff}button,a.btn{background:#ffb300;color:#111;border:0;border-radius:12px;padding:12px 18px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}.muted{color:#aeb9c6}.err{color:#ff8a8a}img{max-width:100%;border-radius:12px}</style></head><body><main class="wrap">
+<section id="gate" class="card"><h1>🔐 پنل مدیریت</h1><p>رمز ورود مدیر رو بزن:</p><input id="pw" type="password" autocomplete="current-password"><button onclick="check()">ورود</button><p id="err" class="err"></p></section>
+<section id="panel" class="card" style="display:none"><h1>پنل مدیریت</h1><p class="muted">تا وقتی بک‌اند مشترک وصل نشده، این پنل داده‌های همین مرورگر را نشان می‌دهد.</p>
+<label>زمان شروع تورنمنت</label><input id="start" type="datetime-local"><label>مپ انتخابی مدیر</label><input id="map" placeholder="مثلاً Miramar"><label>ظرفیت Battle Royale</label><select id="battleCap"><option>32</option><option>64</option></select><button onclick="saveSettings()">ذخیره تنظیمات</button>
+<div id="data"></div><p><button onclick="backup()">دانلود فایل بک‌آپ سایت</button> <a class="btn" href="./">بازگشت به سایت</a></p></section></main>
 <script>
 const H="5c0d6c6c2f24a2a601c711d083041c1583990eeba336f097857dd1d035b43579";
-async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function check(){if(await sha(document.getElementById("pw").value)===H){sessionStorage.setItem("mgr","1");show()}else{document.getElementById("err").textContent="رمز اشتباهه"}}
-function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="flex"}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db=JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")||{users:[],regs:[],votes:{},squads:[],scores:[],settings:{}};
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function check(){if(await sha(document.getElementById("pw").value)===H){sessionStorage.setItem("mgr","1");show()}else document.getElementById("err").textContent="رمز اشتباهه"}
+function save(){localStorage.setItem("pubgTournamentDB",JSON.stringify(db))}
+function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData()}
+function saveSettings(){db.settings={start:document.getElementById("start").value,map:document.getElementById("map").value,battleCap:+document.getElementById("battleCap").value};save();alert("ذخیره شد")}
+function nameOf(id){return esc(db.users.find(u=>u.id===id)?.displayName||"بازیکن")}
+function renderData(){document.getElementById("data").innerHTML=`<h2>ثبت‌نام‌کنندگان</h2>${db.users.map(u=>`<p>${esc(u.displayName)} · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · درخواست مپ: ${esc(u.mapReq?u.mapReq.mode+" / "+u.mapReq.map:"-")}</p>`).join("")||'<p class="muted">کسی نیست.</p>'}
+<h2>ثبت‌نام تورنمنت‌ها</h2>${db.regs.map(r=>`<p>${nameOf(r.userId)} · ${esc(r.mode)} · ${esc(r.platformGroup)} · ${r.size} نفر</p>`).join("")||'<p class="muted">ثبت‌نامی نیست.</p>'}
+<h2>نتایج منتظر تأیید</h2>${db.scores.map((s,i)=>`<div class="card"><p>${nameOf(s.userId)} · کیل ${s.kills} · اسیست ${s.assists} · مرگ ${s.deaths} · رتبه ${s.rankPoints} · ${s.approved?"تأیید شده":"منتظر"}</p>${s.photo?`<img src="${s.photo}">`:""}<p><button onclick="approve(${i},true)">تأیید</button> <button onclick="approve(${i},false)">رد</button></p></div>`).join("")||'<p class="muted">نتیجه‌ای نیست.</p>'}
+<h2>اسکوادها</h2>${db.squads.map(s=>`<p>${esc(s.name)} · ${s.members.length}/4 · کد ${esc(s.code)}</p>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}`}
+function approve(i,ok){db.scores[i].approved=ok;save();renderData()}
+function backup(){const safe=JSON.parse(JSON.stringify(db));safe.users.forEach(u=>{delete u.username;delete u.passHash});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}));a.download="pubg-tournament-backup.json";a.click()}
 if(sessionStorage.getItem("mgr")==="1")show();
 document.getElementById("pw").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
 </script></body></html>
