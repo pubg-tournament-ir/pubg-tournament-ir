@@ -1,5 +1,5 @@
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin Dashboard · PUBG CONSOLE / PC</title>
-<style>body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#fff7ed;color:#2b1a08;padding:18px}.wrap{max-width:900px;margin:auto}.card{background:#ffffff;border:1px solid #fed7aa;box-shadow:0 6px 20px #ea580c14;border-radius:16px;padding:16px;margin:14px 0}input,select{width:100%;padding:12px;margin:7px 0;border-radius:12px;border:1px solid #fdba74;background:#ffffff;color:#2b1a08}button,a.btn{background:linear-gradient(180deg,#ffb020,#f97316);color:#3a1800;border:0;border-radius:12px;padding:12px 18px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}.muted{color:#7c5a3a}.err{color:#dc2626}img{max-width:100%;border-radius:12px}</style></head><body><main class="wrap">
+<style>body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#fff7ed;color:#2b1a08;padding:18px}.wrap{max-width:900px;margin:auto}.card{background:#ffffff;border:1px solid #fed7aa;box-shadow:0 6px 20px #ea580c14;border-radius:16px;padding:16px;margin:14px 0}input,select{width:100%;padding:12px;margin:7px 0;border-radius:12px;border:1px solid #fdba74;background:#ffffff;color:#2b1a08}button,a.btn{background:linear-gradient(180deg,#ffb020,#f97316);color:#3a1800;border:0;border-radius:12px;padding:12px 18px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}.muted{color:#7c5a3a}.err{color:#dc2626}img{max-width:100%;border-radius:12px}.voteRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #fed7aa;border-radius:12px;margin:8px 0;background:#fff}.voteRow.top{border:2px solid #f97316;background:linear-gradient(135deg,#fff7ed,#ffedd5);box-shadow:0 6px 18px #ea580c26}.voteRow .n{font-weight:900;color:#c2410c}</style></head><body><main class="wrap">
 <section id="gate" class="card"><h1>🔐 پنل مدیریت</h1><p>رمز ورود مدیر رو بزن:</p><input id="pw" type="password" autocomplete="current-password"><button onclick="check()">ورود</button><p id="err" class="err"></p></section>
 <section id="panel" class="card" style="display:none"><h1>Admin Dashboard · پنل مدیریت</h1><p class="muted">داده‌های مشترک Supabase را نشان می‌دهد (اگر وصل باشد). تنظیمات/تأیید نتیجه از این پنل عمومی نوشته نمی‌شود؛ از Table Editor سوپابیس انجام شود.</p>
 <label>زمان شروع تورنمنت</label><input id="start" type="datetime-local"><label>مپ انتخابی مدیر</label><input id="map" placeholder="مثلاً Miramar"><label>ظرفیت Battle Royale</label><select id="battleCap"><option>32</option><option>64</option></select><button onclick="saveSettings()">ذخیره تنظیمات</button>
@@ -12,6 +12,9 @@
 <p class="muted">Maps: Erangel, Miramar, Sanhok, Vikendi, Taego, Deston, Rondo, Karakin, Paramo (+ Haven, Warehouse in tournaments).<br>
 Modes: Solo, Duo, Squad, TPP, FPP, Ranked, Casual + Deathmatch, Instate Battle Royale, Battle Royale.<br>
 Map/mode changes are code + Supabase settings; tournament map/capacity above. No prizes anywhere.</p></section>
+<section class="card"><h2>🗺️ رأی‌گیری مپ — بیشترین درخواست</h2>
+<p class="muted">فقط درخواست بازیکن‌هایی شمرده می‌شود که در همان مود تورنمنت ثبت‌نام کرده‌اند. مپ پررأی خودکار مشخص و در فیلد «مپ انتخابی مدیر» انتخاب می‌شود؛ برای نهایی شدن «ذخیره تنظیمات» را بزن.</p>
+<div id="mapVotes"></div></section>
 <section class="card"><h2>📊 Reports · گزارش‌ها</h2><div id="reports"></div></section><div id="data"></div><p><button onclick="backup()">دانلود فایل بک‌آپ سایت</button> <a class="btn" href="./">بازگشت به سایت</a></p></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script>
 const H="5c0d6c6c2f24a2a601c711d083041c1583990eeba336f097857dd1d035b43579";
@@ -20,7 +23,7 @@ let db=JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")||{users:[],r
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function check(){if(await sha(document.getElementById("pw").value)===H){sessionStorage.setItem("mgr","1");show()}else document.getElementById("err").textContent="رمز اشتباهه"}
 function save(){localStorage.setItem("pubgTournamentDB",JSON.stringify(db))}
-function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderReports()}
+function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderMapVotes();renderReports()}
 function saveSettings(){db.settings={start:document.getElementById("start").value,map:document.getElementById("map").value,battleCap:+document.getElementById("battleCap").value};save();alert("ذخیره شد")}
 function nameOf(id){return esc(db.users.find(u=>u.id===id)?.displayName||"بازیکن")}
 function renderData(){document.getElementById("data").innerHTML=`<h2>ثبت‌نام‌کنندگان</h2>${db.users.map(u=>`<p>${esc(u.displayName)} · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · درخواست مپ: ${esc(u.mapReq?u.mapReq.mode+" / "+u.mapReq.map:"-")}</p>`).join("")||'<p class="muted">کسی نیست.</p>'}
@@ -35,10 +38,24 @@ async function saveChallenge(){const title=document.getElementById("chTitle").va
   const{error}=await sb.from("daily_challenges").insert({challenge_date:date,title,description:desc});
   if(!error)msg="✅ در Supabase ذخیره و منتشر شد."}}catch(e){}
  document.getElementById("chMsg").textContent=msg;renderReports()}
+const MODE_NAMES={deathmatch:"Deathmatch",instate:"Instate Battle Royale",battle:"Battle Royale"};
+function mapVoteTally(){const t={};db.users.forEach(u=>{const r=u.mapReq;if(!r?.map||!r?.mode)return;
+ if(!db.regs.some(x=>x.userId===u.id&&x.mode===r.mode))return;
+ const k=r.mode+"|"+r.map;t[k]=(t[k]||0)+1});
+ return Object.entries(t).map(([k,n])=>{const[mode,map]=k.split("|");return{mode,map,n}}).sort((a,b)=>b.n-a.n)}
+function pickMap(map){document.getElementById("map").value=map;renderMapVotes()}
+function renderMapVotes(){const el=document.getElementById("mapVotes");if(!el)return;
+ const rows=mapVoteTally(),top=rows[0],input=document.getElementById("map");
+ if(top&&!input.value)input.value=top.map; /* auto-select most-requested */
+ el.innerHTML=rows.length?rows.map((x,i)=>`<div class="voteRow ${i===0?"top":""}">
+  <span>${i===0?"👑 ":""}<b>${esc(x.map)}</b> <span class="muted">· ${esc(MODE_NAMES[x.mode]||x.mode)}</span>${i===0?' <b style="color:#c2410c">— بیشترین درخواست، خودکار انتخاب شد</b>':""}</span>
+  <span><span class="n">${x.n} رأی</span> <button onclick="pickMap('${esc(x.map)}')">${input.value===x.map?"✓ انتخاب شده":"انتخاب این مپ"}</button></span></div>`).join("")
+  :'<p class="muted">هنوز درخواست مپی از بازیکن‌های ثبت‌نام‌کرده نرسیده.</p>'}
 function renderReports(){const el=document.getElementById("reports");if(!el)return;
  const approved=db.scores.filter(s=>s.approved).length,pending=db.scores.length-approved;
  el.innerHTML=`<p>Users · کاربران: <b>${db.users.length}</b> · Squads: <b>${db.squads.length}</b> · Registrations: <b>${db.regs.length}</b><br>
  Results approved · نتایج تاییدشده: <b>${approved}</b> · Pending · منتظر: <b>${pending}</b><br>
+ Top map · مپ پررأی: <b>${esc(mapVoteTally()[0]?.map||"-")}</b> (${mapVoteTally()[0]?.n||0} رأی)<br>
  Console players: <b>${db.users.filter(u=>u.platform!=="PC").length}</b> · PC players: <b>${db.users.filter(u=>u.platform==="PC").length}</b></p>`}
 function approve(i,ok){db.scores[i].approved=ok;save();renderData()}
 function backup(){const safe=JSON.parse(JSON.stringify(db));safe.users.forEach(u=>{delete u.username;delete u.passHash});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}));a.download="pubg-tournament-backup.json";a.click()}

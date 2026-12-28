@@ -69,7 +69,7 @@ function tour(){const cap=m=>m==="battle"?Number(db.settings.battleCap||32):MODE
 <p><button class="btn" ${people>=cap(k)?"disabled":""} onclick="registerMode('${k}')">ثبت‌نام در ${m.name}</button></p>
 <p class="small muted">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p></div></section>`}).join("")}</div>
 <section class="card"><h3>اندازه مپ‌های اصلی</h3><p class="muted">Erangel: 8×8 · Miramar: 8×8 · Sanhok: 4×4 · Vikendi: 6×6 · Karakin: 2×2 · Paramo: 3×3 · Taego: 8×8 · Deston: 8×8 · Rondo: 8×8 · Haven: 1×1</p></section>`}
-function mapReq(mode,map){if(!me())return go("auth");me().mapReq=(me().mapReq?.mode===mode&&me().mapReq?.map===map)?null:{mode,map};save();render()}
+function mapReq(mode,map){if(!me())return go("auth");if(!db.regs.some(r=>r.userId===meId&&r.mode===mode))return alert("اول در تورنمنت ثبت‌نام کن؛ بعدش جداگانه درخواست مپ بده");me().mapReq=(me().mapReq?.mode===mode&&me().mapReq?.map===map)?null:{mode,map};save();render()}
 function registerMode(mode){if(!me())return go("auth");const size=Number($("#size-"+mode).value);if(groupOf(me())!==platformFilter)return alert("بخش کنسول و PC جداست؛ پلتفرم پروفایلت با این بخش یکی نیست");const capN=mode==="battle"?([32,64].includes(Number(db.settings.battleCap))?Number(db.settings.battleCap):32):MODES[mode].cap,peopleN=db.regs.filter(r=>r.mode===mode&&r.platformGroup===platformFilter).reduce((x,r)=>x+r.size,0);if(peopleN+size>capN)return alert("ظرفیت این مود پر شده");if(db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===platformFilter))return alert("قبلاً در این مود ثبت‌نام کردی");db.regs.push({id:uid(),userId:meId,mode,platformGroup:platformFilter,size,at:Date.now()});save();render()}
 function scoreOf(id){return db.scores.filter(s=>s.userId===id&&s.approved).reduce((a,s)=>a+s.kills*10+s.assists*4-s.deaths*2+Number(s.rankPoints||0),0)}
 const groupOf=u=>(u?.platform==="PC"?"pc":"console");const platSeg=()=>`<div class="seg"><button class="${platformFilter==="console"?"btn":"btn2"}" onclick="platformFilter='console';render()">🎮 کنسول</button><button class="${platformFilter==="pc"?"btn":"btn2"}" onclick="platformFilter='pc';render()">🖥️ PC</button></div>`;
@@ -154,12 +154,14 @@ async function sbInit(){if(!sb){badge(false);return}
  await pull();setInterval(()=>{if(!document.hidden)pull()},20000)}
 const needAuth=()=>{if(!me()){go("auth");return true}return false};
 async function vote(o){if(needAuth())return;if(sbReady){const{error}=await sb.from("votes").upsert({user_id:meId,choice:o});if(!error)return pull()}db.votes[meId]=o;save();render()}
-async function mapReq(mode,map){if(needAuth())return;const v=(me().mapReq?.mode===mode&&me().mapReq?.map===map)?null:{mode,map};
+async function mapReq(mode,map){if(needAuth())return;if(!db.regs.some(r=>r.userId===meId&&r.mode===mode))return alert("اول در تورنمنت ثبت‌نام کن؛ بعدش جداگانه درخواست مپ بده");const v=(me().mapReq?.mode===mode&&me().mapReq?.map===map)?null:{mode,map};
  if(sbReady){const{error}=await sb.from("profiles").update({map_req:v}).eq("id",meId);if(!error)return pull()}me().mapReq=v;save();render()}
 async function registerMode(mode){if(needAuth())return;const size=Number($("#size-"+mode).value);
  if(groupOf(me())!==platformFilter)return alert("بخش کنسول و PC جداست؛ پلتفرم پروفایلت با این بخش یکی نیست");const capN=mode==="battle"?([32,64].includes(Number(db.settings.battleCap))?Number(db.settings.battleCap):32):MODES[mode].cap,peopleN=db.regs.filter(r=>r.mode===mode&&r.platformGroup===platformFilter).reduce((x,r)=>x+r.size,0);if(peopleN+size>capN)return alert("ظرفیت این مود پر شده");if(db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===platformFilter))return alert("قبلاً در این مود ثبت‌نام کردی");
- if(sbReady){const{error}=await sb.from("registrations").insert({user_id:meId,mode,platform_group:platformFilter,size});if(error)return alert("ثبت‌نام نشد: "+error.message);return pull()}
- db.regs.push({id:uid(),userId:meId,mode,platformGroup:platformFilter,size});save();render()}
+ if(sbReady){const{error}=await sb.from("registrations").insert({user_id:meId,mode,platform_group:platformFilter,size});if(error)return alert("ثبت‌نام نشد: "+error.message);await pull()}
+ else{db.regs.push({id:uid(),userId:meId,mode,platformGroup:platformFilter,size});save();render()}
+ alert("✅ ثبت‌نام تورنمنت انجام شد؛ حالا جداگانه درخواست مپ بده");
+ setTimeout(()=>document.getElementById("mapVote")?.scrollIntoView({behavior:"smooth"}),80)}
 function submitScore(){const row={kills:+$("#kills").value||0,assists:+$("#assists").value||0,deaths:+$("#deaths").value||0,rankPoints:+$("#rankPoints").value||0};
  readPhoto($("#shot").files[0],async photo=>{if(sbReady){const{error}=await sb.from("scores").insert({user_id:meId,kills:row.kills,assists:row.assists,deaths:row.deaths,rank_points:row.rankPoints,photo_url:photo,approved:false});if(error)return alert("ارسال نشد: "+error.message);alert("برای مدیر ارسال شد");return pull()}
  db.scores.push({id:uid(),userId:meId,...row,photo,approved:false});save();alert("برای مدیر ارسال شد");render()})}

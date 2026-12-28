@@ -2,7 +2,7 @@
    Old graphics layers (advanced.css/spec.css/screens.*) deleted.
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
-const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","بازی‌ها"],["friends","👥","دوستان"],["profile","⚙️","تنظیمات"]];
+const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["profile","⚙️","تنظیمات"]];
 function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"friends",register:"profile",auth:"profile",results:"board"}[view]||view;
  $("#nav").innerHTML=NAV5.map(([v,i,t])=>`<button type="button" class="${cur===v?"on":""}" onclick="go('${v==="profile"&&!me()?"auth":v}')"><span class="ic">${i}</span>${t}</button>`).join("")}
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
@@ -48,10 +48,35 @@ function tour(){const s=db.settings||{},d=s.start?new Date(s.start):null;
   <p class="muted small">${m.desc} · ثبت‌شده ${people} از ${cap(k)} نفر</p>
   <div class="bar"><i style="width:${Math.min(100,people/cap(k)*100)}%"></i></div>
   <label>تعداد نفر</label><select class="plain" id="size-${k}"><option value="1">سولو</option><option value="2">دوئو</option><option value="4">اسکواد</option></select>
-  <details><summary>🗺️ انتخاب مپ و ثبت درخواست</summary><div class="chips">${m.maps.map(mp=>`<button type="button" class="chip ${me()?.mapReq?.map===mp&&me()?.mapReq?.mode===k?"sel":""}" onclick="mapReq('${k}','${mp}')">${mp}${me()?.mapReq?.map===mp&&me()?.mapReq?.mode===k?" ✓":""}</button>`).join("")}</div></details>
-  <button type="button" class="goldBtn wide" ${people>=cap(k)?"disabled":""} onclick="registerMode('${k}')">ثبت‌نام در تورنمنت 👑</button>
+  ${me()&&regs.some(r=>r.userId===meId)?`<button type="button" class="goldBtn wide" onclick="document.getElementById('mapVote')?.scrollIntoView({behavior:'smooth'})">✅ ثبت‌نام شدی — حالا جداگانه درخواست مپ بده 🗺️</button>`
+  :`<button type="button" class="goldBtn wide" ${people>=cap(k)?"disabled":""} onclick="registerMode('${k}')">مرحله ۱: ثبت‌نام در تورنمنت 👑</button>`}
   <p class="muted small" style="margin-top:9px">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p>
-  </div></section>`}).join("")}`}
+  </div></section>`}).join("")}
+ ${mapVoteSection()}`}
+
+/* Step 2 (separate from tournament registration): one map request.
+   Only players already registered in a mode may vote for its maps;
+   the manager picks the most-requested map. */
+function mapVoteTally(){const t={};
+ db.users.forEach(u=>{const r=u.mapReq;if(!r?.map||!r?.mode)return;
+  if(!db.regs.some(x=>x.userId===u.id&&x.mode===r.mode))return; /* only registered players count */
+  const k=r.mode+"|"+r.map;t[k]=(t[k]||0)+1});
+ return Object.entries(t).map(([k,n])=>{const[mode,map]=k.split("|");return{mode,map,n}}).sort((a,b)=>b.n-a.n)}
+function mapVoteSection(){const lead=mapVoteTally()[0];
+ const leadHTML=lead?`<p class="leadMap">🏆 تا الان بیشترین درخواست: <b>${esc(lead.map)}</b> (${esc(MODES[lead.mode]?.name||lead.mode)}) · ${lead.n} رأی — مدیر همین مپِ پررأی رو انتخاب می‌کنه.</p>`:'<p class="muted small">هنوز درخواست مپی ثبت نشده.</p>';
+ if(!me())return `<section class="card mapVote" id="mapVote"><h3>🗺️ مرحله ۲: درخواست مپ (جداگانه)</h3>
+  <p class="muted small">اول وارد شو و در تورنمنت ثبت‌نام کن؛ بعدش اینجا جداگانه برای مپ درخواست می‌دی.</p>${leadHTML}
+  <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
+ const myModes=[...new Set(db.regs.filter(r=>r.userId===meId&&r.platformGroup===platformFilter).map(r=>r.mode))];
+ if(!myModes.length)return `<section class="card mapVote locked" id="mapVote"><h3>🗺️ مرحله ۲: درخواست مپ (جداگانه)</h3>
+  <p class="muted small">🔒 اول بالا در تورنمنت ثبت‌نام کن؛ وقتی ثبت‌نامت تموم شد، درخواست مپ اینجا جداگانه باز می‌شه.</p>${leadHTML}</section>`;
+ const tally={};mapVoteTally().forEach(x=>tally[x.mode+"|"+x.map]=x.n);
+ return `<section class="card mapVote" id="mapVote"><h3>🗺️ مرحله ۲: درخواست مپ (جداگانه)</h3>
+  <p class="muted small">ثبت‌نامت انجام شد ✅ حالا جداگانه <b>یک</b> درخواست مپ بده. هر بازیکن فقط یک رأی داره؛ روی مپ دیگه بزنی رأیت عوض می‌شه، روی همون مپ دوباره بزنی رأیت پس گرفته می‌شه. مدیر مپی که بیشترین درخواست رو داره انتخاب می‌کنه.</p>
+  ${me().mapReq?`<p class="leadMap">درخواست فعلی تو: <b>${esc(me().mapReq.map)}</b> (${esc(MODES[me().mapReq.mode]?.name||me().mapReq.mode)}) ✓</p>`:""}
+  ${myModes.map(k=>`<h4 class="mapVoteMode">${esc(MODES[k].name)}</h4><div class="chips">${MODES[k].maps.map(mp=>{const n=tally[k+"|"+mp]||0,sel=me().mapReq?.mode===k&&me().mapReq?.map===mp;
+   return `<button type="button" class="chip ${sel?"sel":""}" aria-pressed="${sel}" onclick="mapReq('${k}','${mp}')">${mp}${sel?" ✓":""}${n?` <span class="voteN">${n} رأی</span>`:""}</button>`}).join("")}</div>`).join("")}
+  ${leadHTML}</section>`}
 
 function auth(){const d=authDraft(),reg=authMode!=="login";const F=(ic,inner)=>`<div class="field"><span class="ic">${ic}</span>${inner}</div>`;
  return `${head(reg?"ثبت‌نام در تورنمنت":"ورود به حساب")}
@@ -150,10 +175,10 @@ function challengesPage(){const p=dailyProg(),done=dailyDoneCount();
 function showDaily(){go("challenges")}
 
 let mapTab="maps";
-function mapsPage(){return `${head("مپ‌ها و مودها")}
- <div class="seg">${[["modes","مودها"],["maps","مپ‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
+function mapsPage(){return `${head("کاستوم‌ها")}
+ <div class="seg">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
  ${mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
- <div class="secHead"><h2>مودهای ویژه</h2></div>
+ <div class="secHead"><h2>کاستوم‌های ویژه</h2></div>
  <div class="modeNeon"><button type="button" class="c1" onclick="go('tour')"><span class="ic">🪖</span>Classic</button>
  <button type="button" class="c2" onclick="go('tour')"><span class="ic">🎯</span>Arcade</button>
  <button type="button" class="c3" onclick="go('tour')"><span class="ic">🏆</span>Arena</button></div>`

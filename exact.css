@@ -327,3 +327,12 @@ label,.muted{color:var(--mut)}
 /* selected page / option: bright vivid orange pill, one clear step above white, dark readable text */
 .scrHead h2{background:linear-gradient(135deg,#ffd166,#ff8a00 48%,#f97316);color:#3a1800;box-shadow:0 0 22px #f9731666,0 5px 16px #ea580c33,inset 0 1px 0 #fff}
 #nav button.on,.seg button.on,.plat button.on,.chip.sel{background:linear-gradient(135deg,#ffd166,#ff8a00 45%,#f97316);color:#3a1800;font-weight:900;border-color:#ff8a00;box-shadow:0 0 22px #f9731677,0 5px 16px #ea580c33,inset 0 1px 0 #fff}
+
+/* separate map-request step (after tournament registration) */
+.mapVote{border:1.5px solid #fdba74}
+.mapVote.locked{opacity:.92}
+.mapVote h3{color:#c2410c}
+.mapVoteMode{margin:14px 0 8px;color:#9a3412}
+.leadMap{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fb923c;border-radius:14px;padding:10px 12px;color:#7c2d12}
+.chip .voteN{font-size:.78em;font-weight:900;color:#c2410c;background:#ffedd5;border-radius:99px;padding:1px 7px}
+.chip.sel .voteN{background:#fff7ed;color:#9a3412}
