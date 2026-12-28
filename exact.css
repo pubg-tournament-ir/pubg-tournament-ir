@@ -822,6 +822,16 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .friendSummary>div.hot b{color:var(--deep,#431407)}
 .friendTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .friendTabs button{font-size:12px;padding:11px 2px;min-height:46px}
+.friendSquadHead{margin-top:4px}
+.friendSquadTop{padding:14px;border:1.5px solid var(--line);background:linear-gradient(180deg,var(--card),var(--soft,#fff7ed))}
+.friendSquadMain{display:flex;align-items:center;gap:12px}
+.friendSquadLogo{width:58px;height:58px;flex:none}
+.friendSquadIcon{flex:none;width:58px;height:58px;display:grid;place-items:center;font-size:30px;border-radius:17px;background:var(--soft2,#ffedd5);border:1.5px solid var(--line)}
+.friendSquadTxt{flex:1;min-width:0}
+.friendSquadTxt b{display:block;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.friendSquadTxt small{display:block;margin-top:3px;color:var(--mut);font-size:12px;font-weight:800;line-height:1.9}
+.friendSquadBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.friendSquadBtns .goldBtn,.friendSquadBtns .miniBtn{min-height:44px}
 .friendBadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#dc2626;color:#fff;font-size:11.5px;font-weight:900;vertical-align:middle}
 .friendCard{display:flex;align-items:center;gap:11px;padding:11px 12px;margin-bottom:9px;border:1.5px solid var(--line);border-radius:17px;background:linear-gradient(180deg,var(--card),var(--soft,#fff7ed));box-shadow:0 4px 14px color-mix(in srgb,var(--gold,#ea580c) 8%,transparent)}
 .friendAvatarWrap{position:relative;flex:none}

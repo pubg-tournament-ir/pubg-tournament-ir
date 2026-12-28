@@ -283,12 +283,43 @@ function friendCardHTML(u,extraActions=""){
   </span>
   <span class="friendSide">${friendActionHTML(u)}${extraActions}</span>
  </div>`}
+/* Squad section sits at the TOP of the friends page (owner order
+   2026-12-28: «توی دوستان اسکواد رو بیار بالا») — before the friend
+   counts, tabs, search and teammate requests. */
+function friendSquadTopHTML(){
+ const mine=mySquads(),sq=mine[0];
+ return `<div class="secHead friendSquadHead"><h2>🛡️ اسکوادها</h2><button type="button" onclick="go('squads')">مشاهده ‹</button></div>
+ <section class="card friendSquadTop">
+  ${sq?`<div class="friendSquadMain">
+    <img class="avatar friendSquadLogo" src="${safeImg(sq.logo)}" alt="">
+    <span class="friendSquadTxt">
+     <b class="teamNameLink" onclick="showTeamProfile(decodeURIComponent('${jsArg(sq.id)}'))">${esc(sq.name)}</b>
+     <small>${sq.members.length}/6 عضو${sq.leader===meId?" · 👑 لیدر تویی":""} · ⭐ اسکور تیم ${squadTeamScore(sq)}${mine.length>1?` · +${mine.length-1} اسکواد دیگه هم داری`:""}</small>
+    </span>
+   </div>
+   <div class="friendSquadBtns">
+    <button type="button" class="goldBtn" onclick="openSquadChat('${sq.id}')">💬 چت اسکواد</button>
+    <button type="button" class="miniBtn gold" onclick="showTeamProfile(decodeURIComponent('${jsArg(sq.id)}'))">👥 پروفایل تیم</button>
+    <button type="button" class="miniBtn" onclick="go('squads')">همه اسکوادها</button>
+   </div>`
+  :`<div class="friendSquadMain">
+    <span class="friendSquadIcon">🛡️</span>
+    <span class="friendSquadTxt">
+     <b>هنوز اسکوادی نداری</b>
+     <small>${db.squads.length} اسکواد توی سایت هست؛ اسکواد خودت رو بساز یا با کد گروه عضو شو.</small>
+    </span>
+   </div>
+   <div class="friendSquadBtns">
+    <button type="button" class="goldBtn" onclick="go('squads')">🛡️ ساخت / عضویت اسکواد</button>
+   </div>`}
+ </section>`}
 function friendsPage(){if(!me())return `${head("دوستان")}<section class="card" style="text-align:center"><p class="muted">برای دوستان اول وارد شو.</p><br><button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
  const c=friendCounts();
  if(c.inc.length&&!friendTabTouched)friendTab="req";
  const tabs=[["req","📩 درخواست‌ها",c.inc.length],["discover","🔎 پیدا کردن دوست",0],
   ["mine","👥 دوستان من",c.mine.length],["online","🟢 آنلاین‌ها",c.online.length]];
  return `${head("دوستان")}
+ ${friendSquadTopHTML()}
  <section class="card friendSummary">
   <div><b>${c.mine.length}</b><span>دوست</span></div>
   <div><b>${c.online.length}</b><span>دوست آنلاین</span></div>
@@ -299,8 +330,7 @@ function friendsPage(){if(!me())return `${head("دوستان")}<section class="c
   `<button type="button" class="${friendTab===k?"on":""}" aria-pressed="${friendTab===k}" onclick="setFriendTab('${k}')">${t}${n?` <span class="friendBadge">${n}</span>`:""}</button>`).join("")}</div>
  <div class="search"><span>🔍</span><input id="fq" placeholder="جستجوی اسم بازیکن یا PUBG ID..." value="${esc(friendQuery)}" oninput="friendQuery=this.value;renderFriendSearch()"></div>
  <div id="flist"></div>
- ${teammateSectionHTML()}
- <div class="secHead"><h2>🛡️ اسکوادها</h2><button type="button" onclick="go('squads')">مشاهده ‹</button></div>`}
+ ${teammateSectionHTML()}`}
 function friendEmpty(icon,title,sub,cta=""){
  return `<section class="card friendEmpty"><div class="friendEmptyIcon">${icon}</div>
   <b>${title}</b><p class="muted small">${sub}</p>${cta}</section>`}
