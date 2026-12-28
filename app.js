@@ -34,36 +34,38 @@ function rememberedMe(){try{const r=JSON.parse(localStorage.getItem("pubgRemembe
 if(!meId)meId=rememberedMe();
 const me=()=>db.users.find(u=>u.id===meId), save=()=>localStorage.setItem("pubgTournamentDB",JSON.stringify(db));
 /* Auto-accept rule (owner instruction 2026-12-28): a custom is accepted
-   automatically once MORE than 12 people request/register for it
-   (13+), separately per mode and Console/PC. No manager approval needed.
-   The same >12 rule is shown for the next-custom poll. */
-const CUSTOM_AUTO_ACCEPT_OVER=12;
+   automatically as soon as requests/registrations REACH 8 people,
+   separately per mode and Console/PC. No manager approval needed.
+   The same reach-8 rule is shown for the next-custom poll. */
+const CUSTOM_AUTO_ACCEPT_AT=8;
 function customPeople(mode,group=platformFilter){return db.regs.filter(r=>r.mode===mode&&r.platformGroup===group).reduce((a,r)=>a+(Number(r.size)||0),0)}
-function customAutoAccepted(mode,group=platformFilter){return customPeople(mode,group)>CUSTOM_AUTO_ACCEPT_OVER}
-function customStatusHTML(mode,group=platformFilter){const n=customPeople(mode,group),ok=n>CUSTOM_AUTO_ACCEPT_OVER;
- return `<p class="small" style="font-weight:800;color:${ok?"#15803d":"#c2410c"}">${ok?`✅ این کاستوم خودکار تأیید شد (${n} نفر؛ بیشتر از ۱۲) — نیاز به تأیید مدیر نیست.`:`⏳ تأیید خودکار کاستوم بعد از بیشتر از ۱۲ نفر است؛ الان ${n} نفر، ${CUSTOM_AUTO_ACCEPT_OVER+1-n} نفر دیگر لازم است.`}</p>${customPlanHTML(mode,group)}`}
-function pollAutoAccepted(choice){return Object.values(db.votes||{}).filter(x=>x===choice).length>CUSTOM_AUTO_ACCEPT_OVER}
-/* Auto schedule (owner instruction 2026-12-28): once a custom passes
-   12 people, Muse accepts it with NO manager permission, chooses the
-   most-voted map, sets the date to the next day, and chooses the most-
-   voted of 5 start times. Players vote for map + time while registering. */
+function customAutoAccepted(mode,group=platformFilter){return customPeople(mode,group)>=CUSTOM_AUTO_ACCEPT_AT}
+function customStatusHTML(mode,group=platformFilter){const n=customPeople(mode,group),ok=n>=CUSTOM_AUTO_ACCEPT_AT;
+ return `<p class="small" style="font-weight:800;color:${ok?"#15803d":"#c2410c"}">${ok?`✅ این کاستوم خودکار تأیید شد (${n} نفر؛ به ۸ نفر رسید) — نیاز به تأیید مدیر نیست.`:`⏳ تأیید خودکار کاستوم وقتی به ۸ نفر برسد انجام می‌شود؛ الان ${n} نفر، ${CUSTOM_AUTO_ACCEPT_AT-n} نفر دیگر لازم است.`}</p>${customPlanHTML(mode,group)}`}
+function pollAutoAccepted(choice){return Object.values(db.votes||{}).filter(x=>x===choice).length>=CUSTOM_AUTO_ACCEPT_AT}
+/* Auto schedule (owner instruction 2026-12-28): once a custom reaches
+   8 people, Muse accepts it with NO manager permission, sets the date
+   to the next day, and chooses map + one of 5 start times by player
+   vote; tied top options (or no votes yet) are settled by a stable
+   draw, so every phone shows the same map and time. */
 const CUSTOM_TIMES=[["15:30","۳:۳۰ بعدازظهر"],["18:00","۶ عصر"],["19:30","۷:۳۰ شب"],["21:00","۹ شب"],["22:30","۱۰:۳۰ شب"]];
 const customTimeLabel=t=>(CUSTOM_TIMES.find(x=>x[0]===t)||[])[1]||t;
 function customRegIds(mode,group){return new Set(db.regs.filter(r=>r.mode===mode&&r.platformGroup===group).map(r=>r.userId))}
 function mapVoteCounts(mode,group){const ids=customRegIds(mode,group),c={};db.users.forEach(u=>{const r=u.mapReq;if(ids.has(u.id)&&r?.mode===mode&&MODES[mode].maps.includes(r.map))c[r.map]=(c[r.map]||0)+1});return c}
 function timeVoteCounts(mode,group){const ids=customRegIds(mode,group),c={};db.users.forEach(u=>{const r=u.timeReq;if(ids.has(u.id)&&r?.mode===mode&&r?.group===group&&CUSTOM_TIMES.some(x=>x[0]===r.time))c[r.time]=(c[r.time]||0)+1});return c}
-function topVoted(counts,order,fallback){let best=fallback,bn=-1;order.forEach(k=>{const n=counts[k]||0;if(n>bn){best=k;bn=n}});return{value:best,votes:Math.max(0,bn)}}
-function customThresholdAt(mode,group){const regs=db.regs.filter(r=>r.mode===mode&&r.platformGroup===group).slice().sort((a,b)=>(a.at||0)-(b.at||0));let n=0;for(const r of regs){n+=Number(r.size)||0;if(n>CUSTOM_AUTO_ACCEPT_OVER)return r.at||Date.now()}return 0}
-function autoCustomPlan(mode,group=platformFilter){const people=customPeople(mode,group),accepted=people>CUSTOM_AUTO_ACCEPT_OVER;
- const map=topVoted(mapVoteCounts(mode,group),MODES[mode].maps,MODES[mode].maps[0]);
- const time=topVoted(timeVoteCounts(mode,group),CUSTOM_TIMES.map(x=>x[0]),"21:00");
+function drawIndex(seed,n){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)%n}
+function topVoted(counts,order,fallback,seed=""){const votes=Math.max(0,...order.map(k=>counts[k]||0)),tied=order.filter(k=>(counts[k]||0)===votes);return{value:tied.length?tied[drawIndex(seed+"|"+tied.join("|"),tied.length)]:fallback,votes,draw:tied.length>1}}
+function customThresholdAt(mode,group){const regs=db.regs.filter(r=>r.mode===mode&&r.platformGroup===group).slice().sort((a,b)=>(a.at||0)-(b.at||0));let n=0;for(const r of regs){n+=Number(r.size)||0;if(n>=CUSTOM_AUTO_ACCEPT_AT)return r.at||Date.now()}return 0}
+function autoCustomPlan(mode,group=platformFilter){const people=customPeople(mode,group),accepted=people>=CUSTOM_AUTO_ACCEPT_AT;
+ const map=topVoted(mapVoteCounts(mode,group),MODES[mode].maps,MODES[mode].maps[0],mode+"|"+group+"|map");
+ const time=topVoted(timeVoteCounts(mode,group),CUSTOM_TIMES.map(x=>x[0]),"21:00",mode+"|"+group+"|time");
  let date=null;if(accepted){const base=new Date(customThresholdAt(mode,group)||Date.now());date=new Date(base.getFullYear(),base.getMonth(),base.getDate()+1,...time.value.split(":").map(Number));
   if(date<=new Date()){const t=new Date();date=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1,...time.value.split(":").map(Number))}}
- return{mode,group,people,accepted,map:map.value,mapVotes:map.votes,time:time.value,timeVotes:time.votes,date}}
-function autoPlanDateText(p){return p.date?p.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای روزی که بیشتر از ۱۲ نفر شود"}
+ return{mode,group,people,accepted,map:map.value,mapVotes:map.votes,mapDraw:map.draw,time:time.value,timeVotes:time.votes,timeDraw:time.draw,date}}
+function autoPlanDateText(p){return p.date?p.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای روزی که به ۸ نفر برسد"}
 function customPlanHTML(mode,group=platformFilter){const p=autoCustomPlan(mode,group);
- return p.accepted?`<p class="small" style="font-weight:800;color:#15803d">🗺️ مپ انتخابی میوز از رأی‌ها: <b>${esc(p.map)}</b> (${p.mapVotes} رأی) · 📅 <b>${autoPlanDateText(p)}</b> · 🕘 ساعت <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی) — خودکار، بدون تأیید مدیر.</p>`
- :`<p class="small muted">🗺️ مپ پیشتاز رأی‌ها: <b>${esc(p.map)}</b> (${p.mapVotes} رأی) · 🕘 ساعت پیشتاز: <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی) · 📅 تاریخ: فردای روزی که بیشتر از ۱۲ نفر شود؛ میوز مپ و ساعت پررأی را خودکار انتخاب می‌کند.</p>`}
+ return p.accepted?`<p class="small" style="font-weight:800;color:#15803d">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(p.map)}</b> (${p.mapVotes} رأی${p.mapDraw?" · 🎲 قرعه‌کشی":""}) · 📅 <b>${autoPlanDateText(p)}</b> · 🕘 ساعت <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی":""}) — خودکار، بدون تأیید مدیر.</p>`
+ :`<p class="small muted">🗺️ مپ پیشتاز رأی‌گیری/قرعه‌کشی: <b>${esc(p.map)}</b> (${p.mapVotes} رأی${p.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت پیشتاز: <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 تاریخ: فردای روزی که به ۸ نفر برسد؛ میوز مپ و ساعت را با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}
 function nextAutoCustom(group){const plans=Object.keys(MODES).flatMap(mode=>(group?[group]:["console","pc"]).map(g=>autoCustomPlan(mode,g))).filter(p=>p.accepted&&p.date&&p.date>new Date()).sort((a,b)=>a.date-b.date);return plans[0]||null}
 
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -96,13 +98,13 @@ function setAuthMode(m){const u=$("#authUser")?.value,p=$("#authPass")?.value;au
  if(p!==undefined&&$("#authPass"))$("#authPass").value=p}
 function authSubmit(){return authMode==="login"?login():signup()}
 function go(v){if(v==="register")authMode="register";if(v==="auth")authMode="login";if(v==="profile")clearAuthDraft();view=v;render();const a=$("#app");a.classList.remove("pageIn");void a.offsetWidth;a.classList.add("pageIn");scrollTo({top:0,behavior:"smooth"})}
-function pollHTML(){const opts=["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"],icons={"Deathmatch":"💥","Instate Battle Royale":"⚔️","Battle Royale":"🪂","Sniper":"🔭"},vals=Object.values(db.votes),total=vals.length;return `<section class="card"><h2>نظرسنجی: کاستوم بعدی چی باشه؟</h2>${opts.map(o=>{const n=vals.filter(x=>x===o).length,p=total?Math.round(n/total*100):0;return `<div class="pollOpt"><div class="row between"><button class="btn2 ${me()&&db.votes[meId]===o?"sel":""}" onclick="vote('${o}')">${icons[o]} ${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span><b>${n}</b> رأی · <b>${p}%</b>${n>CUSTOM_AUTO_ACCEPT_OVER?' · <b style="color:#15803d">✅ خودکار تأیید شد</b>':""}</span></div><div class="pollBar"><div class="pollFill" style="width:${p}%"></div></div></div>`}).join("")}<p class="muted">مجموع رأی‌ها: ${total} · برای رأی دادن وارد حسابت شو. هر کاستومی بیشتر از ۱۲ درخواست بگیرد، خودکار تأیید می‌شود و مدیر لازم نیست تأییدش کند.</p></section>`}
+function pollHTML(){const opts=["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"],icons={"Deathmatch":"💥","Instate Battle Royale":"⚔️","Battle Royale":"🪂","Sniper":"🔭"},vals=Object.values(db.votes),total=vals.length;return `<section class="card"><h2>نظرسنجی: کاستوم بعدی چی باشه؟</h2>${opts.map(o=>{const n=vals.filter(x=>x===o).length,p=total?Math.round(n/total*100):0;return `<div class="pollOpt"><div class="row between"><button class="btn2 ${me()&&db.votes[meId]===o?"sel":""}" onclick="vote('${o}')">${icons[o]} ${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span><b>${n}</b> رأی · <b>${p}%</b>${n>=CUSTOM_AUTO_ACCEPT_AT?' · <b style="color:#15803d">✅ خودکار تأیید شد</b>':""}</span></div><div class="pollBar"><div class="pollFill" style="width:${p}%"></div></div></div>`}).join("")}<p class="muted">مجموع رأی‌ها: ${total} · برای رأی دادن وارد حسابت شو. هر کاستومی به ۸ درخواست برسد، خودکار تأیید می‌شود و مدیر لازم نیست تأییدش کند.</p></section>`}
 function vote(o){if(!me())return go("auth");db.votes[meId]=o;save();render()}
 function countdown(){const next=nextAutoCustom();const start=next?next.date:db.settings.start;if(!start)return [["--","روز"],["--","ساعت"],["--","دقیقه"],["--","ثانیه"]];let d=new Date(start)-Date.now();if(d<0)return [["🎮","شروع شده"]];let s=Math.floor(d/1000);return [[Math.floor(s/86400),"روز"],[Math.floor(s%86400/3600),"ساعت"],[Math.floor(s%3600/60),"دقیقه"],[s%60,"ثانیه"]]}
 function countdownHTML(){return `<div class="cdGrid">${countdown().map(([n,t])=>`<div class="cdBox"><b>${n}</b><span>${t}</span></div>`).join("")}</div>`}
 function home(){return `${pollHTML()}
 <section class="card"><h2>کنسول یا PC؟</h2><div class="seg" style="margin:0"><button class="${platformFilter==="console"?"btn":"btn2"}" onclick="platformFilter='console';render()">🎮 کنسول</button><button class="${platformFilter==="pc"?"btn":"btn2"}" onclick="platformFilter='pc';render()">🖥️ PC</button></div><p class="muted small">بخش کنسول و PC کاملاً جدا هستن؛ لیدربورد و ثبت‌نام هر کدوم جدا حساب می‌شه.</p></section>
-<section class="card"><h2>شمارش معکوس شروع تورنمنت</h2><div id="cd">${countdownHTML()}</div><p class="muted">🗺️ مپ و ساعت کاستوم را میوز از رأی بازیکن‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم بیشتر از ۱۲ نفر شود.</p><button class="btn" onclick="go('tour')">ثبت‌نام در تورنمنت</button></section>
+<section class="card"><h2>شمارش معکوس شروع تورنمنت</h2><div id="cd">${countdownHTML()}</div><p class="muted">🗺️ مپ و ساعت کاستوم را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۸ نفر برسد.</p><button class="btn" onclick="go('tour')">ثبت‌نام در تورنمنت</button></section>
 <section class="card"><h2>مودهای مسابقه</h2><div class="grid">${Object.entries(MODES).map(([k,m])=>`<div class="card modeCard" style="margin:0"><div class="modeHead" style="background-image:linear-gradient(180deg,#0000,#000d),url(${MODEIMG[k]})"><h2>${k==="deathmatch"?"💥":k==="instate"?"⚔️":"🪂"} ${m.name}</h2><span class="cap">${m.desc}</span></div><div class="modeBody"><p class="muted">${m.maps.length} مپ قابل درخواست · سولو، دوئو یا اسکواد</p>${customStatusHTML(k)}<div id="cd-${k}">${countdownHTML()}</div><p style="margin:12px 0 0"><button class="btn" onclick="go('tour')">شرکت در ${m.name}</button></p></div></div>`).join("")}</div></section>
 <section class="card"><h2>مپ‌ها</h2><div class="mapGrid">${MAPDATA.map(([n,img,size,desc,famous])=>`<div class="card mapCard"><img src="${img}" alt="${n}" loading="lazy" onclick="showMap('${n}')" style="cursor:zoom-in" title="نمایش بزرگ"><div class="mapBody"><h3>${n} <span class="sizeTag">${size}</span></h3><p class="muted small" style="margin:4px 0">${desc}</p><p class="small" style="margin:4px 0">📍 ${famous}</p><div class="mapBtns"><button class="btn2" onclick="quickReg(1)">سولو</button><button class="btn2" onclick="quickReg(2)">دو نفره</button><button class="btn2" onclick="quickReg(4)">اسکواد</button></div></div></div>`).join("")}</div></section>
 <section class="card"><h2>چطور شرکت کنم؟</h2><p class="row"><span class="stepNum">۱</span><b>حساب بساز</b></p>${me()?"":'<button class="btn" onclick="go(\'auth\')">ثبت‌نام / ورود</button>'}
@@ -323,7 +325,7 @@ async function registerMode(mode){if(needAuth())return;const size=Number($("#siz
  if(groupOf(me())!==platformFilter)return alert("بخش کنسول و PC جداست؛ پلتفرم پروفایلت با این بخش یکی نیست");const capN=mode==="battle"?([32,64].includes(Number(db.settings.battleCap))?Number(db.settings.battleCap):32):MODES[mode].cap,peopleN=db.regs.filter(r=>r.mode===mode&&r.platformGroup===platformFilter).reduce((x,r)=>x+r.size,0);if(peopleN+size>capN)return alert("ظرفیت این مود پر شده");if(db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===platformFilter))return alert("قبلاً در این مود ثبت‌نام کردی");
  if(sbReady){const{error}=await sb.from("registrations").insert({user_id:meId,mode,platform_group:platformFilter,size});if(error)return alert("ثبت‌نام نشد: "+error.message);await pull()}
  else{db.regs.push({id:uid(),userId:meId,mode,platformGroup:platformFilter,size});save();render()}
- const plan=autoCustomPlan(mode);alert(customAutoAccepted(mode)?`✅ ثبت‌نام انجام شد و این کاستوم با ${customPeople(mode)} نفر خودکار تأیید شد؛ نیاز به تأیید مدیر نیست. مپ پررأی ${plan.map}، تاریخ ${autoPlanDateText(plan)}، ساعت پررأی ${customTimeLabel(plan.time)}. حالا جداگانه درخواست مپ و ساعت بده.`:`✅ ثبت‌نام تورنمنت انجام شد؛ ${CUSTOM_AUTO_ACCEPT_OVER+1-customPeople(mode)} نفر دیگر تا تأیید خودکار کاستوم لازم است. حالا جداگانه درخواست مپ و ساعت بده؛ میوز مپ و ساعت پررأی را انتخاب می‌کند و تاریخ فردای رسیدن به بیشتر از ۱۲ نفر است.`);
+ const plan=autoCustomPlan(mode);alert(customAutoAccepted(mode)?`✅ ثبت‌نام انجام شد و این کاستوم با ${customPeople(mode)} نفر خودکار تأیید شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${plan.map}، تاریخ ${autoPlanDateText(plan)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(plan.time)}. حالا جداگانه درخواست مپ و ساعت بده.`:`✅ ثبت‌نام تورنمنت انجام شد؛ ${CUSTOM_AUTO_ACCEPT_AT-customPeople(mode)} نفر دیگر تا تأیید خودکار کاستوم لازم است. حالا جداگانه درخواست مپ و ساعت بده؛ میوز مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ فردای رسیدن به ۸ نفر است.`);
  setTimeout(()=>document.getElementById("mapVote")?.scrollIntoView({behavior:"smooth"}),80)}
 function submitScore(){const file=$("#shot")?.files[0];
  if(!file)return alert("📸 عکس نتیجه اجباری است؛ لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی باید بعد از کاستوم عکس نتیجه را بفرستد تا اسکور اضافه شود.");

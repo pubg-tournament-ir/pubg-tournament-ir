@@ -90,7 +90,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <section id="gate"><div class="orb">🪖</div><div class="brand">PUBG CONSOLE · PC</div><h1>پنل مدیریت</h1><p class="sub">فقط مدیر سایت؛ رمز ورود رو بزن 🔐</p><input id="pw" type="password" autocomplete="current-password" placeholder="رمز مدیر" aria-label="رمز مدیر"><button onclick="check()">ورود به پنل ←</button><p id="err" class="err" role="alert"></p></section>
 <section id="panel" style="display:none">
 <div class="topbar"><div class="logo">🪖</div><div class="t"><b>پنل مدیریت Pubg console</b><span>ADMIN DASHBOARD · CONSOLE / PC</span></div><span class="badge">👑 مدیر</span><a class="btn ghost" href="./">بازگشت به سایت</a></div>
-<div class="hero"><img src="art/hero.jpg" alt=""><div class="shade"></div><div class="in"><span class="kick">🎮 تورنمنت پابجی ایران · کنسول و PC</span><h1>سلام مدیر! <span class="g">همه‌چیز اینجاست</span> 🧡</h1><p>داده‌های مشترک Supabase را نشان می‌دهد (اگر وصل باشد). کاستوم بالای ۱۲ نفر خودش خودکار قبول می‌شود و مپ، تاریخ و ساعتش از رأی بازیکن‌ها انتخاب می‌شود؛ تنظیمات و تأیید نتیجه از این پنل عمومی نوشته نمی‌شود و از Table Editor سوپابیس انجام می‌شود.</p></div></div>
+<div class="hero"><img src="art/hero.jpg" alt=""><div class="shade"></div><div class="in"><span class="kick">🎮 تورنمنت پابجی ایران · کنسول و PC</span><h1>سلام مدیر! <span class="g">همه‌چیز اینجاست</span> 🧡</h1><p>داده‌های مشترک Supabase را نشان می‌دهد (اگر وصل باشد). کاستوم وقتی به ۸ نفر برسد خودش خودکار قبول می‌شود و مپ و ساعتش با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌شود؛ تنظیمات و تأیید نتیجه از این پنل عمومی نوشته نمی‌شود و از Table Editor سوپابیس انجام می‌شود.</p></div></div>
 <nav class="quick" aria-label="دسترسی سریع">
 <a href="#sec-visitors">👁️ لاگ بازدید</a><a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-chat">💬 چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
 </nav>
@@ -100,7 +100,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <div id="visitorLogs"><p class="muted">در حال خواندن…</p></div>
 <div class="actions"><button class="ghost" onclick="pullVisitors()">🔄 تازه‌سازی لاگ بازدید</button></div></section>
 <section class="card" id="sec-settings"><div class="head"><div class="ic">⚙️</div><div><span class="en">Tournament Settings</span><h2>تنظیمات تورنمنت</h2></div></div>
-<p class="muted desc">این‌ها فقط پشتیبان‌اند؛ کاستوم بالای ۱۲ نفر خودش زمان، مپ و ساعت می‌گیرد.</p>
+<p class="muted desc">این‌ها فقط پشتیبان‌اند؛ کاستوم وقتی به ۸ نفر برسد خودش تاریخ، مپ و ساعت می‌گیرد.</p>
 <div class="grid">
 <div><label>زمان شروع تورنمنت (پشتیبان)</label><input id="start" type="datetime-local"></div>
 <div><label>مپ پشتیبان (مپ کاستوم از رأی‌ها انتخاب می‌شود)</label><input id="map" placeholder="مثلاً Miramar"></div>
@@ -131,7 +131,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <p class="muted desc">آخرین پیام‌های چت سراسری. برای مخفی/حذف پیام: در Supabase ← Table Editor ← global_chat_messages مقدار approved را false کن یا ردیف را حذف کن.</p>
 <div id="chatMsgs"><p class="muted">در حال خواندن…</p></div><div class="actions"><button class="ghost" onclick="pullChat()">🔄 تازه‌سازی چت</button></div></section>
 <section class="card" id="sec-auto"><div class="head"><div class="ic">✅</div><div><span class="en">Auto Custom · Map · Date · Time · Photo</span><h2>تأیید خودکار کاستوم و عکس نتیجه</h2></div></div>
-<p class="muted desc">هر کاستوم (هر مود، کنسول و PC جدا) که <b>بیشتر از ۱۲ نفر</b> درخواست/ثبت‌نام بگیرد، میوز خودش <b>خودکار قبولش می‌کند و از مدیر دسترسی نمی‌گیرد</b>؛ مپ پررأی را انتخاب می‌کند، تاریخ را <b>روز بعد</b> می‌گذارد و از ۵ ساعت (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) ساعت پررأی بازیکن‌ها را انتخاب می‌کند. بعد از کاستوم، <b>لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی حتماً باید عکس نتیجه را بفرستد</b> تا اسکور اضافه شود؛ نتیجه بدون عکس در سایت ارسال نمی‌شود و نباید تأیید شود. 📸</p>
+<p class="muted desc">هر کاستوم (هر مود، کنسول و PC جدا) که به <b>۸ نفر</b> درخواست/ثبت‌نام برسد، میوز خودش <b>خودکار قبولش می‌کند و از مدیر دسترسی نمی‌گیرد</b>؛ مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی <b>قرعه‌کشی</b> می‌کند، تاریخ را <b>روز بعد</b> می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود. بعد از کاستوم، <b>لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی حتماً باید عکس نتیجه را بفرستد</b> تا اسکور اضافه شود؛ نتیجه بدون عکس در سایت ارسال نمی‌شود و نباید تأیید شود. 📸</p>
 <div id="autoCustoms"></div></section>
 <section class="card" id="sec-draw"><div class="head"><div class="ic">🎲</div><div><span class="en">Deathmatch Draw · Sniper</span><h2>قرعه‌کشی دثمچ و کاستوم اسنایپر</h2></div></div>
 <p class="muted desc">اسکوادهای واردشده به قرعه‌کشی دثمچ در Supabase ← Table Editor ← deathmatch_draw_entries هستن؛ برای حذف یک اسکواد ردیفش را پاک کن و برای ریست قرعه، seed در deathmatch_draw_state را عوض کن. ثبت‌نام کاستوم Sniper مثل بقیه مودها در registrations با mode=sniper می‌آید. چت صوتی اسکواد ضبط نمی‌شود و از پنل قابل شنیدن نیست.</p></section>
@@ -177,17 +177,19 @@ function renderMapVotes(){const el=document.getElementById("mapVotes");if(!el)re
   <span><span class="n">${x.n} رأی</span> <button onclick="pickMap('${esc(x.map)}')">${input.value===x.map?"✓ انتخاب شده":"انتخاب این مپ"}</button></span></div>`).join("")
   :'<p class="muted">هنوز درخواست مپی از بازیکن‌های ثبت‌نام‌کرده نرسیده.</p>'}
 const CUSTOM_TIMES_M=["15:30","18:00","19:30","21:00","22:30"];
+const MODE_MAPS_M={deathmatch:["Palace","Market","Mountain","Docks","Paradise Resort","Boardwalk","Pillar Compound","Liana","Warehouse","Camp Bravo","Train Station","Arena","Ruins","Boatyard","Shooting Range"],instate:["Erangel","Miramar","Sanhok","Vikendi","Karakin","Paramo","Taego","Deston","Rondo","Haven"],battle:["Erangel","Miramar","Sanhok","Vikendi","Karakin","Paramo","Taego","Deston","Rondo","Haven"],sniper:["Palace","Market","Mountain","Docks","Paradise Resort","Boardwalk","Pillar Compound","Liana","Warehouse","Camp Bravo","Train Station","Arena","Ruins","Boatyard","Shooting Range"]};
+function drawIndexM(seed,n){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)%n}
+function topDrawM(counts,order,seed){const votes=Math.max(0,...order.map(k=>counts[k]||0)),tied=order.filter(k=>(counts[k]||0)===votes);return{value:tied[drawIndexM(seed+"|"+tied.join("|"),tied.length)],votes,draw:tied.length>1}}
 function autoPlanM(mode,g){const regs=db.regs.filter(r=>r.mode===mode&&r.platformGroup===g),n=regs.reduce((a,r)=>a+(Number(r.size)||0),0),ids=new Set(regs.map(r=>r.userId));
- const mc={},tc={};db.users.forEach(u=>{if(!ids.has(u.id))return;if(u.mapReq?.mode===mode)mc[u.mapReq.map]=(mc[u.mapReq.map]||0)+1;if(u.timeReq?.mode===mode&&u.timeReq?.group===g)tc[u.timeReq.time]=(tc[u.timeReq.time]||0)+1});
- const top=(c,order,fb)=>order.reduce((best,k)=>(c[k]||0)>(c[best]||0)?k:best,fb);
- const map=top(mc,Object.keys(mc),"—"),time=top(tc,CUSTOM_TIMES_M,"21:00");let date=null;
- if(n>12){let c=0,at=Date.now();for(const r of regs.slice().sort((a,b)=>(a.at||0)-(b.at||0))){c+=Number(r.size)||0;if(c>12){at=r.at||Date.now();break}}
+ const mc={},tc={};db.users.forEach(u=>{if(!ids.has(u.id))return;if(u.mapReq?.mode===mode&&MODE_MAPS_M[mode].includes(u.mapReq.map))mc[u.mapReq.map]=(mc[u.mapReq.map]||0)+1;if(u.timeReq?.mode===mode&&u.timeReq?.group===g)tc[u.timeReq.time]=(tc[u.timeReq.time]||0)+1});
+ const mapPick=topDrawM(mc,MODE_MAPS_M[mode],mode+"|"+g+"|map"),timePick=topDrawM(tc,CUSTOM_TIMES_M,mode+"|"+g+"|time"),map=mapPick.value,time=timePick.value;let date=null;
+ if(n>=8){let c=0,at=Date.now();for(const r of regs.slice().sort((a,b)=>(a.at||0)-(b.at||0))){c+=Number(r.size)||0;if(c>=8){at=r.at||Date.now();break}}
   const b=new Date(at);date=new Date(b.getFullYear(),b.getMonth(),b.getDate()+1,...time.split(":").map(Number));
   if(date<=new Date()){const t=new Date();date=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1,...time.split(":").map(Number))}}
- return{n,ok:n>12,map,mapVotes:mc[map]||0,time,timeVotes:tc[time]||0,date}}
+ return{n,ok:n>=8,map,mapVotes:mapPick.votes,mapDraw:mapPick.draw,time,timeVotes:timePick.votes,timeDraw:timePick.draw,date}}
 function renderAutoCustoms(){const el=document.getElementById("autoCustoms");if(!el)return;
  const rows=Object.keys(MODE_NAMES).flatMap(mode=>["console","pc"].map(g=>({mode,g,...autoPlanM(mode,g)})));
- el.innerHTML=rows.map(x=>`<div class="voteRow ${x.ok?"top":""}"><span>${x.ok?"✅":"⏳"} <b>${esc(MODE_NAMES[x.mode])}</b> <span class="muted">· ${x.g==="pc"?"PC":"کنسول"}</span><br><span class="muted">🗺️ مپ پررأی: <b>${esc(x.map)}</b> (${x.mapVotes} رأی) · 🕘 ساعت پررأی: <b>${esc(x.time)}</b> (${x.timeVotes} رأی) · 📅 ${x.date?x.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای بیشتر از ۱۲ نفر شدن"}</span></span><span class="n">${x.n} نفر${x.ok?" — خودکار تأیید شد، بدون تأیید مدیر":" — "+(13-x.n)+" نفر تا تأیید خودکار"}</span></div>`).join("")}
+ el.innerHTML=rows.map(x=>`<div class="voteRow ${x.ok?"top":""}"><span>${x.ok?"✅":"⏳"} <b>${esc(MODE_NAMES[x.mode])}</b> <span class="muted">· ${x.g==="pc"?"PC":"کنسول"}</span><br><span class="muted">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(x.map)}</b> (${x.mapVotes} رأی${x.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت رأی‌گیری/قرعه‌کشی: <b>${esc(x.time)}</b> (${x.timeVotes} رأی${x.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 ${x.date?x.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای رسیدن به ۸ نفر"}</span></span><span class="n">${x.n} نفر${x.ok?" — خودکار تأیید شد، بدون تأیید مدیر":" — "+(8-x.n)+" نفر تا تأیید خودکار"}</span></div>`).join("")}
 function renderReports(){const el=document.getElementById("reports");if(!el)return;
  const approved=db.scores.filter(s=>s.approved).length,pending=db.scores.length-approved;
  el.innerHTML=`<p>Users · کاربران: <b>${db.users.length}</b> · Squads: <b>${db.squads.length}</b> · Registrations: <b>${db.regs.length}</b><br>
