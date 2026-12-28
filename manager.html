@@ -210,9 +210,72 @@ function autoPlanM(mode,g){const regs=db.regs.filter(r=>r.mode===mode&&r.platfor
   const b=new Date(at);date=new Date(b.getFullYear(),b.getMonth(),b.getDate()+1,...time.split(":").map(Number));
   if(date<=new Date()){const t=new Date();date=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1,...time.split(":").map(Number))}}
  return{n,ok:n>=CUSTOM_AUTO_ACCEPT_AT,map,mapVotes:mapPick.votes,mapDraw:mapPick.draw,time,timeVotes:timePick.votes,timeDraw:timePick.draw,date}}
+/* Same-clan custom teams (owner 2026-12-28): identical rule to the
+   site (customTeams in app.js) so the manager sees the same teams:
+   clanmates together, BR/Instate team=4, Deathmatch/Sniper side=8,
+   overflow clan starts the next team, parties never split. */
+const CUSTOM_TEAM_SIZE_M={deathmatch:8,sniper:8,instate:4,battle:4};
+function clanForCustomM(userId,regIds){
+ const mine=(db.squads||[]).filter(sq=>(sq.members||[]).includes(userId));
+ if(!mine.length)return null;
+ const mates=sq=>(sq.members||[]).filter(id=>id!==userId&&regIds.has(id)).length;
+ return mine.slice().sort((a,b)=>mates(b)-mates(a)
+  ||((b.leader===userId)-(a.leader===userId))
+  ||String(a.name||"").localeCompare(String(b.name||""))
+  ||String(a.id).localeCompare(String(b.id)))[0]}
+function customTeamsM(mode,g){
+ const cap=CUSTOM_TEAM_SIZE_M[mode]||4;
+ const regs=(db.regs||[]).filter(r=>r.mode===mode&&r.platformGroup===g)
+  .slice().sort((a,b)=>((a.at||0)-(b.at||0))
+   ||String(a.userId).localeCompare(String(b.userId)));
+ const regIds=new Set(regs.map(r=>r.userId));
+ const entries=regs.map(r=>{const clan=clanForCustomM(r.userId,regIds);
+  return{userId:r.userId,user:(db.users||[]).find(u=>u.id===r.userId)||null,
+   clan,clanId:clan?String(clan.id):"",
+   size:Math.max(1,Math.min(cap,Number(r.size)||1)),at:r.at||0}});
+ const groups=new Map();
+ entries.forEach(e=>{const key=e.clanId||("solo:"+e.userId);
+  if(!groups.has(key))groups.set(key,{key,clan:e.clan,entries:[],people:0,at:e.at});
+  const gr=groups.get(key);gr.entries.push(e);gr.people+=e.size;gr.at=Math.min(gr.at,e.at)});
+ const ordered=[...groups.values()].sort((a,b)=>
+  ((b.people>1)-(a.people>1))||b.people-a.people||a.at-b.at
+  ||String(a.clan?.name||"").localeCompare(String(b.clan?.name||""))
+  ||a.key.localeCompare(b.key));
+ const teams=[];
+ const put=(t,e)=>{t.entries.push(e);t.people+=e.size;if(e.clanId)t.clanIds.add(e.clanId)};
+ ordered.forEach(gr=>{gr.entries.forEach(e=>{let t=null;
+  if(e.clanId)t=teams.filter(x=>x.clanIds.has(e.clanId)&&x.people+e.size<=cap)
+   .sort((a,b)=>b.people-a.people)[0]||null;
+  if(!t&&gr.people<=1)t=teams.filter(x=>x.people+e.size<=cap)
+   .sort((a,b)=>b.people-a.people)[0]||null;
+  if(!t){t={entries:[],people:0,capacity:cap,clanIds:new Set()};teams.push(t)}
+  put(t,e)})});
+ let merged=true;
+ while(merged){merged=false;let best=null;
+  for(let i=0;i<teams.length;i++)for(let j=i+1;j<teams.length;j++){
+   const n=teams[i].people+teams[j].people;
+   if(n<=cap&&(!best||n>best.n))best={i,j,n}}
+  if(best){teams[best.j].entries.forEach(e=>put(teams[best.i],e));
+   teams.splice(best.j,1);merged=true}}
+ teams.forEach(t=>{t.entries.sort((a,b)=>
+   String(a.clan?.name||"￿").localeCompare(String(b.clan?.name||"￿"))
+   ||((b.clan?.leader===b.userId)-(a.clan?.leader===a.userId))
+   ||a.at-b.at||String(a.userId).localeCompare(String(b.userId)));
+  t.at=Math.min(...t.entries.map(e=>e.at));
+  t.clans=[...new Map(t.entries.filter(e=>e.clan).map(e=>[e.clanId,e.clan])).values()]});
+ teams.sort((a,b)=>a.at-b.at||b.people-a.people);
+ teams.forEach((t,i)=>t.number=i+1);
+ return teams}
+function customTeamsTextM(mode,g){
+ const teams=customTeamsM(mode,g);
+ if(!teams.length)return"";
+ return `<br><span class="muted">🛡️ تیم‌بندی (هم‌کلنی‌ها هم‌تیمی): ${teams.map(t=>
+  `<b>تیم ${t.number}</b> (${t.people}/${t.capacity}) ${t.entries.map(e=>
+   esc(e.user?.displayName||"بازیکن")+(e.size>1?" +"+(e.size-1):"")
+   +(e.clan?" ["+esc(e.clan.name)+"]":"")).join("، ")}`).join(" · ")}</span>`}
 function renderAutoCustoms(){const el=document.getElementById("autoCustoms");if(!el)return;
  const rows=Object.keys(MODE_NAMES).flatMap(mode=>["console","pc"].map(g=>({mode,g,...autoPlanM(mode,g)})));
- el.innerHTML=rows.map(x=>`<div class="voteRow ${x.ok?"top":""}"><span>${x.ok?"✅":"⏳"} <b>${esc(MODE_NAMES[x.mode])}</b> <span class="muted">· ${x.g==="pc"?"PC":"کنسول"}</span><br><span class="muted">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(x.map)}</b> (${x.mapVotes} رأی${x.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت رأی‌گیری/قرعه‌کشی: <b>${esc(x.time)}</b> (${x.timeVotes} رأی${x.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 ${x.date?x.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای رسیدن به ۶ نفر"}</span></span><span class="n">${x.n} نفر${x.ok?" — خودکار تأیید شد، بدون تأیید مدیر":" — "+(CUSTOM_AUTO_ACCEPT_AT-x.n)+" نفر تا تأیید خودکار"}</span></div>`).join("")}
+ el.innerHTML=rows.map(x=>`<div class="voteRow ${x.ok?"top":""}"><span>${x.ok?"✅":"⏳"} <b>${esc(MODE_NAMES[x.mode])}</b> <span class="muted">· ${x.g==="pc"?"PC":"کنسول"}</span><br><span class="muted">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(x.map)}</b> (${x.mapVotes} رأی${x.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت رأی‌گیری/قرعه‌کشی: <b>${esc(x.time)}</b> (${x.timeVotes} رأی${x.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 ${x.date?x.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای رسیدن به ۶ نفر"}${customTeamsTextM(x.mode,x.g)}</span></span><span class="n">${x.n} نفر${x.ok?" — خودکار تأیید شد، بدون تأیید مدیر":" — "+(CUSTOM_AUTO_ACCEPT_AT-x.n)+" نفر تا تأیید خودکار"}</span></div>`).join("")}
 function renderReports(){const el=document.getElementById("reports");if(!el)return;
  const approved=db.scores.filter(s=>s.approved).length,pending=db.scores.length-approved;
  el.innerHTML=`<p>Users · کاربران: <b>${db.users.length}</b> · Squads: <b>${db.squads.length}</b> · Registrations: <b>${db.regs.length}</b><br>

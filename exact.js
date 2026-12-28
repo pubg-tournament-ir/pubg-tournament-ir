@@ -50,6 +50,23 @@ function home(){const left=3-dailyDoneCount();return `
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
  <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
 
+/* Same-clan custom teams (owner 2026-12-28): team list under every
+   custom; clanmates are always teammates (see customTeams in app.js). */
+function customTeamsHTML(mode,group){
+ const g=group||platformFilter,teams=customTeams(mode,g),cap=customTeamSize(mode);
+ if(!teams.length)return `<div class="clanTeams"><b>🛡️ تیم‌بندی کاستوم</b>
+  <p class="muted small">هنوز کسی ثبت‌نام نکرده. هم‌کلنی‌ها توی کاستوم همیشه هم‌تیمی می‌شن؛ اسکوادت رو بیار و با هم ثبت‌نام کنین.</p></div>`;
+ const mine=myCustomTeam(mode,g);
+ return `<div class="clanTeams"><div class="clanTeamsHead"><b>🛡️ تیم‌بندی کاستوم</b>
+  <span>هم‌کلنی‌ها هم‌تیمی‌ان · هر تیم حداکثر ${cap} نفر</span></div>
+  ${mine?`<p class="clanMine">✅ تیم تو: <b>تیم ${mine.number}</b> (${mine.people}/${cap} نفر)${mine.clans.length?" · کلن: "+mine.clans.map(c=>esc(c.name)).join("، "):""}</p>`:""}
+  <div class="clanTeamGrid">${teams.map(t=>`<div class="clanTeam${mine&&t.number===mine.number?" mine":""}">
+   <div class="clanTeamTop"><b>تیم ${t.number}</b><span>${t.people}/${cap} نفر</span></div>
+   ${t.clans.length?`<small class="clanTag">🛡️ ${t.clans.map(c=>esc(c.name)).join(" + ")}</small>`:'<small class="clanTag solo">بدون کلن / سولو</small>'}
+   <ul>${t.entries.map(e=>`<li>${e.clan&&e.clan.leader===e.userId?"👑 ":""}<b>${esc(e.user?.displayName||"بازیکن")}</b>${e.size>1?` <span class="muted">(+${e.size-1} نفر همراهش)</span>`:""}${e.clan?` <span class="clanName">${esc(e.clan.name)}</span>`:""}</li>`).join("")}</ul>
+   ${t.people<cap?`<small class="clanFree">${cap-t.people} جای خالی</small>`:'<small class="clanFree full">تیم کامل ✅</small>'}
+  </div>`).join("")}</div>
+  <p class="muted small">اگه کلنت از یه تیم بزرگ‌تر باشه، اول یه تیم کامل از خودتون پر می‌شه و بقیه‌تون با هم میرین تیم بعدی؛ هیچ هم‌کلنی‌ای برای پر کردن تیم از بقیه جدا نمی‌شه.</p></div>`}
 function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=plan?plan.date:(s.start?new Date(s.start):null);
  const cap=m=>m==="battle"?Number(s.battleCap||32):MODES[m].cap;
  return `${head("جزئیات تورنمنت")}
@@ -59,7 +76,7 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
   <div><small>ساعت شروع</small><b>${d?d.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"—"}</b></div>
   <div><small>تاریخ برگزاری</small><b>${d?d.toLocaleDateString("fa-IR"):"به‌زودی"}</b></div></div>
  <section class="card"><h3 style="color:var(--gold)">🏆 قوانین مسابقه</h3>
-  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم به ۶ نفر درخواست برسد، میوز خودش خودکار قبولش می‌کند؛ از مدیر دسترسی نمی‌گیرد</li><li>میوز مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی قرعه‌کشی می‌کند، تاریخ را روز بعد می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود؛ هنگام ثبت‌نام ساعتت را انتخاب کن</li><li>📸 ارسال عکس اسکور فقط برای Amirooo91 و لیدرهای اسکواد باز است؛ بقیه بازیکن‌ها عکس نتیجه را به لیدر اسکوادشان بدهند. بدون عکس نتیجه ثبت نمی‌شود</li></ul>
+  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم (دثمچ و اسنایپر: هر طرف ۸ نفر)</li><li>🛡️ هم‌کلنی‌ها توی کاستوم همیشه هم‌تیمی می‌شن؛ تیم‌بندی هر کاستوم زیر همون کاستوم نوشته شده</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم به ۶ نفر درخواست برسد، میوز خودش خودکار قبولش می‌کند؛ از مدیر دسترسی نمی‌گیرد</li><li>میوز مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی قرعه‌کشی می‌کند، تاریخ را روز بعد می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود؛ هنگام ثبت‌نام ساعتت را انتخاب کن</li><li>📸 ارسال عکس اسکور فقط برای Amirooo91 و لیدرهای اسکواد باز است؛ بقیه بازیکن‌ها عکس نتیجه را به لیدر اسکوادشان بدهند. بدون عکس نتیجه ثبت نمی‌شود</li></ul>
   <p class="muted small">${plan?`✅ کاستوم خودکار تأییدشده: <b>${esc(MODES[plan.mode].name)}</b> · مپ <b>${esc(plan.map)}</b> · 📅 ${autoPlanDateText(plan)} · 🕘 ${customTimeLabel(plan.time)}`:"🗺️ مپ و ساعت را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۶ نفر برسد."}</p></section>
  ${platToggle()}
  ${Object.entries(MODES).map(([k,m])=>{const regs=db.regs.filter(r=>r.mode===k&&r.platformGroup===platformFilter),people=regs.reduce((a,r)=>a+r.size,0);
@@ -70,6 +87,7 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
   ${me()&&regs.some(r=>r.userId===meId)?`<button type="button" class="goldBtn wide" onclick="document.getElementById('mapVote')?.scrollIntoView({behavior:'smooth'})">✅ ثبت‌نام شدی — حالا جداگانه مپ و ساعت انتخاب کن 🗺️🕘</button>`
   :`<button type="button" class="goldBtn wide" ${people>=cap(k)?"disabled":""} onclick="registerMode('${k}')">مرحله ۱: ثبت‌نام در تورنمنت 👑</button>`}
   <p class="muted small" style="margin-top:9px">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p>
+  ${customTeamsHTML(k,platformFilter)}
   </div></section>`}).join("")}
  ${mapVoteSection()}${timeVoteSection()}${roomCodeSection()}${customInviteHTML()}`}
 
@@ -2370,7 +2388,7 @@ function inviteText(d){
  return "🎮 دعوت به کاستوم Pubg console!\n"+
   "🏆 "+d.modeName+" · "+d.groupLabel+" (کنسول و PC جدا)\n"+
   "🗺️ مپ: "+d.p.map+"\n📅 "+d.when+"\n"+d.status+"\n"+
-  "بیا توی سایت ثبت‌نام کن، مپ و ساعت رو رأی بده و اسکوادت رو بیار.\n"+
+  "بیا توی سایت ثبت‌نام کن، مپ و ساعت رو رأی بده و اسکوادت رو بیار؛ هم‌کلنی‌ها هم‌تیمی می‌شن.\n"+
   "رقابت دوستانه کنسول و PC ایران؛ بدون جایزه، فقط افتخار 🧡\n"+
   "https://pubg-tournament-ir.github.io/pubg-tournament-ir/"}
 function customInviteHTML(){

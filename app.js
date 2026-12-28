@@ -87,6 +87,83 @@ function autoPlanDateText(p){return p.date?p.date.toLocaleDateString("fa-IR",{we
 function customPlanHTML(mode,group=platformFilter){const p=autoCustomPlan(mode,group);
  return p.accepted?`<p class="small" style="font-weight:800;color:#15803d">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(p.map)}</b> (${p.mapVotes} رأی${p.mapDraw?" · 🎲 قرعه‌کشی":""}) · 📅 <b>${autoPlanDateText(p)}</b> · 🕘 ساعت <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی":""}) — خودکار، بدون تأیید مدیر.</p>`
  :`<p class="small muted">🗺️ مپ پیشتاز رأی‌گیری/قرعه‌کشی: <b>${esc(p.map)}</b> (${p.mapVotes} رأی${p.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت پیشتاز: <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 تاریخ: فردای روزی که به ۶ نفر برسد؛ میوز مپ و ساعت را با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}
+/* Same-clan teammates (owner instruction 2026-12-28: «هم کلنی ها رو
+   باهم یار کنی توی کاستوم»): in every custom, registered members of
+   the same clan/squad are put on the SAME in-game team. Battle
+   Royale/Instate teams hold 4; Deathmatch/Sniper sides hold 8. A clan
+   bigger than one team fills whole teams first and only the overflow
+   starts the next team (still together there); a registration party
+   (size 2/4) is never split. Solo/no-clan players fill the free slots
+   afterwards, and two half teams are merged whole when they fit, so
+   nobody is separated from their clanmates to fill a team. The result
+   is deterministic (registration time, then ids), so every phone and
+   the manager panel show the identical team list. No SQL needed:
+   clan = existing squads/squad_members, custom = registrations. */
+const CUSTOM_TEAM_SIZE={deathmatch:8,sniper:8,instate:4,battle:4};
+function customTeamSize(mode){return CUSTOM_TEAM_SIZE[mode]||4}
+function clanForCustom(userId,regIds){
+ const mine=(db.squads||[]).filter(sq=>(sq.members||[]).includes(userId));
+ if(!mine.length)return null;
+ const mates=sq=>(sq.members||[]).filter(id=>id!==userId&&regIds.has(id)).length;
+ return mine.slice().sort((a,b)=>mates(b)-mates(a)
+  ||((b.leader===userId)-(a.leader===userId))
+  ||String(a.name||"").localeCompare(String(b.name||""))
+  ||String(a.id).localeCompare(String(b.id)))[0]}
+function customTeams(mode,group=platformFilter){
+ const cap=customTeamSize(mode);
+ const regs=(db.regs||[]).filter(r=>r.mode===mode&&r.platformGroup===group)
+  .slice().sort((a,b)=>((a.at||0)-(b.at||0))
+   ||String(a.userId).localeCompare(String(b.userId))
+   ||String(a.id||"").localeCompare(String(b.id||"")));
+ const regIds=new Set(regs.map(r=>r.userId));
+ const entries=regs.map(r=>{
+  const clan=clanForCustom(r.userId,regIds);
+  return{reg:r,userId:r.userId,
+   user:(db.users||[]).find(u=>u.id===r.userId)||null,
+   clan,clanId:clan?String(clan.id):"",
+   size:Math.max(1,Math.min(cap,Number(r.size)||1)),at:r.at||0}});
+ const groups=new Map();
+ entries.forEach(e=>{
+  const key=e.clanId||("solo:"+e.userId);
+  if(!groups.has(key))groups.set(key,{key,clan:e.clan,entries:[],people:0,at:e.at});
+  const g=groups.get(key);g.entries.push(e);g.people+=e.size;g.at=Math.min(g.at,e.at)});
+ const ordered=[...groups.values()].sort((a,b)=>
+  ((b.people>1)-(a.people>1))||b.people-a.people||a.at-b.at
+  ||String(a.clan?.name||"").localeCompare(String(b.clan?.name||""))
+  ||a.key.localeCompare(b.key));
+ const teams=[];
+ const newTeam=()=>{const t={entries:[],people:0,capacity:cap,clanIds:new Set()};teams.push(t);return t};
+ const put=(t,e)=>{t.entries.push(e);t.people+=e.size;if(e.clanId)t.clanIds.add(e.clanId)};
+ ordered.forEach(g=>{
+  g.entries.forEach(e=>{
+   let t=null;
+   if(e.clanId)t=teams.filter(x=>x.clanIds.has(e.clanId)&&x.people+e.size<=cap)
+    .sort((a,b)=>b.people-a.people)[0]||null;
+   if(!t&&g.people<=1)t=teams.filter(x=>x.people+e.size<=cap)
+    .sort((a,b)=>b.people-a.people)[0]||null;
+   put(t||newTeam(),e)})});
+ /* Merge two partial teams whole when they fit together (clan blocks
+    stay intact); repeat until no pair fits. */
+ let merged=true;
+ while(merged){merged=false;let best=null;
+  for(let i=0;i<teams.length;i++)for(let j=i+1;j<teams.length;j++){
+   const n=teams[i].people+teams[j].people;
+   if(n<=cap&&(!best||n>best.n))best={i,j,n}}
+  if(best){const a=teams[best.i],b=teams[best.j];
+   b.entries.forEach(e=>put(a,e));teams.splice(best.j,1);merged=true}}
+ teams.forEach(t=>{
+  t.entries.sort((a,b)=>String(a.clan?.name||"￿").localeCompare(String(b.clan?.name||"￿"))
+   ||((b.clan?.leader===b.userId)-(a.clan?.leader===a.userId))
+   ||a.at-b.at||String(a.userId).localeCompare(String(b.userId)));
+  t.at=Math.min(...t.entries.map(e=>e.at));
+  t.clans=[...new Map(t.entries.filter(e=>e.clan)
+   .map(e=>[e.clanId,e.clan])).values()]});
+ teams.sort((a,b)=>a.at-b.at||b.people-a.people);
+ teams.forEach((t,i)=>t.number=i+1);
+ return teams}
+function myCustomTeam(mode,group=platformFilter){
+ if(!meId)return null;
+ return customTeams(mode,group).find(t=>t.entries.some(e=>e.userId===meId))||null}
 function nextAutoCustom(group){const plans=Object.keys(MODES).flatMap(mode=>(group?[group]:["console","pc"]).map(g=>autoCustomPlan(mode,g))).filter(p=>p.accepted&&p.date&&p.date>new Date()).sort((a,b)=>a.date-b.date);return plans[0]||null}
 
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -520,7 +597,7 @@ async function registerMode(mode){if(typeof primeCustomEntrySound==="function")p
  if(sbReady){const{error}=await sb.from("registrations").insert({user_id:meId,mode,platform_group:platformFilter,size});if(error)return alert("ثبت‌نام نشد: "+error.message);await pull()}
  else{db.regs.push({id:uid(),userId:meId,mode,platformGroup:platformFilter,size});save();render()}
  const plan=autoCustomPlan(mode),accepted=customAutoAccepted(mode);
- const msg=accepted?`✅ ثبت‌نام انجام شد و این کاستوم با ${customPeople(mode)} نفر خودکار تأیید شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${plan.map}، تاریخ ${autoPlanDateText(plan)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(plan.time)}. حالا جداگانه درخواست مپ و ساعت بده.`:`✅ ثبت‌نام تورنمنت انجام شد؛ ${CUSTOM_AUTO_ACCEPT_AT-customPeople(mode)} نفر دیگر تا تأیید خودکار کاستوم لازم است. حالا جداگانه درخواست مپ و ساعت بده؛ میوز مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ فردای رسیدن به ۶ نفر است.`;
+ const msg=accepted?`✅ ثبت‌نام انجام شد و این کاستوم با ${customPeople(mode)} نفر خودکار تأیید شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${plan.map}، تاریخ ${autoPlanDateText(plan)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(plan.time)}. هم‌کلنی‌هات هم‌تیمی‌ت می‌شن؛ تیم‌بندی زیر هر کاستومه. حالا جداگانه درخواست مپ و ساعت بده.`:`✅ ثبت‌نام تورنمنت انجام شد؛ هم‌کلنی‌هات هم‌تیمی‌ت می‌شن (تیم‌بندی زیر هر کاستومه)؛ ${CUSTOM_AUTO_ACCEPT_AT-customPeople(mode)} نفر دیگر تا تأیید خودکار کاستوم لازم است. حالا جداگانه درخواست مپ و ساعت بده؛ میوز مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ فردای رسیدن به ۶ نفر است.`;
  /* Entry sound first (fanfare if this registration reached 6);
     the alert waits a moment so it does not cut the sound off. */
  const played=typeof playCustomEntrySound==="function"&&playCustomEntrySound(accepted);
