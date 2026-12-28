@@ -92,7 +92,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <div class="topbar"><div class="logo">🪖</div><div class="t"><b>پنل مدیریت Pubg console</b><span>ADMIN DASHBOARD · CONSOLE / PC</span></div><span class="badge">👑 مدیر</span><a class="btn ghost" href="./">بازگشت به سایت</a></div>
 <div class="hero"><img src="art/hero.jpg" alt=""><div class="shade"></div><div class="in"><span class="kick">🎮 تورنمنت پابجی ایران · کنسول و PC</span><h1>سلام مدیر! <span class="g">همه‌چیز اینجاست</span> 🧡</h1><p>داده‌های مشترک Supabase را نشان می‌دهد (اگر وصل باشد). کاستوم وقتی به ۸ نفر برسد خودش خودکار قبول می‌شود و مپ و ساعتش با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌شود؛ تنظیمات و تأیید نتیجه از این پنل عمومی نوشته نمی‌شود و از Table Editor سوپابیس انجام می‌شود.</p></div></div>
 <nav class="quick" aria-label="دسترسی سریع">
-<a href="#sec-visitors">👁️ لاگ بازدید</a><a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-chat">💬 چت</a><a href="#sec-chat-bans">🚫 بن‌های چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
+<a href="#sec-visitors">👁️ لاگ بازدید</a><a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-chat">💬 چت</a><a href="#sec-chat-bans">🚫 بن‌های چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-roomcode">🔑 روم کد</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
 </nav>
 <section class="card" id="sec-visitors"><div class="head"><div class="ic">👁️</div><div><span class="en">Visitor Log · Site Opens</span><h2>لاگ بازدید — کی سایت رو باز کرد؟</h2></div></div>
 <p class="muted desc">هر بار کسی سایت را باز کند — <b>حتی بدون ورود و ثبت‌نام</b> — اینجا ثبت می‌شود: مهمان یا بازیکن واردشده، <b>اسم/مدل دستگاهش</b> (مثلاً مدل گوشی اندرویدی، iPhone یا Windows PC)، ساعت و از کجا آمده. رفرش داخل همان نشست دوباره ثبت نمی‌شود؛ بستن و باز کردن دوباره ثبت می‌شود. این لیست فقط برای مدیر است و بازیکن‌ها نمی‌بینندش؛ برای دیدنش باید روی همین دستگاه یک بار در خود سایت با حساب مدیر وارد شده باشی. هر ۳۰ ثانیه خودش تازه می‌شود.</p>
@@ -136,6 +136,14 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <section class="card" id="sec-auto"><div class="head"><div class="ic">✅</div><div><span class="en">Auto Custom · Map · Date · Time · Photo</span><h2>تأیید خودکار کاستوم و عکس نتیجه</h2></div></div>
 <p class="muted desc">هر کاستوم (هر مود، کنسول و PC جدا) که به <b>۸ نفر</b> درخواست/ثبت‌نام برسد، میوز خودش <b>خودکار قبولش می‌کند و از مدیر دسترسی نمی‌گیرد</b>؛ مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی <b>قرعه‌کشی</b> می‌کند، تاریخ را <b>روز بعد</b> می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود. بعد از کاستوم، <b>لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی حتماً باید عکس نتیجه را بفرستد</b> تا اسکور اضافه شود؛ نتیجه بدون عکس در سایت ارسال نمی‌شود و نباید تأیید شود. 📸</p>
 <div id="autoCustoms"></div></section>
+<section class="card" id="sec-roomcode"><div class="head"><div class="ic">🔑</div><div><span class="en">Custom Room Code · Auto + Manager Override</span><h2>روم کد کاستوم</h2></div></div>
+<p class="muted desc">وقتی کاستوم به ۸ نفر برسد، سایت خودش روم کد خودکار می‌سازد و فقط بازیکن‌های ثبت‌نام‌کرده همان کاستوم می‌بینندش. اگر داخل بازی روم واقعی ساختی، کد و رمزش را اینجا ثبت کن تا جای کد خودکار به بازیکن‌ها نشان داده شود. برای ثبت باید روی همین دستگاه در خود سایت با حساب مدیر وارد شده باشی.</p>
+<div class="grid"><div><label>مود</label><select id="rcMode"><option value="deathmatch">Deathmatch</option><option value="instate">Instate Battle Royale</option><option value="battle">Battle Royale</option><option value="sniper">Sniper · بهترین اسنایپر</option></select></div>
+<div><label>بخش</label><select id="rcGroup"><option value="console">🎮 کنسول</option><option value="pc">🖥️ PC</option></select></div>
+<div><label>کد واقعی روم</label><input id="rcCode" maxlength="40" placeholder="مثلاً 123456"></div>
+<div><label>رمز روم</label><input id="rcPass" maxlength="40" placeholder="مثلاً 2026"></div></div>
+<div class="actions"><button onclick="saveRoomCode()">🔑 ثبت کد روم برای بازیکن‌ها</button><button class="ghost" onclick="pullRoomCodesManager()">🔄 تازه‌سازی</button></div>
+<p id="rcMsg" class="muted"></p><div id="roomCodesList"><p class="muted">در حال خواندن…</p></div></section>
 <section class="card" id="sec-draw"><div class="head"><div class="ic">🎲</div><div><span class="en">Deathmatch Draw · Sniper</span><h2>قرعه‌کشی دثمچ و کاستوم اسنایپر</h2></div></div>
 <p class="muted desc">اسکوادهای واردشده به قرعه‌کشی دثمچ در Supabase ← Table Editor ← deathmatch_draw_entries هستن؛ برای حذف یک اسکواد ردیفش را پاک کن و برای ریست قرعه، seed در deathmatch_draw_state را عوض کن. ثبت‌نام کاستوم Sniper مثل بقیه مودها در registrations با mode=sniper می‌آید. چت صوتی اسکواد ضبط نمی‌شود و از پنل قابل شنیدن نیست.</p></section>
 <section class="card" id="sec-squadchat"><div class="head"><div class="ic">🛡️</div><div><span class="en">Squad Chat · Private</span><h2>چت اسکوادها (خصوصی)</h2></div></div>
@@ -162,7 +170,7 @@ async function check(){let lock={};try{lock=JSON.parse(localStorage.getItem("pub
 function save(){try{const safe=JSON.parse(JSON.stringify(db));
  (safe.users||[]).forEach(u=>{delete u.username;delete u.passHash});
  localStorage.setItem("pubgTournamentDB",JSON.stringify(safe))}catch(e){}}
-function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderMapVotes();renderReports();renderAutoCustoms();pullVisitors();pullChatBans()}
+function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderMapVotes();renderReports();renderAutoCustoms();pullVisitors();pullChatBans();pullRoomCodesManager()}
 function saveSettings(){db.settings={start:document.getElementById("start").value,map:document.getElementById("map").value,battleCap:+document.getElementById("battleCap").value};save();alert("ذخیره شد")}
 function nameOf(id){return esc(db.users.find(u=>u.id===id)?.displayName||"بازیکن")}
 function renderData(){document.getElementById("data").innerHTML=`<h2>ثبت‌نام‌کنندگان</h2>${db.users.map(u=>`<p>${esc(u.displayName)} · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · درخواست مپ: ${esc(u.mapReq?u.mapReq.mode+" / "+u.mapReq.map:"-")} · ساعت: ${esc(u.timeReq?u.timeReq.mode+" / "+u.timeReq.time:"-")}</p>`).join("")||'<p class="muted">کسی نیست.</p>'}
@@ -369,5 +377,26 @@ async function unbanChatUser(userId,name){
   await pullChatBans();
   alert("✅ «"+name+"» آزاد شد و دوباره می‌تونه در چت سراسری پیام بده.");
  }catch(e){alert("آزاد نشد: "+(e.message||"خطا"));pullChatBans()}}
+
+async function pullRoomCodesManager(){const el=document.getElementById("roomCodesList");if(!el)return;
+ try{if(!window.supabase||!window.PUBG_CONFIG?.supabaseUrl)throw new Error("offline");
+  const sb=chatBanClient();
+  const{data,error}=await sb.from("custom_room_codes").select("*").order("updated_at",{ascending:false});
+  if(error)throw error;
+  el.innerHTML=(data||[]).length?data.map(r=>`<div class="voteRow"><span><b>${esc(r.mode)}</b> · ${r.platform_group==="pc"?"🖥️ PC":"🎮 کنسول"} · کد <b dir="ltr">${esc(r.room_code)}</b>${r.room_password?' · رمز <b dir="ltr">'+esc(r.room_password)+"</b>":""}</span></div>`).join("")
+   :'<p class="muted">هنوز کد واقعی ثبت نشده؛ بازیکن‌ها کد خودکار سایت را می‌بینند.</p>';
+ }catch(e){el.innerHTML='<p class="muted">روم کد هنوز فعال نشده؛ supabase-room-medals-teammate-wall.sql را یک بار در Supabase SQL Editor اجرا کن. تا آن وقت بازیکن‌ها کد خودکار سایت را می‌بینند.</p>'}}
+async function saveRoomCode(){const msg=document.getElementById("rcMsg");
+ const code=document.getElementById("rcCode").value.trim(),pass=document.getElementById("rcPass").value.trim();
+ if(!code){msg.textContent="✍️ اول کد واقعی روم را بنویس.";return}
+ try{const sb=chatBanClient();
+  const{data:sessData}=await sb.auth.getSession();
+  if(!sessData?.session?.user){msg.textContent="روی همین دستگاه یک بار در خود سایت با حساب مدیر وارد شو، بعد دوباره ثبت کن.";return}
+  const{error}=await sb.rpc("set_room_code",{p_mode:document.getElementById("rcMode").value,
+   p_group:document.getElementById("rcGroup").value,p_code:code,p_password:pass});
+  if(error)throw error;
+  msg.textContent="✅ کد روم ثبت شد و به بازیکن‌های ثبت‌نام‌کرده نشان داده می‌شود.";
+  pullRoomCodesManager();
+ }catch(e){msg.textContent="ثبت نشد: "+(e.message||"خطا")+" — اگر SQL روم کد اجرا نشده، اول supabase-room-medals-teammate-wall.sql را اجرا کن."}}
 setInterval(()=>{if(document.getElementById("panel")?.style.display!=="none")pullChatBans()},30000);
 </script></body></html>

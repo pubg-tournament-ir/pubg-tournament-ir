@@ -6,7 +6,7 @@ const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["map
 function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
  const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",chat:"Chat",settings:"Settings"};
  $("#nav").innerHTML=NAV6.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
-const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat()};
+const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="friends"||v==="settings")loadTeammates()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
@@ -44,6 +44,7 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
  <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
+ ${roomCodeHomeHTML()}${wallMiniHTML()}${teammateEntryHTML()}
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
  <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
@@ -69,7 +70,7 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
   :`<button type="button" class="goldBtn wide" ${people>=cap(k)?"disabled":""} onclick="registerMode('${k}')">مرحله ۱: ثبت‌نام در تورنمنت 👑</button>`}
   <p class="muted small" style="margin-top:9px">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p>
   </div></section>`}).join("")}
- ${mapVoteSection()}${timeVoteSection()}`}
+ ${mapVoteSection()}${timeVoteSection()}${roomCodeSection()}`}
 
 /* Step 2 (separate from tournament registration): one map request.
    Only players already registered in a mode may vote for its maps;
@@ -136,7 +137,7 @@ function rankedPlayers(tab){return db.users.filter(u=>tab==="all"||groupOf(u)===
 function playersListHTML(){const q=playerQuery.trim().toLowerCase();
  const rows=rankedPlayers(playerTab).filter(({u})=>!q||u.displayName.toLowerCase().includes(q)||String(u.pubgId||"").toLowerCase().includes(q));
  return rows.length?rows.map(({u,st},i)=>`<div class="lbRow playerRow"><span class="score">${st.score} ⭐</span>
-  <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}</small>${statChips(st)}</span></span>
+  <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b> ${medalIcons(u.id)}<small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}</small>${statChips(st)}</span></span>
   <span class="rank">${i+1}</span></div>`).join("")
  :'<p class="muted" style="text-align:center;padding:18px">پلیری در این بخش پیدا نشد.</p>'}
 function renderPlayersList(){const el=document.getElementById("playersList");if(el)el.innerHTML=playersListHTML()}
@@ -152,6 +153,7 @@ function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const s
  document.querySelectorAll(".panel.playerPanel").forEach(x=>x.remove());
  const d=document.createElement("div");d.className="panel playerPanel";
  d.innerHTML=`<div class="person"><img class="avatar" style="width:64px;height:64px" src="${safeImg(u.photo)}" alt=""><span><h2>${esc(u.displayName)}</h2><p class="muted small">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · ${st.score} ⭐</p>${statChips(st)}</span></div>
+ ${medalsHTML(u.id,false)}
  <p class="muted small" style="margin-top:10px">امتیاز خودکار از نتایج تاییدشده حساب می‌شه: هر کیل ۱۰ امتیاز و هر اسیست ۴ امتیاز.</p>
  ${me()&&u.id!==meId?`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button> `:""}<button type="button" class="miniBtn" onclick="this.parentElement.remove()">بستن</button>`;
  document.body.appendChild(d)}
@@ -162,9 +164,10 @@ function board(){const rows=rankedPlayers(lbTab);
   <p class="muted small lbFormula">🏆 امتیاز لیدربورد خودکار حساب می‌شه: <b>هر کیل ۱۰</b>، <b>هر اسیست ۴</b>، هر مرگ ۲- و امتیاز رتبه نهایی؛ فقط از نتایج تاییدشده مدیر.</p>
   <div class="lbHead"><span>امتیاز</span><span>نام پلیر · بازی، کیل و اسیست</span><span style="text-align:center">رتبه</span></div>
   ${rows.length?rows.map(({u,st},i)=>`<div class="lbRow"><span class="score">${st.score} ⭐</span>
-   <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${esc(u.platform)}</small>${statChips(st)}</span></span>
+   <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b> ${medalIcons(u.id)}<small>${esc(u.platform)}</small>${statChips(st)}</span></span>
    <span class="rank">${i===0&&st.score>0?"👑":i+1}</span></div>`).join(""):'<p class="muted" style="text-align:center;padding:22px">هنوز پلیری ثبت‌نام نکرده.</p>'}
  </section>
+ ${wallOfHonorHTML()}
  ${playersSection()}
  ${me()?results():""}`}
 function results(){const rows=db.scores.filter(x=>x.approved);return `
@@ -185,6 +188,7 @@ function friendsPage(){if(!me())return `${head("دوستان")}<section class="c
  <div class="search"><span>🔍</span><input id="fq" placeholder="جستجو در دوستان..." oninput="renderFriendSearch()"></div>
  <div id="flist"></div>
  <button type="button" class="addFriend" onclick="document.getElementById('fq').focus()">افزودن دوست ⊕</button>
+ ${teammateSectionHTML()}
  <div class="secHead"><h2>🛡️ اسکوادها</h2><button type="button" onclick="go('squads')">مشاهده ‹</button></div>`}
 function renderFriendSearch(){const el=$("#flist");if(!el)return;const q=($("#fq")?.value||"").trim().toLowerCase();
  let list;
@@ -430,6 +434,7 @@ function accountPanel(){const u=me(),en=langPref()==="en";
  return `<div class="accHead"><img class="avatar" style="width:72px;height:72px" src="${safeImg(u.photo)}" alt="">
   <span><b>${esc(u.displayName)}</b><small>${rankOf(st.score)[1]} ⭐ · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}</small>
   <small>${en?"Matches":"بازی"} ${st.matches} · ${en?"Kills":"کیل"} ${st.kills} · ${en?"Assists":"اسیست"} ${st.assists} · ${en?"Wins":"برد"} ${st.wins} · KD ${st.kd} · ${en?"Score":"امتیاز"} ${st.score} · ${en?"Today":"چالش امروز"} ${dailyDoneCount()}/3</small></span></div>
+  ${medalsHTML(u.id,true)}
   <label>${en?"Display name":"اسم نمایشی"}</label><input class="plain" id="pName" value="${esc(u.displayName)}">
   <label>${en?"New login username (optional)":"یوزرنیم ورود جدید (اختیاری)"}</label><input class="plain" id="pUser" placeholder="${en?"Only if you want to change it":"فقط اگر می‌خوای عوضش کنی"}">
   <label>${en?"Platform":"پلتفرم"}</label><select class="plain" id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select>
@@ -452,6 +457,8 @@ function requestsPanel(){const en=langPref()==="en";
  if(inc.length)parts.push(`<h4>${en?"Friend requests":"درخواست‌های دوستی"}</h4>`+inc.map(r=>row(db.users.find(x=>x.id===r.from)?.displayName||"", "friendAnswer",r.id)).join(""));
  if(inv.length)parts.push(`<h4>${en?"Squad invites":"دعوت‌های اسکواد"}</h4>`+inv.map(r=>row(db.squads.find(s=>s.id===r.squadId)?.name||"","inviteAnswer",r.id)).join(""));
  if(sqInc.length)parts.push(`<h4>${en?"Squad join requests":"درخواست‌های عضویت اسکواد"}</h4>`+sqInc.map(r=>row(db.users.find(x=>x.id===r.userId)?.displayName||"","squadAnswer",r.id)).join(""));
+ const tmN=teammateIncomingCount();
+ if(tmN)parts.push(`<h4>🤝 درخواست‌های هم‌تیمی (${tmN})</h4><p class="muted small">در بخش دوستان ← درخواست هم‌تیمی قبول یا رد کن.</p>`);
  return parts.join("")||`<p class="muted small">${en?"No requests right now.":"الان درخواستی نیست."}</p>`}
 async function sendSupport(){const name=(document.getElementById("supName")?.value||"").trim().slice(0,80);
  const msg=(document.getElementById("supMsg")?.value||"").trim().slice(0,2000);
@@ -471,7 +478,7 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
  const notifOn=localStorage.getItem("pubg-set-notif")!=="0";
  const reqCount=u?db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").length
    +db.squadReqs.filter(r=>r.userId===meId&&r.status==="invited").length
-   +db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).length:0;
+   +db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).length+teammateIncomingCount():0;
  const opt=(attrs,label,sel)=>`<button type="button" class="optBtn ${sel?"sel":""}" aria-pressed="${sel}" ${attrs}>${label}${sel?" ✓":""}</button>`;
  return `${head(t.settings)}
  <section class="card settingsCard">
@@ -1049,6 +1056,221 @@ function drawSection(){
   :'<button type="button" class="miniBtn gold" onclick="go(\'auth\')">ورود برای شرکت در قرعه‌کشی</button>'}
   ${me()&&entries.length>=2?`<button type="button" class="miniBtn gold" onclick="reshuffleDraw()">🔀 قرعه‌کشی دوباره</button>`:""}
  </section>`}
+
+
+/* ===== Room code + Medals + Teammate request + Wall of Honor =====
+   Owner picked ideas 1/4/5/6 on 2026-12-28. No prizes anywhere:
+   medals and the wall are honor only, derived from approved results. */
+
+/* --- 4) Profile medals (derived, no fake data) --- */
+function medalsOf(id){
+ const st=playerStats(id),mine=db.scores.filter(x=>x.userId===id&&x.approved);
+ const bestKills=mine.reduce((a,x)=>Math.max(a,+x.kills||0),0);
+ const leader=db.squads.some(s=>s.leader===id);
+ const top=rankedPlayers("all")[0];
+ const defs=[
+  ["🎖️","اولین نبرد","اولین بازی تاییدشده",st.matches,1],
+  ["🍗","چیکن دینر","اولین برد (رتبه ۱)",st.wins,1],
+  ["👑","سلطان چیکن","۵ برد",st.wins,5],
+  ["💀","کیلر","۱۰ کیل مجموع",st.kills,10],
+  ["🔥","کیلر حرفه‌ای","۵۰ کیل مجموع",st.kills,50],
+  ["☠️","افسانه کیل","۱۰۰ کیل مجموع",st.kills,100],
+  ["🎯","تک‌مچ طلایی","۸ کیل در یک بازی",bestKills,8],
+  ["🤝","یار وفادار","۱۰ اسیست مجموع",st.assists,10],
+  ["🧲","ناجی تیم","۲۵ اسیست مجموع",st.assists,25],
+  ["🏟️","کهنه‌کار","۱۰ بازی تاییدشده",st.matches,10],
+  ["🏛️","اسطوره میدان","۲۵ بازی تاییدشده",st.matches,25],
+  ["⭐","ستاره امتیاز","۲۰۰ امتیاز",st.score,200],
+  ["💎","الماس","۵۰۰ امتیاز",st.score,500],
+  ["🛡️","لیدر اسکواد","رهبر یک اسکواد باش",leader?1:0,1],
+  ["🥇","صدرنشین","رتبه ۱ لیدربورد همه",top&&top.u.id===id&&st.score>0?1:0,1]];
+ return defs.map(([ic,name,how,cur,goal])=>({ic,name,how,cur,goal,got:cur>=goal}))}
+function medalIcons(id){const got=medalsOf(id).filter(m=>m.got);
+ return got.length?`<span class="medalIcons" title="${esc(got.map(m=>m.name).join("، "))}">${got.slice(0,4).map(m=>m.ic).join("")}${got.length>4?"+"+(got.length-4):""}</span>`:""}
+function medalsHTML(id,own){
+ const all=medalsOf(id),got=all.filter(m=>m.got),next=all.filter(m=>!m.got).slice(0,3);
+ return `<div class="medalsBox"><h4>🏅 مدال‌های پروفایل <span class="muted small">${got.length} از ${all.length}</span></h4>
+ ${got.length?`<div class="medalGrid">${got.map(m=>`<span class="medalChip" title="${esc(m.how)}">${m.ic} ${esc(m.name)}</span>`).join("")}</div>`
+  :'<p class="muted small">هنوز مدالی نگرفته؛ با اولین نتیجه تاییدشده مدال‌ها شروع می‌شن. مدال فقط افتخاره، جایزه‌ای در کار نیست.</p>'}
+ ${own&&next.length?`<p class="muted small" style="margin-top:8px">مدال بعدی: ${next.map(m=>`${m.ic} ${esc(m.name)} (${Math.min(m.cur,m.goal)}/${m.goal} — ${esc(m.how)})`).join(" · ")}</p>`:""}</div>`}
+
+/* --- 6) Wall of Honor (approved results only) --- */
+function wallEntries(){
+ const rows=rankedPlayers("all").filter(r=>r.st.matches>0);
+ if(!rows.length)return[];
+ const best=(fn)=>rows.slice().sort((a,b)=>fn(b)-fn(a))[0];
+ const single=db.scores.filter(x=>x.approved).slice().sort((a,b)=>(+b.kills)-(+a.kills))[0];
+ const singleUser=single?db.users.find(u=>u.id===single.userId):null;
+ const squads=db.squads.map(s=>({s,score:s.members.reduce((a,id)=>a+scoreOf(id),0)}))
+  .filter(x=>x.score>0).sort((a,b)=>b.score-a.score)[0];
+ const out=[];
+ const add=(ic,title,r,val)=>{if(r&&val>0)out.push({ic,title,name:r.u.displayName,photo:r.u.photo,val})};
+ add("👑","قهرمان دیوار افتخار",best(r=>r.st.score),best(r=>r.st.score)?.st.score);
+ add("💀","بیشترین کیل",best(r=>r.st.kills),best(r=>r.st.kills)?.st.kills);
+ add("🤝","بیشترین اسیست",best(r=>r.st.assists),best(r=>r.st.assists)?.st.assists);
+ add("🍗","بیشترین برد",best(r=>r.st.wins),best(r=>r.st.wins)?.st.wins);
+ if(singleUser&&+single.kills>0)out.push({ic:"🎯",title:"بهترین تک‌مچ",name:singleUser.displayName,photo:singleUser.photo,val:+single.kills+" کیل در یک بازی"});
+ add("🏟️","بیشترین بازی",best(r=>r.st.matches),best(r=>r.st.matches)?.st.matches);
+ if(squads)out.push({ic:"🛡️",title:"بهترین اسکواد",name:squads.s.name,photo:squads.s.logo,val:squads.score+" ⭐"});
+ return out}
+function wallOfHonorHTML(){
+ const entries=wallEntries();
+ return `<section class="card wallCard"><h3>🏛️ دیوار افتخار · Wall of Honor</h3>
+ <p class="muted small">بهترین‌های جامعه پابجی کنسول و PC ایران؛ فقط از نتایج تاییدشده مدیر. افتخار، بدون جایزه.</p>
+ ${entries.length?`<div class="wallGrid">${entries.map(e=>`<div class="wallTile"><span class="wallIc">${e.ic}</span>
+   <img class="avatar" src="${safeImg(e.photo)}" alt=""><b>${esc(e.name)}</b>
+   <small>${esc(e.title)}</small><span class="wallVal">${esc(String(e.val))}</span></div>`).join("")}</div>`
+  :'<p class="muted" style="text-align:center;padding:14px">هنوز نتیجه تاییدشده‌ای نیست؛ اولین قهرمان دیوار افتخار تو باش 🏆</p>'}
+ </section>`}
+function wallMiniHTML(){
+ const entries=wallEntries().slice(0,3);
+ if(!entries.length)return"";
+ return `<div class="secHead"><h2>🏛️ دیوار افتخار</h2><button type="button" onclick="go('board')">مشاهده همه ‹</button></div>
+ <section class="card wallCard"><div class="wallGrid">${entries.map(e=>`<div class="wallTile"><span class="wallIc">${e.ic}</span>
+  <img class="avatar" src="${safeImg(e.photo)}" alt=""><b>${esc(e.name)}</b><small>${esc(e.title)}</small>
+  <span class="wallVal">${esc(String(e.val))}</span></div>`).join("")}</div></section>`}
+
+/* --- 1) Automatic room code (registered players only) --- */
+let roomCodes=null,roomCodesLoading=false;
+async function loadRoomCodes(force){
+ if(roomCodesLoading||(roomCodes&&!force))return;
+ if(typeof sb==="undefined"||!sb){roomCodes=[];return}
+ roomCodesLoading=true;
+ try{const{data,error}=await sb.from("custom_room_codes")
+   .select("mode,platform_group,room_code,room_password");
+  roomCodes=error?[]:(data||[])}catch(e){roomCodes=[]}
+ roomCodesLoading=false;
+ if(view==="tour"||view==="home")render()}
+function autoRoomCode(mode,group,plan){
+ const seed=mode+"|"+group+"|"+(plan?.date?plan.date.toISOString().slice(0,10):"")+"|"+(plan?.map||"")+"|"+(plan?.time||"");
+ const h=drawHash("room|"+seed);
+ return{code:"IR"+h.toString(36).toUpperCase().padStart(6,"0").slice(0,6),
+        pass:String(1000+(h%9000)),auto:true}}
+function roomCodeFor(mode,group,plan){
+ const row=(roomCodes||[]).find(r=>r.mode===mode&&r.platform_group===group);
+ if(row&&row.room_code)return{code:row.room_code,pass:row.room_password||"",auto:false};
+ return autoRoomCode(mode,group,plan)}
+async function copyRoomText(txt,label){
+ try{await navigator.clipboard.writeText(txt);toast("📋 "+label+" کپی شد: "+txt)}
+ catch(e){toast(label+": "+txt)}}
+function roomCodeCardHTML(mode,group){
+ const plan=autoCustomPlan(mode,group);
+ if(!plan.accepted)return"";
+ const registered=me()&&db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===group);
+ if(!registered)return `<section class="card roomCard locked"><h3>🔑 روم کد کاستوم ${esc(MODES[mode].name)}</h3>
+  <p class="muted small">کاستوم تایید شده ✅ روم کد خودکار ساخته شده و فقط به بازیکن‌های ثبت‌نام‌کرده همین کاستوم نشون داده می‌شه.</p></section>`;
+ const rc=roomCodeFor(mode,group,plan);
+ return `<section class="card roomCard"><h3>🔑 روم کد خودکار · ${esc(MODES[mode].name)} (${group==="pc"?"PC":"کنسول"})</h3>
+ <p class="muted small">📅 ${autoPlanDateText(plan)} · 🕘 ${customTimeLabel(plan.time)} · 🗺️ ${esc(plan.map)}</p>
+ <div class="roomCodeRow"><span>کد روم</span><b dir="ltr">${esc(rc.code)}</b>
+  <button type="button" class="miniBtn gold" onclick="copyRoomText(decodeURIComponent('${jsArg(rc.code)}'),'کد روم')">📋 کپی</button></div>
+ ${rc.pass?`<div class="roomCodeRow"><span>رمز روم</span><b dir="ltr">${esc(rc.pass)}</b>
+  <button type="button" class="miniBtn gold" onclick="copyRoomText(decodeURIComponent('${jsArg(rc.pass)}'),'رمز روم')">📋 کپی</button></div>`:""}
+ <p class="muted small">${rc.auto?"این کد خودکار با تایید کاستوم ساخته شده؛ لیدر کاستوم داخل بازی روم رو با همین اسم و رمز بسازه تا همه پیداش کنن. اگر مدیر کد واقعی روم رو ثبت کنه، همون اینجا جایگزین می‌شه.":"مدیر کد واقعی روم رو ثبت کرده؛ سر ساعت با همین کد وارد روم شو."} این کد رو بیرون از بازیکن‌های کاستوم پخش نکن 🔒</p></section>`}
+function roomCodeSection(){
+ if(roomCodes===null)loadRoomCodes();
+ const cards=Object.keys(MODES).map(k=>roomCodeCardHTML(k,platformFilter)).filter(Boolean);
+ if(cards.length)return cards.join("");
+ return `<section class="card roomCard"><h3>🔑 روم کد خودکار</h3>
+ <p class="muted small">وقتی یک کاستوم به ۸ نفر برسه و خودکار تایید بشه، روم کدش هم خودکار ساخته می‌شه و فقط بازیکن‌های ثبت‌نام‌کرده همون کاستوم اینجا می‌بیننش.</p></section>`}
+function roomCodeHomeHTML(){
+ if(!me())return"";
+ if(roomCodes===null)loadRoomCodes();
+ return Object.keys(MODES).map(k=>roomCodeCardHTML(k,platformFilter)).filter(Boolean).join("")}
+
+/* --- 5) Teammate request board --- */
+let teammatePosts=null,teammateReqs=null,teammateLoading=false,teammateErr="";
+async function loadTeammates(force){
+ if(teammateLoading||(teammatePosts&&!force))return;
+ if(typeof sb==="undefined"||!sb){teammatePosts=[];teammateReqs=[];teammateErr="بک‌اند وصل نیست.";return}
+ teammateLoading=true;
+ try{
+  const p=await sb.from("teammate_posts").select("*").eq("active",true)
+   .order("created_at",{ascending:false}).limit(60);
+  if(p.error)throw p.error;
+  teammatePosts=p.data||[];teammateErr="";
+  if(me()){const r=await sb.from("teammate_requests").select("*")
+    .order("created_at",{ascending:false}).limit(120);
+   teammateReqs=r.error?[]:(r.data||[])}else teammateReqs=[];
+ }catch(e){teammatePosts=[];teammateReqs=[];
+  teammateErr="درخواست هم‌تیمی هنوز فعال نشده؛ مدیر باید یک بار supabase-room-medals-teammate-wall.sql رو اجرا کنه."}
+ teammateLoading=false;
+ if(view==="friends"||view==="settings")render()}
+async function postTeammate(){
+ if(!me())return go("auth");
+ const mode=document.getElementById("tmMode")?.value||"any";
+ const needed=Math.min(3,Math.max(1,Number(document.getElementById("tmNeeded")?.value)||1));
+ const note=(document.getElementById("tmNote")?.value||"").trim().slice(0,120);
+ if(note&&typeof chatHasProfanity==="function"&&chatHasProfanity(note))
+  return toast("🚫 توی توضیحت فحش هست؛ پاکش کن بعد بفرست");
+ const{error}=await sb.from("teammate_posts").insert(
+  {user_id:meId,mode,needed,note,platform:me().platform,active:true});
+ if(error)return toast("ثبت نشد: "+error.message);
+ toast("🤝 درخواست هم‌تیمی‌ت منتشر شد");loadTeammates(true)}
+async function closeTeammatePost(id){
+ const{error}=await sb.from("teammate_posts").update({active:false}).eq("id",id);
+ if(error)return toast("بسته نشد: "+error.message);
+ toast("درخواست هم‌تیمی بسته شد");loadTeammates(true)}
+async function requestTeammate(postId){
+ if(!me())return go("auth");
+ const{error}=await sb.from("teammate_requests").insert({post_id:postId,from_user:meId});
+ if(error)return toast(/duplicate|unique/i.test(error.message)?"قبلاً برای این درخواست پیام دادی ✓":"ارسال نشد: "+error.message);
+ toast("🤝 درخواست هم‌تیمی ارسال شد");loadTeammates(true)}
+async function answerTeammate(reqId,ok){
+ const{error}=await sb.from("teammate_requests")
+  .update({status:ok?"accepted":"rejected"}).eq("id",reqId);
+ if(error)return toast("انجام نشد: "+error.message);
+ toast(ok?"✅ هم‌تیمی قبول شد؛ PUBG ID همدیگه رو می‌بینید":"درخواست رد شد");
+ loadTeammates(true)}
+function teammateModeLabel(m){return m==="any"?"هر مودی":esc(MODES[m]?.name||m)}
+function teammateSectionHTML(){
+ if(teammatePosts===null){loadTeammates();
+  return `<section class="card teammateCard"><h3>🤝 درخواست هم‌تیمی</h3><p class="muted small">⏳ در حال آوردن درخواست‌ها…</p></section>`}
+ const posts=teammatePosts||[],reqs=teammateReqs||[];
+ const myGroup=me()?groupOf(me()):platformFilter;
+ const sorted=posts.slice().sort((a,b)=>
+  ((groupOf(db.users.find(u=>u.id===b.user_id)||{platform:b.platform})===myGroup)?1:0)-
+  ((groupOf(db.users.find(u=>u.id===a.user_id)||{platform:a.platform})===myGroup)?1:0));
+ const postHTML=p=>{
+  const u=db.users.find(x=>x.id===p.user_id),own=me()&&p.user_id===meId;
+  const myReq=reqs.find(r=>r.post_id===p.id&&r.from_user===meId);
+  const incoming=own?reqs.filter(r=>r.post_id===p.id):[];
+  return `<div class="tmPost"><span class="person"><img class="avatar" src="${safeImg(u?.photo)}" alt="">
+   <span><b>${esc(u?.displayName||"بازیکن")}</b> ${u?medalIcons(u.id):""}
+   <small>${esc(p.platform||u?.platform||"")} · ${teammateModeLabel(p.mode)} · ${p.needed} هم‌تیمی می‌خواد</small>
+   ${p.note?`<small>💬 ${esc(p.note)}</small>`:""}
+   ${myReq?.status==="accepted"&&u?.pubgId?`<small>✅ قبول شدی! PUBG ID: <b>${esc(u.pubgId)}</b></small>`:""}
+   </span></span>
+   ${own?`<button type="button" class="miniBtn" onclick="closeTeammatePost('${p.id}')">بستن درخواست</button>`
+    :me()?(myReq?`<span class="tmStatus">${myReq.status==="accepted"?"✅ قبول شدی":myReq.status==="rejected"?"رد شد":"⏳ منتظر پاسخ"}</span>`
+      :`<button type="button" class="miniBtn gold" onclick="requestTeammate('${p.id}')">🤝 هم‌تیمی می‌شم</button>`)
+    :`<button type="button" class="miniBtn gold" onclick="go('auth')">ورود</button>`}
+   ${incoming.length?`<div class="tmIncoming">${incoming.map(r=>{
+     const x=db.users.find(y=>y.id===r.from_user);
+     return `<div class="chRow"><span>${esc(x?.displayName||"بازیکن")} <span class="muted small">${esc(x?.platform||"")}${r.status==="accepted"&&x?.pubgId?" · PUBG ID: "+esc(x.pubgId):""}</span></span>
+     ${r.status==="pending"?`<span><button type="button" class="miniBtn gold" onclick="answerTeammate('${r.id}',true)">قبول</button> <button type="button" class="miniBtn" onclick="answerTeammate('${r.id}',false)">رد</button></span>`
+      :`<span class="tmStatus">${r.status==="accepted"?"✅ هم‌تیمی":"رد شد"}</span>`}</div>`}).join("")}</div>`:""}
+  </div>`};
+ return `<section class="card teammateCard" id="teammateSection"><h3>🤝 درخواست هم‌تیمی · Teammate Request</h3>
+ <p class="muted small">هم‌تیمی نداری؟ درخواست بذار؛ بقیه درخواست می‌دن و خودت قبول یا رد می‌کنی. بعد از قبول، PUBG ID همدیگه رو می‌بینید.</p>
+ ${teammateErr?`<p class="muted small">⚠️ ${esc(teammateErr)}</p>`:""}
+ ${me()?`<label>مود</label><select class="plain" id="tmMode">
+   <option value="any">هر مودی</option>${Object.entries(MODES).map(([k,m])=>`<option value="${k}">${esc(m.name)}</option>`).join("")}</select>
+  <label>چند هم‌تیمی می‌خوای؟</label><select class="plain" id="tmNeeded"><option>1</option><option>2</option><option>3</option></select>
+  <label>توضیح کوتاه (اختیاری)</label><input class="plain" id="tmNote" maxlength="120" placeholder="مثلاً امشب ساعت ۹، اسنایپر بلدم">
+  <button type="button" class="goldBtn wide" onclick="postTeammate()">🤝 انتشار درخواست هم‌تیمی</button>`
+  :`<button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام برای درخواست هم‌تیمی</button>`}
+ <div class="tmList">${sorted.length?sorted.map(postHTML).join("")
+  :'<p class="muted" style="text-align:center;padding:14px">هنوز درخواستی نیست؛ اولین نفر تو باش 🤝</p>'}</div></section>`}
+function teammateEntryHTML(){
+ return `<div class="secHead"><h2>🤝 درخواست هم‌تیمی</h2><button type="button" onclick="go('friends')">مشاهده ‹</button></div>
+ <section class="card"><p class="muted">هم‌تیمی نداری؟ درخواست بذار یا به درخواست بقیه جواب بده.</p>
+ <button type="button" class="goldBtn wide" onclick="go('friends')">🤝 پیدا کردن هم‌تیمی</button></section>`}
+function teammateIncomingCount(){
+ if(!me()||!teammatePosts||!teammateReqs)return 0;
+ const mine=new Set(teammatePosts.filter(p=>p.user_id===meId).map(p=>p.id));
+ return teammateReqs.filter(r=>mine.has(r.post_id)&&r.status==="pending").length}
+
 
 function profile(){return settingsPage()}
 

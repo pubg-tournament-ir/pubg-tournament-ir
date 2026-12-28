@@ -514,3 +514,28 @@ body.q-low .mapCard img{filter:saturate(.75)}
 #updateBannerBtn{background:#fff7ed;color:#c2410c;font-weight:900;border-radius:999px;padding:6px 14px;font-size:13px}
 body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 @media(prefers-reduced-motion:reduce){#updateBanner .updSpin{animation:none}}
+
+/* Room code + medals + teammate + wall of honor (v49) */
+.medalIcons{font-size:13px;letter-spacing:1px;white-space:nowrap}
+.medalsBox{margin:12px 0;padding:12px;border:1px solid var(--line,#fed7aa);border-radius:16px;background:var(--card2,rgba(249,115,22,.06))}
+.medalsBox h4{margin:0 0 8px}
+.medalGrid{display:flex;flex-wrap:wrap;gap:7px}
+.medalChip{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:800;background:linear-gradient(135deg,#ffd166,#ff8a00);color:#431407;box-shadow:0 3px 10px rgba(249,115,22,.35)}
+.wallCard{overflow:hidden}
+.wallGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:10px}
+.wallTile{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:14px 8px;border-radius:18px;background:linear-gradient(180deg,rgba(255,209,102,.28),rgba(249,115,22,.10));border:1px solid rgba(249,115,22,.45)}
+.wallTile .avatar{width:52px;height:52px}
+.wallTile b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wallTile small{color:var(--mut);font-size:11.5px}
+.wallIc{font-size:22px}
+.wallVal{font-weight:900;color:var(--gold)}
+.roomCard{border:1.5px solid rgba(249,115,22,.65)}
+.roomCodeRow{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:11px 12px;margin:9px 0;border-radius:14px;background:rgba(249,115,22,.10);border:1px dashed rgba(249,115,22,.6)}
+.roomCodeRow b{font-size:21px;letter-spacing:2px;color:var(--gold)}
+.teammateCard label{display:block;margin:10px 0 4px;font-weight:700;font-size:13px}
+.tmList{margin-top:14px;display:grid;gap:10px}
+.tmPost{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line,#fed7aa);border-radius:16px}
+.tmPost .person small{display:block;color:var(--mut)}
+.tmIncoming{flex-basis:100%}
+.tmStatus{font-weight:800;font-size:13px;color:var(--gold)}
+@media(max-width:380px){.roomCodeRow b{font-size:18px}.wallGrid{grid-template-columns:repeat(2,1fr)}}
