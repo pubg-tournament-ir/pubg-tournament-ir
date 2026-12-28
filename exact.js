@@ -2,10 +2,10 @@
    Old graphics layers (advanced.css/spec.css/screens.*) deleted.
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
-const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["settings","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"friends",players:"board",videos:"home",chat:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
- const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",settings:"Settings"};
- $("#nav").innerHTML=NAV5.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
+const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["chat","💬","چت"],["settings","⚙️","تنظیمات"]];
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
+ const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",chat:"Chat",settings:"Settings"};
+ $("#nav").innerHTML=NAV6.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
 const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
@@ -34,11 +34,7 @@ function home(){const left=3-dailyDoneCount();return `
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
- <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>
- <div class="secHead"><h2>💬 چت سراسری · Global Chat</h2><button type="button" onclick="go('chat')">ورود به چت ‹</button></div>
- <section class="card chatEntry"><p class="muted">با همه پلیرهای کنسول و PC ایران یه جا حرف بزن؛ هم‌تیمی پیدا کن، برای کاستوم هماهنگ شو و از بازی بگو. 🪖</p>
- <button type="button" class="goldBtn wide" onclick="go('chat')">💬 ورود به چت سراسری</button>
- <button type="button" class="miniBtn gold squadChatHomeBtn" onclick="go('squadchat')">🛡️ چت اسکواد من · فقط اعضا</button></section>`}
+ <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
 
 function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=plan?plan.date:(s.start?new Date(s.start):null);
  const cap=m=>m==="battle"?Number(s.battleCap||32):MODES[m].cap;
@@ -581,6 +577,12 @@ function videosPage(){const u=me();
   :'<section class="card"><p class="muted">هنوز ویدیویی نیست؛ اولین نفر تو باش 🎬</p></section>'}`}
 
 
+/* ===== Chat section (bottom nav «چت»): two tabs, global + squad.
+   Chat entry no longer lives on Home. ===== */
+function chatTabs(active){return `<div class="seg chatTabs" role="tablist" aria-label="بخش چت">
+ <button type="button" role="tab" aria-selected="${active==="global"}" class="${active==="global"?"on":""}" onclick="go('chat')">💬 چت سراسری</button>
+ <button type="button" role="tab" aria-selected="${active==="squad"}" class="${active==="squad"?"on":""}" onclick="go('squadchat')">🛡️ چت اسکواد</button></div>`}
+
 /* ===== Global chat (Supabase): everyone reads, signed-in players write.
    Live via Realtime postgres_changes + 15s poll fallback while open.
    List updates touch only #chatList so typing is never wiped. ===== */
@@ -653,7 +655,7 @@ async function deleteChatMsg(id){if(!confirm("پیامت حذف بشه؟"))retur
   chatMsgs=(chatMsgs||[]).filter(x=>x.id!==id);paintChatList();toast("پیام حذف شد")}
  catch(e){toast("حذف نشد: "+(e.message||"خطا"))}}
 function chatPage(){const u=me();
- return `${head("چت سراسری")}
+ return `${head("چت")}${chatTabs("global")}
  <section class="card chatCard">
   <h3>💬 چت سراسری · Global Chat</h3>
   <p class="muted small">همه پلیرهای کنسول و PC اینجان. مودب باش؛ اسپم و توهین حذف می‌شه.</p>
@@ -770,16 +772,16 @@ async function deleteSquadChatMsg(id){if(!confirm("این پیام حذف بشه
   squadChatMsgs=(squadChatMsgs||[]).filter(x=>x.id!==id);paintSquadChatList();toast("پیام حذف شد")}
  catch(e){toast("حذف نشد: "+(e.message||"خطا"))}}
 function squadChatPage(){const u=me(),mine=mySquads(),s=selectedSquad();
- if(!u)return `${head("چت اسکواد")}
+ if(!u)return `${head("چت")}${chatTabs("squad")}
   <section class="card chatCard" style="text-align:center"><h3>🛡️ چت اسکواد · Squad Chat</h3>
   <p class="muted">این چت خصوصیه و فقط اعضای اسکواد می‌بیننش. برای دیدنش اول وارد شو.</p><br>
   <button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
- if(!s)return `${head("چت اسکواد")}
+ if(!s)return `${head("چت")}${chatTabs("squad")}
   <section class="card chatCard" style="text-align:center"><h3>🛡️ چت اسکواد · Squad Chat</h3>
   <p class="muted">هنوز عضو اسکوادی نیستی. اسکواد بساز یا با کد گروه عضو شو؛ بعدش چت خصوصی اسکوادت اینجا باز می‌شه.</p><br>
   <button type="button" class="goldBtn" onclick="go('squads')">رفتن به اسکوادها</button></section>`;
  const names=s.members.map(id=>esc(db.users.find(x=>x.id===id)?.displayName||"بازیکن")).join("، ");
- return `${head("چت اسکواد")}${voicePanelHTML(s)}
+ return `${head("چت")}${chatTabs("squad")}${voicePanelHTML(s)}
  <section class="card chatCard">
   <h3>🛡️ چت ${esc(s.name)} · Squad Chat</h3>
   <p class="muted small">🔒 خصوصی — فقط ${s.members.length} عضو این اسکواد می‌بینن: ${names}</p>

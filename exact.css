@@ -415,8 +415,9 @@ body.q-low .mapCard img{filter:saturate(.75)}
 .goldBtn[disabled]{opacity:.55}
 
 
-/* global chat: Supabase realtime, theme-variable colors */
-.chatEntry p{line-height:1.9;margin-bottom:10px}
+/* chat section (bottom nav): global + squad tabs; Supabase realtime */
+.chatTabs{margin-bottom:13px}
+.chatTabs button{min-height:48px;font-size:14px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .chatCard h3{color:var(--head);margin-bottom:4px}
 .chatList{display:flex;flex-direction:column;gap:8px;max-height:56vh;min-height:220px;overflow-y:auto;
  padding:12px 4px;margin:10px 0;border:1.5px solid var(--line);border-radius:16px;background:var(--soft);
@@ -442,7 +443,6 @@ body.q-low .mapCard img{filter:saturate(.75)}
 .chatSendBtn[disabled]{opacity:.55}
 
 /* squad chat: private members-only, reuses global chat bubbles */
-.squadChatHomeBtn{display:block;width:100%;margin-top:9px;padding:11px;border-radius:999px;font-size:14px}
 .squadChatPick{margin:10px 0 2px}
 
 /* secret rooms inside Maps: numbered map image + Persian locations */
@@ -484,3 +484,8 @@ body.q-low .mapCard img{filter:saturate(.75)}
 .attachStats{margin:6px 0 3px;font-weight:900;color:var(--gold);line-height:1.9}
 .attachRow .muted{line-height:1.8}
 .attachBuilds a{color:var(--head);font-weight:900;line-height:2}
+
+/* bottom nav now 6 sections (chat added): keep labels fitting small phones */
+#nav button{font-size:clamp(9.5px,2.7vw,11px)}
+#nav button .ic{font-size:19px}
+@media(max-width:340px){#nav button{font-size:9px}#nav button .ic{font-size:17px}}
