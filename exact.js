@@ -6,7 +6,7 @@ const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["map
 function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
  const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",chat:"Chat",settings:"Settings"};
  $("#nav").innerHTML=NAV6.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
-const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="friends"||v==="settings")loadTeammates()};
+const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="home")loadServerStatus();if(v==="friends"||v==="settings")loadTeammates()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
@@ -39,6 +39,7 @@ function home(){const left=3-dailyDoneCount();return `
   <div class="heroBot"><div class="cd"><small>⏳ زمان باقی‌مانده</small><b id="cdNum">${cdText()}</b><span>ثانیه&nbsp;&nbsp;دقیقه&nbsp;&nbsp;ساعت&nbsp;&nbsp;روز</span></div>
   <button type="button" class="goldBtn" onclick="go('tour')">مشاهده قوانین و ثبت‌نام</button></div>
  </section>
+ ${serverStatusHTML()}
  <div class="secHead"><h2>🔥 چالش‌های روزانه</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards">${dailyMapCards()}</div>
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
@@ -152,7 +153,7 @@ function playersPage(){return `${head("پلیرها")}${playersSection()}`}
 function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const st=playerStats(u.id);
  document.querySelectorAll(".panel.playerPanel").forEach(x=>x.remove());
  const d=document.createElement("div");d.className="panel playerPanel";
- d.innerHTML=`<div class="person"><img class="avatar" style="width:64px;height:64px" src="${safeImg(u.photo)}" alt=""><span><h2>${esc(u.displayName)}</h2><p class="muted small">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · ${st.score} ⭐</p>${statChips(st)}</span></div>
+ d.innerHTML=`${profile3DHTML(u)}
  ${medalsHTML(u.id,false)}
  <p class="muted small" style="margin-top:10px">امتیاز خودکار از نتایج تاییدشده حساب می‌شه: هر کیل ۱۰ امتیاز و هر اسیست ۴ امتیاز.</p>
  ${me()&&u.id!==meId?`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button> `:""}<button type="button" class="miniBtn" onclick="this.parentElement.remove()">بستن</button>`;
@@ -432,9 +433,7 @@ function setItem(k,ic,title,value,panel){const open=setOpen===k;
 function accountPanel(){const u=me(),en=langPref()==="en";
  if(!u)return `<p class="muted small">${en?"Sign in with one username and one password, or create an account. No Gmail, no phone number.":"با یک یوزرنیم و یک رمز وارد شو، یا حساب بساز. بدون جیمیل و شماره."}</p>${auth(false,true)}`;
  const st=playerStats(u.id);
- return `<div class="accHead"><img class="avatar" style="width:72px;height:72px" src="${safeImg(u.photo)}" alt="">
-  <span><b>${esc(u.displayName)}</b><small>${rankOf(st.score)[1]} ⭐ · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}</small>
-  <small>${en?"Matches":"بازی"} ${st.matches} · ${en?"Kills":"کیل"} ${st.kills} · ${en?"Assists":"اسیست"} ${st.assists} · ${en?"Wins":"برد"} ${st.wins} · KD ${st.kd} · ${en?"Score":"امتیاز"} ${st.score} · ${en?"Today":"چالش امروز"} ${dailyDoneCount()}/3</small></span></div>
+ return `${profile3DHTML(u)}
   ${medalsHTML(u.id,true)}
   <label>${en?"Display name":"اسم نمایشی"}</label><input class="plain" id="pName" value="${esc(u.displayName)}">
   <label>${en?"New login username (optional)":"یوزرنیم ورود جدید (اختیاری)"}</label><input class="plain" id="pUser" placeholder="${en?"Only if you want to change it":"فقط اگر می‌خوای عوضش کنی"}">
@@ -1460,6 +1459,119 @@ function weaponGuideHTML(){
  <div id="weaponList">${weaponListHTML()}</div></section>`}
 
 
+/* ===== Server status (owner pick 18, 2026-12-28) =====
+   Honest live checks from THIS device: the site itself and the
+   shared database (accounts/chat/customs), with ping. PUBG has no
+   public status API for Console/PC, so the game-server part is
+   player reports from the last 2 hours (console/PC separate) plus
+   the official PUBG news link for maintenance announcements. */
+let srvState={checking:false,site:null,db:null,ms:null,reports:null,my:null,at:0,err:""};
+function srvVerdict(rows,group){
+ const r=(rows||[]).filter(x=>x.platform_group===group);
+ const on=r.filter(x=>x.status==="online").length,off=r.length-on;
+ if(!r.length)return{cls:"wait",txt:"هنوز گزارشی نیست",on,off};
+ if(off>on)return{cls:"bad",txt:"احتمالاً قطعی/مشکل سرور",on,off};
+ if(off>0)return{cls:"warn",txt:"بعضی‌ها مشکل دارن",on,off};
+ return{cls:"ok",txt:"وصل به نظر می‌رسه",on,off}}
+function srvRow(ic,name,st,sub){
+ const cls=st===null?"wait":st?"ok":"bad",txt=st===null?"در حال بررسی…":st?"آنلاین ✅":"قطع ❌";
+ return `<div class="srvRow"><span class="srvDot ${cls}"></span><span class="srvName">${ic} ${name}<small>${sub}</small></span><b class="srvTxt ${cls}">${txt}</b></div>`}
+function serverStatusHTML(){
+ const c=srvVerdict(srvState.reports,"console"),pc=srvVerdict(srvState.reports,"pc");
+ const rep=(v,ic,name)=>`<div class="srvRow"><span class="srvDot ${v.cls}"></span><span class="srvName">${ic} سرور بازی ${name}<small>گزارش بازیکن‌ها در ۲ ساعت اخیر: ${v.on} وصل · ${v.off} قطع</small></span><b class="srvTxt ${v.cls}">${v.txt}</b></div>`;
+ const my=srvState.my;
+ return `<section class="card srvCard" aria-label="وضعیت سرور"><div class="row between"><h3>🖥️ وضعیت سرور · Server Status</h3>
+ <button type="button" class="miniBtn" onclick="loadServerStatus(true)" ${srvState.checking?"disabled":""}>${srvState.checking?"⏳ بررسی…":"🔄 بررسی دوباره"}</button></div>
+ ${srvRow("🌐","سایت تورنمنت",srvState.site,"همین صفحه‌ای که باز کردی")}
+ ${srvRow("🗄️","دیتابیس و حساب‌ها",srvState.db,srvState.ms!=null?`پینگ از گوشی/PC تو: ${srvState.ms} میلی‌ثانیه`:"ثبت‌نام، چت، اسکواد و کاستوم")}
+ ${rep(c,"🎮","کنسول")}${rep(pc,"🖥️","PC")}
+ ${srvState.err?`<p class="muted small">⚠️ ${esc(srvState.err)}</p>`:""}
+ <p class="muted small">سرور خود بازی API عمومی نداره؛ وضعیتش از گزارش خود بازیکن‌هاست. الان توی بازی هستی؟ بگو تا بقیه بدونن:</p>
+ ${me()?`<div class="srvBtns">
+  <button type="button" class="goldBtn ${my==="online"?"srvSel":""}" onclick="reportServer('online')">✅ سرور برام وصله</button>
+  <button type="button" class="guestLoginBtn ${my==="offline"?"srvSel":""}" onclick="reportServer('offline')">❌ سرور برام قطعه</button></div>`
+ :`<button type="button" class="goldBtn wide" onclick="go('auth')">برای گزارش وضعیت سرور وارد شو</button>`}
+ <p class="small" style="margin-top:9px"><a href="https://pubg.com/en/news" target="_blank" rel="noopener">📢 اعلامیه‌های رسمی PUBG (تعمیرات سرور) ↗</a>
+ ${srvState.at?`<span class="muted"> · آخرین بررسی: ${new Date(srvState.at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}</span>`:""}</p></section>`}
+async function loadServerStatus(force){
+ if(srvState.checking)return;
+ if(!force&&srvState.at&&Date.now()-srvState.at<60000)return;
+ srvState.checking=true;srvState.err="";
+ if(view==="home")render();
+ try{const t0=performance.now();
+  const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
+  srvState.site=r.ok;srvState.ms=Math.round(performance.now()-t0)}catch(e){srvState.site=false;srvState.ms=null}
+ try{if(!sb)throw new Error("no backend");
+  const t0=performance.now();
+  const{error}=await sb.from("profiles").select("id").limit(1);
+  srvState.db=!error;if(!error)srvState.ms=Math.round(performance.now()-t0)}catch(e){srvState.db=false}
+ try{if(sb){const since=new Date(Date.now()-2*3600*1000).toISOString();
+  const{data,error}=await sb.from("server_reports").select("platform_group,status,updated_at").gte("updated_at",since);
+  if(error)throw error;srvState.reports=data||[];
+  if(me()){const{data:mine}=await sb.from("server_reports").select("status").eq("user_id",meId).maybeSingle();
+   srvState.my=mine?mine.status:null}}}catch(e){
+  srvState.reports=srvState.reports||[];
+  srvState.err="گزارش بازیکن‌ها هنوز فعال نشده (SQL وضعیت سرور اجرا نشده)."}
+ srvState.checking=false;srvState.at=Date.now();
+ if(view==="home")render()}
+async function reportServer(status){
+ if(!me())return go("auth");
+ if(!sb)return toast("❌ اتصال به سرور نیست");
+ const group=me().platform==="PC"?"pc":"console";
+ const{error}=await sb.from("server_reports").upsert(
+  {user_id:meId,platform_group:group,status,updated_at:new Date().toISOString()},
+  {onConflict:"user_id"});
+ if(error)return toast("❌ گزارش ثبت نشد؛ شاید SQL وضعیت سرور هنوز اجرا نشده");
+ srvState.my=status;toast(status==="online"?"✅ گزارش شد: سرور وصله":"❌ گزارش شد: سرور قطعه");
+ loadServerStatus(true)}
+
+/* ===== 21) 3D profile card (owner picked 2026-12-28) =====
+   Interactive tilt + flip card from real approved stats/medals.
+   Pure CSS/JS, no library, no fake data, no prizes. */
+function profile3DTier(score){return score>=500?"conqueror":score>=300?"ace":score>=180?"crown":score>=100?"diamond":score>=50?"platinum":score>=20?"gold":"silver"}
+function profile3DHTML(u){
+ const st=playerStats(u.id),rk=rankOf(st.score),tier=profile3DTier(st.score);
+ const sq=db.squads.find(s=>s.members.includes(u.id));
+ const got=medalsOf(u.id).filter(m=>m.got);
+ const pos=rankedPlayers("all").findIndex(x=>x.u.id===u.id)+1;
+ const bio=(u.bio||"").trim();
+ const stat=(v,t)=>`<span class="p3dStat"><b>${v}</b><small>${t}</small></span>`;
+ return `<div class="p3dWrap"><div class="p3d p3d-${tier}" role="img" aria-label="پروفایل سه‌بعدی ${esc(u.displayName)}، رتبه ${rk[1]}، امتیاز ${st.score}"
+   onpointermove="tilt3D(event,this)" onpointerleave="tilt3DReset(this)">
+  <div class="p3dInner">
+   <div class="p3dFace p3dFront">
+    <div class="p3dShine" aria-hidden="true"></div>
+    <div class="p3dTop"><span class="p3dBrand">🪖 Pubg console</span><span class="p3dRank">${rk[0]} ${rk[1]}</span></div>
+    <img class="p3dAvatar" src="${safeImg(u.photo)}" alt="">
+    <div class="p3dName">${esc(u.displayName)}</div>
+    <div class="p3dSub">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}${pos?` · رتبه لیدربورد ${pos}`:""}</div>
+    <div class="p3dStats">${stat(st.matches,"بازی")}${stat(st.kills,"کیل")}${stat(st.assists,"اسیست")}${stat(st.kd,"K/D")}${stat(st.wins,"برد")}${stat(st.score+" ⭐","امتیاز")}</div>
+    <div class="p3dMedals">${got.length?got.slice(0,8).map(m=>`<span title="${esc(m.name)}">${m.ic}</span>`).join(""):"🎖️ هنوز مدالی نگرفته"}</div>
+    <button type="button" class="p3dFlipBtn" onclick="flip3D(this)">🔄 بچرخونش</button>
+   </div>
+   <div class="p3dFace p3dBack">
+    <div class="p3dShine" aria-hidden="true"></div>
+    <div class="p3dTop"><span class="p3dBrand">🏅 مدال‌ها و اسکواد</span><span class="p3dRank">${got.length} مدال</span></div>
+    <div class="p3dBackBody">
+     ${bio?`<p class="p3dBio">💬 ${esc(bio)}</p>`:""}
+     <p class="p3dSquad">${sq?`🛡️ اسکواد: <b>${esc(sq.name)}</b> (${sq.members.length}/6)${sq.leader===u.id?" · 👑 لیدر":""}`:"🛡️ هنوز اسکوادی نداره"}</p>
+     <div class="p3dMedalList">${got.length?got.map(m=>`<span>${m.ic} ${esc(m.name)}</span>`).join(""):'<span>با اولین نتیجه تاییدشده مدال‌ها شروع می‌شن</span>'}</div>
+     <p class="p3dNote">آمار فقط از نتایج تاییدشده مدیره؛ مدال فقط افتخاره، جایزه‌ای در کار نیست.</p>
+    </div>
+    <button type="button" class="p3dFlipBtn" onclick="flip3D(this)">🔄 برگردونش</button>
+   </div>
+  </div></div>
+  <p class="muted small" style="text-align:center;margin:6px 0 0">👆 انگشتت رو روش حرکت بده تا سه‌بعدی بچرخه</p></div>`}
+function tilt3D(e,el){
+ if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const r=el.getBoundingClientRect();if(!r.width||!r.height)return;
+ const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ el.style.transform=`rotateY(${((x-.5)*22).toFixed(2)}deg) rotateX(${((.5-y)*18).toFixed(2)}deg)`;
+ el.style.setProperty("--mx",(x*100).toFixed(1)+"%");
+ el.style.setProperty("--my",(y*100).toFixed(1)+"%")}
+function tilt3DReset(el){el.style.transform="";el.style.removeProperty("--mx");el.style.removeProperty("--my")}
+function flip3D(btn){const card=btn.closest(".p3d");if(card)card.classList.toggle("flipped")}
+
 function profile(){return settingsPage()}
 
 function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
@@ -1468,5 +1580,5 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
  if(view==="maps"&&mapTab==="zone")paintZone();if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom()}
-render();flushSupport();
+render();flushSupport();if(view==="home")loadServerStatus();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);

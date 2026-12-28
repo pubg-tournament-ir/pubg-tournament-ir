@@ -568,3 +568,56 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .wBar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb020,#f97316)}
 .wBar em{font-style:normal;font-weight:900;color:var(--gold);min-width:26px;text-align:left}
 @media(max-width:380px){.wBars{grid-template-columns:1fr}.zoneTable{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Server status */
+.srvCard h3{margin:0}
+.srvRow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px dashed var(--line)}
+.srvRow:last-of-type{border-bottom:0}
+.srvDot{width:13px;height:13px;border-radius:50%;flex:0 0 auto;background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.18)}
+.srvDot.ok{background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.18);animation:srvPulse 1.8s infinite}
+.srvDot.bad{background:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.18)}
+.srvDot.warn{background:#f97316;box-shadow:0 0 0 4px rgba(249,115,22,.2)}
+@keyframes srvPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.srvDot.ok{animation:none}}
+.srvName{flex:1;min-width:0;font-weight:800}
+.srvName small{display:block;color:var(--mut);font-weight:600;font-size:12px;margin-top:2px}
+.srvTxt{font-size:13px;text-align:left;white-space:nowrap}
+.srvTxt.ok{color:#15803d}.srvTxt.bad{color:#dc2626}.srvTxt.warn{color:#ea580c}.srvTxt.wait{color:var(--mut)}
+.srvBtns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.srvBtns button{min-height:48px}
+.srvSel{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:380px){.srvBtns{grid-template-columns:1fr}.srvTxt{white-space:normal}}
+
+
+/* 21) 3D profile card */
+.p3dWrap{perspective:1100px;margin:4px 0 12px}
+.p3d{position:relative;height:392px;transform-style:preserve-3d;transition:transform .18s ease-out;will-change:transform}
+.p3dInner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.7,.3,1.2)}
+.p3d.flipped .p3dInner{transform:rotateY(180deg)}
+.p3dFace{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;overflow:hidden;color:#fff;padding:18px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 22px 44px rgba(67,20,7,.35),inset 0 1px 0 rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.35)}
+.p3dBack{transform:rotateY(180deg)}
+.p3d-silver .p3dFace{background:linear-gradient(145deg,#64748b,#334155 55%,#0f172a)}
+.p3d-gold .p3dFace{background:linear-gradient(145deg,#f59e0b,#b45309 55%,#431407)}
+.p3d-platinum .p3dFace{background:linear-gradient(145deg,#06b6d4,#0369a1 55%,#082f49)}
+.p3d-diamond .p3dFace{background:linear-gradient(145deg,#38bdf8,#1d4ed8 55%,#172554)}
+.p3d-crown .p3dFace{background:linear-gradient(145deg,#c084fc,#7e22ce 55%,#3b0764)}
+.p3d-ace .p3dFace{background:linear-gradient(145deg,#fb7185,#be123c 55%,#4c0519)}
+.p3d-conqueror .p3dFace{background:linear-gradient(145deg,#f97316,#dc2626 55%,#450a0a)}
+.p3dShine{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,20%),rgba(255,255,255,.42),rgba(255,255,255,0) 46%)}
+.p3dTop{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;transform:translateZ(38px);font-weight:900;font-size:13px}
+.p3dRank{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);border-radius:99px;padding:3px 12px;backdrop-filter:blur(4px)}
+.p3dAvatar{width:92px;height:92px;border-radius:50%;object-fit:cover;margin-top:14px;border:4px solid rgba(255,255,255,.85);box-shadow:0 14px 30px rgba(0,0,0,.4);transform:translateZ(56px);background:rgba(255,255,255,.25)}
+.p3dName{font-size:26px;font-weight:900;margin-top:10px;transform:translateZ(48px);text-shadow:0 3px 10px rgba(0,0,0,.45);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p3dSub{font-size:13px;font-weight:700;opacity:.92;transform:translateZ(40px)}
+.p3dStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:14px;transform:translateZ(34px)}
+.p3dStat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:7px 2px}
+.p3dStat b{display:block;font-size:18px}.p3dStat small{font-size:11.5px;font-weight:700;opacity:.9}
+.p3dMedals{margin-top:12px;font-size:20px;letter-spacing:3px;transform:translateZ(42px);min-height:28px}
+.p3dFlipBtn{margin-top:auto;transform:translateZ(46px);background:rgba(255,255,255,.92);color:#431407;border:0;border-radius:99px;padding:9px 22px;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.p3dBackBody{width:100%;margin-top:16px;transform:translateZ(36px);overflow-y:auto}
+.p3dBio,.p3dSquad{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:10px;font-weight:700;margin:0 0 10px}
+.p3dMedalList{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.p3dMedalList span{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:4px 11px;font-size:12.5px;font-weight:800}
+.p3dNote{font-size:12px;opacity:.88;font-weight:700;margin:12px 0 0}
+@media(max-width:380px){.p3d{height:404px}.p3dName{font-size:22px}.p3dAvatar{width:80px;height:80px}}
+@media(prefers-reduced-motion:reduce){.p3d,.p3dInner{transition:none}}
