@@ -242,9 +242,75 @@ function secretSourcesHTML(){return `<section class="card secretSources"><h3>م�
  <p class="muted small">شماره و موقعیت‌ها از راهنمای تازه ImmortalBoost برای آپدیت 44.2 (دسامبر ۲۰۲۶) است و با نقشه تعاملی Noobs2pro (بررسی‌شده در آپدیت 42.3) چک شده؛ تعداد بعضی مپ‌ها بین دو منبع فرق دارد، برای همین لیست شماره‌دار همین‌جا ملاک است.</p>
  <p class="small"><a href="https://immortalboost.com/blog/pubg/secret-locations/" target="_blank" rel="noopener">ImmortalBoost — Secret Room Locations ↗</a><br>
  <a href="https://noobs2pro.com/pubg-secret-room-locations/" target="_blank" rel="noopener">Noobs2pro — Interactive Map ↗</a></p></section>`}
+
+/* ===== Attachments guide: PUBG PC / Console ONLY (not Mobile).
+   Percentages: patch 44.2 game-data table (MapWingman) cross-checked with
+   official KRAFTON notes 41.1 (Tilted Grip/Hybrid Scope, Angled Foregrip
+   removed) and 32.1 (Muzzle Brake). Some guns differ; in-game tooltip wins. */
+let attachClass="all";
+const ATTACH_CLASSES=[["all","همه"],["AR","AR · رایفل"],["SMG","SMG"],["DMR","DMR"],["SR","SR · اسنایپر"],["SG","شاتگان"]];
+/* [English name, Persian name, classes, stats (Persian, %), best use] */
+const ATTACH_GUIDE=[
+["🤲 گریپ‌ها · Grips (ریل پایینی)",[
+["Vertical Foregrip","فور گریپ عمودی","AR SMG DMR","ورتیکال (لگد بالا) −۱۵٪","اسپری طولانی AR؛ تفنگ کمتر بالا می‌پرد. انتخاب پیش‌فرض بیشتر پلیرها."],
+["Tilted Grip","تیلتد گریپ (جدید)","AR SMG DMR","ورتیکال −۱۲٪ · هوریزنتال (چپ‌وراست) −۶٪ · لرزش دوربین هنگام شلیک −۲۵٪","از آپدیت 41.1 آمده؛ اسپری نزدیک تا متوسط با صفحه ثابت‌تر. جای Angled Foregrip حذف‌شده را گرفته."],
+["Half Grip","هف گریپ","AR SMG DMR","ورتیکال −۸٪ · هوریزنتال −۱۶٪ · ریکاوری تک‌تیر +۱۰٪ · تاب نشانه +۱۰٪ (بدتر)","برای تفنگی که چپ‌وراست می‌لرزد؛ متعادل‌ترین گریپ."],
+["Thumb Grip","تام گریپ","AR SMG DMR","سرعت ADS (اسکوپ گرفتن) +۴۰٪ · ورتیکال −۱۰٪ · تاب نشانه −۲۰٪ · ریکاوری تک‌تیر +۱۰٪","فایت نزدیک و DMR تک‌تیر؛ سریع‌تر از همه اسکوپ می‌گیری."],
+["Lightweight Grip","لایت گریپ","AR SMG DMR","کنترل لگد تیر اول +۳۰٪ · ریکاوری تک‌تیر +۲۰٪ · تاب نشانه −۲۰٪","تپ‌فایر و DMR؛ برای اسپری طولانی نیست."],
+["Laser Sight","لیزر سایت","AR SMG SG","پخش تیر هیپ‌فایر (بدون اسکوپ) −۳۰٪","ران‌ان‌گان و فایت داخل ساختمان؛ فقط خودت لیزر را می‌بینی. روی S12K هم می‌نشیند."]]],
+["🔥 دهانه · Muzzle",[
+["Compensator (AR / DMR / S12K)","کامپنسیتور AR","AR DMR SG","ورتیکال −۱۵٪ · هوریزنتال −۱۰٪ · پترن لگد −۲۵٪","بهترین کنترل لگد برای اسپری AR و روی S12K پخش ساچمه را هم کمتر می‌کند."],
+["Compensator (SMG)","کامپنسیتور SMG","SMG","ورتیکال −۲۵٪ · هوریزنتال −۲۰٪","قوی‌ترین کامپ بازی؛ روی SMG تقریباً همیشه همین."],
+["Compensator (DMR / SR)","کامپنسیتور DMR و اسنایپر","DMR SR","ورتیکال −۲۰٪ · هوریزنتال −۲۰٪ · پترن لگد −۲۵٪ (بعضی DMRها کمتر)","DMR تپ‌فایر سریع؛ روی اسنایپر بولت‌اکشن معمولاً ساپرسور بهتر است."],
+["Muzzle Brake","مازل بریک","AR DMR SG","کنترل ورتیکال و هوریزنتال +۸٪ · لرزش دوربین هنگام شلیک −۳۵٪","صفحه هنگام اسپری کمتر می‌لرزد؛ اگر لرزش اذیتت می‌کند به‌جای کامپ."],
+["Flash Hider","فلش هایدر","AR SMG DMR SG","ورتیکال −۱۰٪ · هوریزنتال −۱۰٪ · نور دهانه تقریباً حذف","تا کامپ پیدا کنی؛ جای شلیک را از نورش لو نمی‌دهی."],
+["Suppressor","ساپرسور (صداخفه‌کن)","AR SMG DMR SR","صدا و نور شلیک خیلی کمتر · پخش هیپ‌فایر −۵٪ · لگد: بدون تغییر","DMR و اسنایپر برای پنهان ماندن؛ روی AR یعنی لگد بیشتر از کامپ."],
+["Choke (SG)","چوک شاتگان","SG","جمع‌شدن ساچمه‌ها +۱۳٪ (پخش کمتر، برد مؤثر بیشتر)","S1897، S686 و Sawed-off؛ روی S12K نمی‌نشیند (آن کامپ AR می‌گیرد)."],
+["Duckbill (SG)","داک‌بیل شاتگان","SG","پخش ساچمه پهن‌تر و تخت‌تر (افقی)","پاک‌سازی اتاق از خیلی نزدیک؛ برای فاصله، چوک بهتر است."]]],
+["🔭 اسکوپ‌ها · Scopes (ریل بالایی)",[
+["Red Dot Sight","رد دات","AR SMG DMR SG","بزرگ‌نمایی 1x · سرعت ADS +۲۰٪","فایت نزدیک، تصویر تمیز و دید باز."],
+["Holographic Sight","هولوگرافیک","AR SMG DMR SG","بزرگ‌نمایی 1x · سرعت ADS +۴۰٪","سریع‌ترین اسکوپ گرفتن؛ رتیکل بزرگ‌تر از رد دات."],
+["Hybrid Scope","هایبرید اسکوپ (جدید)","AR SMG DMR","1x و 4x با یک دکمه (Sight Change) عوض می‌شود","از آپدیت 41.1؛ نزدیک و متوسط با یک اسکوپ. جای Canted Sight حذف‌شده آمده."],
+["2x Scope","اسکوپ ۲","AR SMG DMR","بزرگ‌نمایی 2x · سرعت ADS +۱۰٪","همه‌کاره نزدیک تا متوسط؛ اسپری هنوز راحت است."],
+["3x Scope","اسکوپ ۳","AR DMR","بزرگ‌نمایی 3x · سرعت ADS +۱۰٪","نقطه شیرین AR؛ هدف ۱۵۰ متری را واضح می‌بینی و اسپری هم می‌شود."],
+["4x Scope","اسکوپ ۴ (ACOG)","AR DMR","بزرگ‌نمایی 4x · سرعت ADS بدون تغییر","DMR و تک‌تیر AR در فاصله متوسط تا دور."],
+["6x Scope","اسکوپ ۶","DMR SR","قابل تنظیم 3x تا 6x · سرعت ADS −۲۰٪","DMR و اسنایپر؛ روی 3x پایینش بیاور تا همه‌کاره شود."],
+["8x Scope","اسکوپ ۸","DMR SR","قابل تنظیم 4x تا 8x · سرعت ADS −۲۰٪","اسنایپر بولت‌اکشن و DMR دور؛ روی بیشتر ARها نمی‌نشیند (M16A4 و Mk47 استثنا)."],
+["15x Scope","اسکوپ ۱۵","DMR SR","قابل تنظیم 8x تا 15x · سرعت ADS −۲۲٪","فقط از کریت؛ شلیک خیلی دور، ولی تاب نشانه زیاد و دید باریک."]]],
+["🧲 خشاب‌ها · Magazines",[
+["Extended Mag","اکستندد مگ (خشاب بزرگ)","AR SMG DMR SR SG","تیر بیشتر در خشاب (مثلاً AR از ۳۰ به ۴۰)","دیرتر ریلود می‌کنی؛ مهم‌ترین اتچمنت بعد از اسکوپ. نسخه AR/DMR/S12K، DMR/SR و SMG جدا هستند."],
+["Quickdraw Mag","کویک‌درا مگ (ریلود سریع)","AR SMG DMR","زمان ریلود −۳۸٪","ریلود خیلی سریع، ولی تیر اضافه ندارد."],
+["Extended Quickdraw Mag","اکستندد کویک‌درا","AR SMG DMR SR SG","تیر بیشتر + زمان ریلود −۱۳٪","بهترین خشاب؛ هم تیر بیشتر، هم ریلود سریع‌تر."]]],
+["🪵 قنداق‌ها · Stocks",[
+["Tactical Stock","تکتیکال استاک","AR SMG","سرعت ADS +۱۰٪ · تاب نشانه −۱۰٪ · ریکاوری +۵٪","M416، M16A4، ACE32، Mk47، Vector، MP5K و LMGها؛ handling بهتر."],
+["Heavy Stock","هوی استاک","AR SMG","ورتیکال −۱۰٪ · هوریزنتال −۱۰٪ · سرعت ADS −۱۰٪","کنترل لگد بیشتر، ولی کندتر اسکوپ می‌گیری؛ برای اسپری."],
+["Cheek Pad","چیک پد","DMR SR","ورتیکال −۲۰٪ · تاب نشانه −۱۵٪","DMR و اسنایپر؛ نشانه ثابت‌تر برای شلیک دور."],
+["Bullet Loops","بولت لوپس","SR SG","زمان ریلود −۲۳٪","Kar98k، Win94، S1897 و S686؛ روی Kar98k بین این و چیک پد یکی را انتخاب می‌کنی."],
+["Folding Stock","فولدینگ استاک","SMG","ورتیکال −۲۰٪ · ریکاوری +۱۵٪","فقط Micro UZI، MP9 و Skorpion؛ بدونش این‌ها خیلی می‌لرزند."]]]];
+function attachGuideHTML(){
+ const chips=`<div class="chips attachChips">${ATTACH_CLASSES.map(([k,t])=>`<button type="button" class="chip ${attachClass===k?"sel":""}" onclick="attachClass='${k}';render()">${t}</button>`).join("")}</div>`;
+ const groups=ATTACH_GUIDE.map(([title,items])=>{
+  const list=items.filter(x=>attachClass==="all"||x[2].split(" ").includes(attachClass));
+  if(!list.length)return"";
+  return `<section class="card attachCard"><h3>${title}</h3>${list.map(x=>`<div class="attachRow">
+   <div class="attachName"><b dir="ltr">${x[0]}</b><span>${x[1]}</span><span class="attachCls" dir="ltr">${x[2]}</span></div>
+   <p class="attachStats">${x[3]}</p><p class="muted small">${x[4]}</p></div>`).join("")}</section>`}).join("");
+ return `<section class="card attachIntro"><h3>🔧 اتچمنت‌ها · Attachments</h3>
+ <p class="muted small">فقط <b>PC و کنسول</b> — اتچمنت‌های PUBG Mobile فرق دارند و اینجا نیستند. درصدها مال پچ <b>44.2</b> است؛ روی بعضی تفنگ‌ها عدد کمی فرق می‌کند، توضیح داخل خود بازی ملاک نهایی است. کلاس تفنگت را بزن تا فقط اتچمنت‌های همان را ببینی.</p>${chips}</section>
+ ${groups}
+ <section class="card attachBuilds"><h3>🏆 ترکیب پیشنهادی سریع</h3>
+ <ul class="rules"><li><b>AR:</b> کامپنسیتور + فور گریپ عمودی یا تیلتد + اسکوپ ۳ یا هایبرید + اکستندد کویک‌درا</li>
+ <li><b>SMG:</b> کامپنسیتور SMG + لیزر یا تام گریپ + رد دات + اکستندد کویک‌درا</li>
+ <li><b>DMR:</b> ساپرسور یا کامپنسیتور + تام گریپ یا لایت گریپ + اسکوپ ۶ + چیک پد</li>
+ <li><b>SR اسنایپر:</b> ساپرسور + اسکوپ ۸ + بولت لوپس یا چیک پد</li>
+ <li><b>شاتگان:</b> چوک + بولت لوپس؛ برای S12K کامپنسیتور AR + خشاب بزرگ</li></ul>
+ <p class="muted small">⚠️ Angled Foregrip و Canted Sight از بازی حذف شده‌اند؛ جایشان Tilted Grip و Hybrid Scope آمده است.</p>
+ <p class="small"><a href="https://pubg.com/en/news/9926" target="_blank" rel="noopener">منبع رسمی KRAFTON — آپدیت 41.1 ↗</a><br>
+ <a href="https://mapwingman.com/en/pubg/weapon-tier-list" target="_blank" rel="noopener">جدول درصدها — پچ 44.2 ↗</a></p></section>`}
+
 function mapsPage(){return `${head("کاستوم‌ها")}
- <div class="seg">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["secret","🔐 اتاق مخفی"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
- ${mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
+ <div class="seg">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
+ ${mapTab==="attach"?attachGuideHTML():mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
  <div class="secHead"><h2>کاستوم‌های ویژه</h2></div>
  <div class="modeNeon"><button type="button" class="c1" onclick="go('tour')"><span class="ic">🪖</span>Classic</button>
  <button type="button" class="c2" onclick="go('tour')"><span class="ic">🎯</span>Arcade</button>
