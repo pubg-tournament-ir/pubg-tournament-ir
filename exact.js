@@ -15,11 +15,23 @@ function cdText(){const c=countdown();if(c.length<4)return"شروع شده";retu
 function dailyMapCards(){const p=dailyProg();return todaysChallenges().map((c,i)=>{const m=MAPDATA[i%3],n=Math.min(p[i]||0,c[3]);
  return `<button type="button" class="mapCard ${i===0?"first":""}" onclick="go('challenges')"><img src="${m[1]}" alt="${m[0]}"><b>${m[0]}</b><span class="prog">تکمیل شده ${n}/${c[3]}</span></button>`}).join("")}
 
+/* Guest register/login at the very top of Home (owner 2026-12-28):
+   only for visitors who are not signed in / have no account yet.
+   Signed-in players never see it (me() truthy -> empty). */
+function guestRegisterTop(){if(me())return "";
+ return `<section class="guestReg" aria-label="ثبت‌نام یا ورود">
+  <div class="guestRegTxt"><b>👋 تازه اومدی؟ اول ثبت‌نام کن</b>
+  <span>حساب نداری ثبت‌نام کن؛ حساب داری وارد شو تا توی کاستوم شرکت کنی.</span></div>
+  <div class="guestRegBtns">
+   <button type="button" class="goldBtn" onclick="go('register')">📝 ثبت‌نام</button>
+   <button type="button" class="guestLoginBtn" onclick="go('auth')">🔐 ورود</button>
+  </div></section>`}
 function home(){const left=3-dailyDoneCount();return `
  <div class="topRow"><span class="helmet">🪖</span>
   <div class="logo"><b>PUBG</b><small>BATTLEGROUNDS</small></div>
   <button type="button" class="dailyPill" onclick="go('challenges')">📅 چالش‌های روزانه${left?`<span class="n">${left}</span>`:""}</button>
   <button type="button" class="bell" onclick="showNotifs()" aria-label="اعلان‌ها">🔔</button></div>
+ ${guestRegisterTop()}
  ${platToggle()}
  <section class="hero" style="background-image:url(art/hero.jpg)">
   <h1>تورنمنت پابجی<span class="g">کنسول و PC</span></h1>
