@@ -71,6 +71,27 @@ function showNotifs(){const list=notifs();
  showPanel("<h2>🔔 اعلان‌ها</h2>"+(list.length?list.map(([t,d])=>`<div class="match"><b>${esc(t)}</b><p class="muted" style="white-space:pre-line">${esc(d)}</p></div>`).join(""):'<p class="muted">اعلان تازه‌ای نیست.</p>')
   +'<div style="position:sticky;bottom:-16px;padding:12px 0 16px;background:var(--card)"><button type="button" class="btn2" style="width:100%" onclick="closePanel()">بستن</button></div>',true);
  markNotifsSeen(list)}
+/* Owner 2026-12-28: «چرا پیامش رو صفحه ظاهر نشد» — the merged
+   welcome ALSO pops up on screen (not only inside the bell) during
+   the first 24h after signup, once per browser session per account,
+   so closing it does not nag on every render; reopening the site
+   within the first day shows it again. The bell copy stays. */
+let welcomePopupTimer=0;
+function closeWelcomePopup(){$("#welcomePopup")?.remove()}
+function maybeWelcomePopup(){
+ if(welcomePopupTimer||$("#welcomePopup")||$("#advPanel"))return;
+ const list=welcomeNotifs();if(!list.length)return;
+ const key="pubgWelcomePopup:"+meId;
+ try{if(sessionStorage.getItem(key))return}catch(e){}
+ welcomePopupTimer=setTimeout(()=>{welcomePopupTimer=0;
+  if($("#welcomePopup")||$("#advPanel"))return;
+  const n=welcomeNotifs()[0];if(!n)return;
+  try{sessionStorage.setItem(key,"1")}catch(e){}
+  const o=document.createElement("div");o.id="welcomePopup";o.className="welcomeOverlay";
+  o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",n[0]);
+  o.innerHTML=`<div class="welcomeCard"><h2>${esc(n[0])}</h2><p style="white-space:pre-line">${esc(n[1])}</p><p class="muted small">🔔 این پیام تا یک روز اول ثبت‌نامت داخل زنگوله هم هست.</p><button type="button" class="btn welcomeClose" onclick="closeWelcomePopup()">بستن</button></div>`;
+  o.addEventListener("click",e=>{if(e.target===o)closeWelcomePopup()});
+  document.body.appendChild(o);o.querySelector(".welcomeClose")?.focus()},600)}
 function toast(t){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
 function showPanel(html,ownClose){closePanel();const p=document.createElement("div");p.className="panel";p.id="advPanel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.innerHTML=html+(ownClose?"":'<p><button class="btn2" onclick="closePanel()">بستن</button></p>');document.body.appendChild(p);p.querySelector("button")?.focus()}
 function closePanel(){$("#advPanel")?.remove()}
@@ -174,8 +195,8 @@ function syncTabs(){const bar=$("#tabbar");if(!bar)return;const btns=[...documen
  bar.innerHTML=btns.map(b=>{const v=b.dataset.view,on=b.classList.contains("on");const label=b.textContent.trim();
   return `<button class="tabBtn${on?" on":""}" data-view="${v}" ${on?'aria-current="page"':""} onclick="go('${v}')"><span class="ic">${b.querySelector(".ic")?.textContent||""}</span>${esc(label.replace(b.querySelector(".ic")?.textContent||"","").trim())}</button>`}).join("");
  bar.querySelector(".tabBtn.on")?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
-const _render=render;render=function(){_render();syncTop();syncTabs();syncDaily()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel();if(e.key==="/"&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();$("#globalQ")?.focus()}});
+const _render=render;render=function(){_render();syncTop();syncTabs();syncDaily();maybeWelcomePopup()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeWelcomePopup();closePanel()};if(e.key==="/"&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();$("#globalQ")?.focus()}});
 let installEvt;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;const b=$("#installBtn");if(b)b.style.display=""});
 async function installApp(){if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null}else toast("از منوی مرورگر «افزودن به صفحه اصلی» را بزن")}
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));

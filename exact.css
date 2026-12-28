@@ -889,3 +889,10 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 /* Squad request cards on the requests page */
 .squadReqCard{border-color:color-mix(in srgb,var(--gold,#ea580c) 45%,var(--line))}
 .squadReqCard .friendMain small{white-space:normal;line-height:1.8}
+
+/* Welcome popup on screen, first day after signup (owner 2026-12-28) */
+.welcomeOverlay{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,16,10,.55);backdrop-filter:blur(3px)}
+.welcomeCard{width:min(430px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:var(--card);color:var(--txt);border:2px solid var(--acc,#f97316);border-radius:20px;padding:22px 20px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:right;animation:pageIn .35s ease}
+.welcomeCard h2{margin:0 0 12px;font-size:1.35rem;line-height:1.5}
+.welcomeCard p{line-height:1.9;margin:0 0 12px}
+.welcomeClose{width:100%;margin-top:6px;padding:13px;font-size:1rem}
