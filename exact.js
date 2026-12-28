@@ -30,7 +30,7 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="topRow"><span class="helmet">🪖</span>
   <div class="logo"><b>PUBG</b><small>BATTLEGROUNDS</small></div>
   <button type="button" class="dailyPill" onclick="go('challenges')">📅 چالش‌های روزانه${left?`<span class="n">${left}</span>`:""}</button>
-  <button type="button" class="bell" onclick="showNotifs()" aria-label="اعلان‌ها">🔔</button></div>
+  <button type="button" class="bell" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" style="display:none"></span></button></div>
  ${guestRegisterTop()}
  ${platToggle()}
  <section class="hero" style="background-image:url(art/hero.jpg)">
@@ -674,7 +674,7 @@ function toggleSet(k){setOpen=setOpen===k?"":k;
   el.classList.toggle("open",open);
   el.querySelector(".setRow")?.setAttribute("aria-expanded",String(open));
   const panel=el.querySelector(".setPanel");if(panel)panel.hidden=!open});
- if(setOpen==="notif"){try{localStorage.setItem("pubgNotifSeen",String(notifs().length))}catch(e){} if(typeof syncTop==="function")syncTop()}
+ if(setOpen==="notif"&&typeof markNotifsSeen==="function")markNotifsSeen()
  if(setOpen)document.getElementById("set-"+setOpen)?.scrollIntoView({block:"nearest",behavior:"smooth"})}
 function setNotif(btn){const on=!btn.classList.contains("on");btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on));
  localStorage.setItem("pubg-set-notif",on?"1":"0");const v=document.getElementById("setVal-notif");if(v)v.textContent=on?T().on:T().off;
@@ -2725,6 +2725,7 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
   view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
-if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom()}
+if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
+ if(typeof syncTop==="function")syncTop()}
 render();flushSupport();if(view==="home")loadServerStatus();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);

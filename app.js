@@ -45,6 +45,18 @@ function deviceKind(){try{return(matchMedia("(pointer:coarse)").matches||/Androi
 function rememberMe(){if(!meId)return;try{localStorage.setItem("pubgMe",meId);
  localStorage.setItem("pubgRemember",JSON.stringify({id:meId,device:deviceKind(),at:Date.now()}))}catch(e){}}
 function forgetMe(){meId="";try{localStorage.removeItem("pubgMe");localStorage.removeItem("pubgRemember")}catch(e){}}
+/* Welcome bell window (owner 2026-12-28): each player's welcome
+   message shows only during the first day after signup. The account
+   creation instant comes from Supabase Auth (user.created_at) and/or
+   profiles.created_at; remember the Auth one per account so a later
+   profile repair can never restart the welcome day. Only a real
+   signup may fall back to "now" when Auth omits created_at. */
+function rememberAccountCreated(user,fallbackNow=false){
+ if(!user?.id)return;
+ const at=user.created_at||(fallbackNow?new Date().toISOString():"");
+ if(!at||!Number.isFinite(Date.parse(at)))return;
+ try{const k="pubgWelcomeSince:"+user.id,old=localStorage.getItem(k);
+  if(!old||Date.parse(at)<Date.parse(old))localStorage.setItem(k,at)}catch(e){}}
 function rememberedMe(){try{const r=JSON.parse(localStorage.getItem("pubgRemember")||"null");
  return r&&r.id?r.id:(localStorage.getItem("pubgMe")||"")}catch(e){return localStorage.getItem("pubgMe")||""}}
 if(!meId)meId=rememberedMe();
@@ -538,7 +550,14 @@ async function pull(){if(!sb)return false;
  if(settled[0].status!=="fulfilled")throw settled[0].reason;
  settled.forEach((r,i)=>{if(r.status==="rejected")console.warn("Supabase table unavailable",i,r.reason?.message||r.reason)});
  const[profiles,regs,votes,squads,members,freqs,sreqs,tf,scores,settings]=settled.map(r=>r.status==="fulfilled"?r.value:[]);
- let timeReqs={},bios={},lastSeens={},myCodes={};
+ let timeReqs={},bios={},lastSeens={},myCodes={},createdAts={};
+ (db.users||[]).forEach(u=>{if(u.createdAt)createdAts[u.id]=u.createdAt});
+ /* profiles.created_at is the signup instant for the welcome bell.
+    Query only my own row, only until known (it never changes), in its
+    own try so a missing column/grant can never break the whole pull. */
+ if(meId&&!createdAts[meId]){try{const{data,error}=await sb.from("profiles")
+   .select("id,created_at").eq("id",meId).maybeSingle();
+  if(!error&&data?.created_at)createdAts[meId]=data.created_at}catch(e){}}
  try{const{data,error}=await sb.from("profiles").select("id,time_req,bio,last_seen");
   if(!error)(data||[]).forEach(p=>{timeReqs[p.id]=p.time_req||null;bios[p.id]=p.bio||"";lastSeens[p.id]=p.last_seen||null})}catch(e){}
  /* Join codes are private: only my own squads' codes come back. */
@@ -546,7 +565,7 @@ async function pull(){if(!sb)return false;
   if(data?.session){const{data:codes,error}=await sb.rpc("my_squad_codes");
    if(!error)(codes||[]).forEach(c=>myCodes[c.squad_id]=c.code)}}catch(e){}
  const friends={};freqs.filter(r=>r.status==="accepted").forEach(r=>{(friends[r.from_user]??=[]).push(r.to_user);(friends[r.to_user]??=[]).push(r.from_user)});
- db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id||"",photo:p.photo_url||"",bio:bios[p.id]||"",lastSeen:lastSeens[p.id]||null,friends:friends[p.id]||[],mapReq:p.map_req||null,timeReq:(p.id in timeReqs?timeReqs[p.id]:(db.users.find(u=>u.id===p.id)?.timeReq||null))})),
+ db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id||"",photo:p.photo_url||"",bio:bios[p.id]||"",lastSeen:lastSeens[p.id]||null,createdAt:createdAts[p.id]||p.created_at||null,friends:friends[p.id]||[],mapReq:p.map_req||null,timeReq:(p.id in timeReqs?timeReqs[p.id]:(db.users.find(u=>u.id===p.id)?.timeReq||null))})),
  regs:regs.map(r=>({id:r.id,userId:r.user_id,mode:r.mode,platformGroup:r.platform_group,size:r.size,at:r.created_at?Date.parse(r.created_at):0})),
  votes:Object.fromEntries(votes.map(v=>[v.user_id,v.choice])),
  squads:squads.map(s=>({id:s.id,name:s.name,logo:s.logo_url||"",leader:s.leader,code:myCodes[s.id]||"",members:members.filter(m=>m.squad_id===s.id).map(m=>m.user_id)})),
@@ -563,15 +582,16 @@ async function refreshSessionIfNeeded(){if(!sb)return;
      Local fallback accounts (non-uuid ids) and offline visits keep it. */
    if(!error&&navigator.onLine&&/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(meId||""))forgetMe();
    return}
-  if(sess.user?.id){meId=sess.user.id;rememberMe()}
+  if(sess.user?.id){meId=sess.user.id;rememberMe();rememberAccountCreated(sess.user)}
   /* Refresh a little before expiry so a returning player never hits a
      dead token (phones suspend timers while the app is closed). */
   if(sess.expires_at&&sess.expires_at*1000-Date.now()<5*60*1000){
    const{data:r}=await sb.auth.refreshSession();
-   if(r?.session?.user?.id){meId=r.session.user.id;rememberMe()}}}catch(e){/* offline: keep remembered device */}}
+   if(r?.session?.user?.id){meId=r.session.user.id;rememberMe();rememberAccountCreated(r.session.user)}}}catch(e){/* offline: keep remembered device */}}
 async function sbInit(){if(!sb){badge(false);logVisit();return}
  try{sb.auth.onAuthStateChange((event,session)=>{
    if(session?.user?.id&&(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="USER_UPDATED")){
+    rememberAccountCreated(session.user);
     if(meId!==session.user.id){meId=session.user.id;rememberMe();if(!formBusy())render()}else rememberMe();
     touchPresence(event!=="TOKEN_REFRESHED")}
    else if(event==="SIGNED_OUT"&&meId){forgetMe();if(!formBusy())render()}})}catch(e){}
@@ -985,7 +1005,7 @@ async function signup(){const username=normUser(($("#authUser")||$("#suUser"))?.
     pe=await saveOwnProfile({id:user.id,username,display_name:displayName,platform,pubg_id:pubgId,photo_url:""});
     if(!pe)photoErr="عکس پروفایل ذخیره نشد؛ از تنظیمات دوباره بذارش."}
    if(pe)throw pe;
-   meId=user.id;rememberMe();lockClear(username);clearAuthDraft();authConfirmMemory="";
+   meId=user.id;rememberMe();rememberAccountCreated(user,true);lockClear(username);clearAuthDraft();authConfirmMemory="";
    await pull();await touchPresence(true);go("profile");
    if(photoErr)setTimeout(()=>alert("حسابت ساخته شد ✅ ولی "+photoErr),300);
   }catch(e){console.warn("signup",e);
@@ -1002,7 +1022,7 @@ async function login(){const username=normUser(($("#authUser")||$("#liUser"))?.v
   const{data,error}=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});
   if(error||!data.user){const n=lockFail(username);
    return authError(n>=5?"۵ تلاش اشتباه؛ ورود ۵ دقیقه قفل شد":"یوزرنیم یا رمز اشتباه است")}
-  lockClear(username);meId=data.user.id;rememberMe();clearAuthDraft();
+  lockClear(username);meId=data.user.id;rememberMe();rememberAccountCreated(data.user);clearAuthDraft();
   if(await pull()){
    if(!me()){await saveOwnProfile({id:meId,username,display_name:username.slice(0,60),platform:"Xbox"});await pull()}
    await touchPresence(true);

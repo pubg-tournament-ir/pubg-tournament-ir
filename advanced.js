@@ -9,21 +9,64 @@ const NEWS=[
 ["تازه در تلگرام","🏹 کمان چندتیره را امتحان کردی؟","Repeating Crossbow اسلحه تازه میدان نبرد است؛ کانال رسمی از بازیکن‌ها پرسیده چه کسی از همان اول با آن مرغِ شام گرفته است.","maps/karakin.jpg","https://t.me/pubg_battlegrounds_cis/3797"],
 ["تازه در تلگرام","💣 Demolition؛ Hacienda و Paradise","برای مود تاکتیکی Demolition تاکتیک‌های Hacienda و Paradise را کامل کنید؛ پابجی گفته در آپدیت‌های بعدی به این مود چیزهای تازه اضافه می‌شود.","maps/haven.jpg","https://t.me/pubg_battlegrounds_cis/3789"],
 ["تازه در تلگرام","🎵 اجرای IVE در PUBG UNITED استانبول","اجرای کامل گروه IVE در مراسم افتتاحیه فینال PUBG UNITED 2026 منتشر شد؛ با مش‌آپ‌های «BANG BANG» و «LOVE DIVE» به سبک پابجی و اجرای زنده «Renegade».","maps/hero-erangel.jpg","https://t.me/pubg_battlegrounds_cis/3807"]];
-function welcomeNotifs(){const u=me();return[
- [`🎉 به Pubg console خوش اومدی${u?"، "+u.displayName:"، قهرمان"}!`,"اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆"],
- ["✨ سایت تازه متولد شد!","با کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها، دوستان و ۲۱ تم. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮"]]}
+/* Welcome bell (owner 2026-12-28: «تا یک روز اول ثبت نام هر نفر
+   پیام خوش‌آمد داخل زنگوله رو نشونش بده»): the welcome messages
+   show only in the first 24 hours after THIS player's signup, then
+   leave the bell by themselves. Guests have not registered yet, so
+   they only get the make-an-account prompt. The signup instant is
+   the earliest known of profiles.created_at / Auth created_at /
+   the signup-time fallback; unknown or long-future dates hide it
+   instead of showing welcome forever. */
+const WELCOME_WINDOW_MS=24*60*60*1000;
+function welcomeVisible(now=Date.now()){
+ const u=me();if(!u)return false;
+ let stored="";try{stored=localStorage.getItem("pubgWelcomeSince:"+meId)||""}catch(e){}
+ const times=[u.createdAt,stored].map(x=>Date.parse(x||""))
+  .filter(t=>Number.isFinite(t)&&t<=now+5*60*1000);
+ if(!times.length)return false;
+ const age=now-Math.min(...times);
+ return age>=-5*60*1000&&age<WELCOME_WINDOW_MS}
+function welcomeNotifs(){const u=me();if(!u||!welcomeVisible())return[];
+ return[
+ [`🎉 به Pubg console خوش اومدی، ${u.displayName}!`,"اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆","welcome:"+meId],
+ ["✨ سایت تازه متولد شد!","با کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها، دوستان و ۲۱ تم. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome-site:"+meId]]}
 function notifs(){const n=welcomeNotifs();
- if(!me()){n.push(["🪖 هنوز حساب نداری؟","یه حساب بساز تا توی کاستوم‌ها ثبت‌نام کنی، درخواست مپ بدی و اسکواد و دوست پیدا کنی."]);return n}
- db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن"]));
- db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).forEach(r=>n.push(["درخواست عضویت اسکواد",db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن"]));
- Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{const p=autoCustomPlan(mode,g);if(p.accepted)n.push(["✅ کاستوم خودکار تأیید شد",`${MODES[mode].name} (${g==="pc"?"PC":"کنسول"}) با ${p.people} نفر به ۶ درخواست رسید و میوز بدون تأیید مدیر قبولش کرد. مپ رأی‌گیری/قرعه‌کشی ${p.map}، تاریخ ${autoPlanDateText(p)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(p.time)}. هم‌کلنی‌ها هم‌تیمی‌ان؛ تیم‌بندی زیر همون کاستوم توی صفحه تورنمنته. بعد از بازی، فقط Amirooo91 و لیدرهای اسکواد عکس نتیجه را بفرستند تا اسکور اضافه شود؛ بقیه بازیکن‌ها عکس را به لیدرشان بدهند.`])}));
- Object.entries(db.votes||{}).reduce((a,[,c])=>(a[c]=(a[c]||0)+1,a),{});["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].forEach(c=>{if(pollAutoAccepted(c))n.push(["✅ درخواست کاستوم خودکار تأیید شد",`${c} به ۶ درخواست رسید و خودکار قبول شد؛ مدیر لازم نیست تأییدش کند.`])});
- if(!nextAutoCustom()&&db.settings.start)n.push(["زمان تورنمنت",new Date(db.settings.start).toLocaleString("fa-IR")]);
+ if(!me()){n.push(["🪖 هنوز حساب نداری؟","یه حساب بساز تا توی کاستوم‌ها ثبت‌نام کنی، درخواست مپ بدی و اسکواد و دوست پیدا کنی.","guest-register"]);return n}
+ db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن","friend-req:"+r.id]));
+ db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).forEach(r=>n.push(["درخواست عضویت اسکواد",db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن","squad-req:"+r.id]));
+ Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{const p=autoCustomPlan(mode,g);if(p.accepted)n.push(["✅ کاستوم خودکار تأیید شد",`${MODES[mode].name} (${g==="pc"?"PC":"کنسول"}) با ${p.people} نفر به ۶ درخواست رسید و میوز بدون تأیید مدیر قبولش کرد. مپ رأی‌گیری/قرعه‌کشی ${p.map}، تاریخ ${autoPlanDateText(p)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(p.time)}. هم‌کلنی‌ها هم‌تیمی‌ان؛ تیم‌بندی زیر همون کاستوم توی صفحه تورنمنته. بعد از بازی، فقط Amirooo91 و لیدرهای اسکواد عکس نتیجه را بفرستند تا اسکور اضافه شود؛ بقیه بازیکن‌ها عکس را به لیدرشان بدهند.`,"auto-custom:"+mode+":"+g+":"+p.map+":"+p.time+":"+(p.date?p.date.toISOString():"")])}));
+ Object.entries(db.votes||{}).reduce((a,[,c])=>(a[c]=(a[c]||0)+1,a),{});["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].forEach(c=>{if(pollAutoAccepted(c))n.push(["✅ درخواست کاستوم خودکار تأیید شد",`${c} به ۶ درخواست رسید و خودکار قبول شد؛ مدیر لازم نیست تأییدش کند.`,"poll-auto:"+c])});
+ if(!nextAutoCustom()&&db.settings.start)n.push(["زمان تورنمنت",new Date(db.settings.start).toLocaleString("fa-IR"),"tournament:"+db.settings.start]);
  return n}
+/* Seen state is per account and by stable id, so the welcome leaving
+   after day one can never swallow the badge of a later notification,
+   and a new account on the same phone still sees its own welcome. */
+const notifId=n=>String(n[2]||(n[0]+"|"+n[1]));
+const notifSeenKey=()=>"pubgNotifSeenIds:"+(meId||"guest");
+function notifSeenIds(list){
+ try{const raw=localStorage.getItem(notifSeenKey());
+  if(raw)return new Set(JSON.parse(raw)||[]);
+  /* Migrate the old count-based seen mark only when no welcome is
+     showing; a first-day player must not inherit another account's
+     seen count on a shared phone. */
+  const oldCount=Number(localStorage.getItem("pubgNotifSeen")||0);
+  if(oldCount>0&&!list.some(n=>String(n[2]||"").startsWith("welcome")))
+   return new Set(list.slice(0,oldCount).map(notifId));
+ }catch(e){}
+ return new Set()}
+function unseenNotifCount(list=notifs()){
+ const seen=notifSeenIds(list);
+ return list.filter(n=>!seen.has(notifId(n))).length}
+function markNotifsSeen(list=notifs()){
+ try{localStorage.setItem(notifSeenKey(),JSON.stringify(list.map(notifId)));
+  localStorage.setItem("pubgNotifSeen",String(list.length))}catch(e){}
+ syncTop()}
+function showNotifs(){const list=notifs();
+ showPanel("<h2>🔔 اعلان‌ها</h2>"+(list.length?list.map(([t,d])=>`<div class="match"><b>${esc(t)}</b><p class="muted">${esc(d)}</p></div>`).join(""):'<p class="muted">اعلان تازه‌ای نیست.</p>'));
+ markNotifsSeen(list)}
 function toast(t){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
 function showPanel(html){closePanel();const p=document.createElement("div");p.className="panel";p.id="advPanel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.innerHTML=html+'<p><button class="btn2" onclick="closePanel()">بستن</button></p>';document.body.appendChild(p);p.querySelector("button")?.focus()}
 function closePanel(){$("#advPanel")?.remove()}
-function showNotifs(){showPanel("<h2>🔔 اعلان‌ها</h2>"+notifs().map(([t,d])=>`<div class="match"><b>${esc(t)}</b><p class="muted">${esc(d)}</p></div>`).join(""));localStorage.setItem("pubgNotifSeen",String(notifs().length));syncTop()}
 function globalSearch(q){q=q.trim().toLowerCase();if(!q)return closePanel();
  const us=db.users.filter(u=>(u.displayName+" "+u.platform+" "+(u.pubgId||"")).toLowerCase().includes(q));
  const sq=db.squads.filter(s=>s.name.toLowerCase().includes(q));const mp=MAPDATA.filter(m=>m[0].toLowerCase().includes(q));
@@ -119,7 +162,7 @@ const _board2=board;board=function(){return _board2()+fraggersHTML()};
 const _squads=squads;squads=function(){return recruitingHTML()+_squads()};
 const _profile=profile;profile=function(){const u=me();if(!u)return _profile();const r=rankOf(scoreOf(u.id));
  return _profile()+`<section class="card"><h2>${r[0]} رنک من: ${r[1]}</h2><p class="muted">امتیاز فعلی: <b>${scoreOf(u.id)} ⭐</b> · چالش‌های امروز: <b>${dailyDoneCount()} از ۳</b> · 🔥 ${dailyStreak()} روز پیاپی</p><button class="btn" onclick="showDaily()">🎯 چالش‌های روزانه</button></section>`};
-function syncTop(){const b=$("#notifBadge");if(!b)return;const n=Math.max(0,notifs().length-Number(localStorage.getItem("pubgNotifSeen")||0));b.textContent=n;b.style.display=n?"flex":"none"}
+function syncTop(){const b=$("#notifBadge");if(!b)return;const n=unseenNotifCount();b.textContent=n>9?"9+":n;b.style.display=n?"flex":"none"}
 function syncTabs(){const bar=$("#tabbar");if(!bar)return;const btns=[...document.querySelectorAll("#nav button")];
  bar.innerHTML=btns.map(b=>{const v=b.dataset.view,on=b.classList.contains("on");const label=b.textContent.trim();
   return `<button class="tabBtn${on?" on":""}" data-view="${v}" ${on?'aria-current="page"':""} onclick="go('${v}')"><span class="ic">${b.querySelector(".ic")?.textContent||""}</span>${esc(label.replace(b.querySelector(".ic")?.textContent||"","").trim())}</button>`}).join("");

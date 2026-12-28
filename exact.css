@@ -12,7 +12,7 @@ h1,h2,h3,p{margin:0}.muted{color:var(--mut)}.small{font-size:12px}.en{direction:
 .logo{text-align:center;line-height:1}.logo b{font-size:27px;letter-spacing:2px;font-weight:900}.logo small{display:block;font-size:8px;letter-spacing:4px;color:#cfd8f2}
 .dailyPill{display:flex;align-items:center;gap:6px;border:1.5px solid #ff9100;border-radius:10px;padding:7px 10px;font-weight:800;font-size:13px;background:#5a3b00;box-shadow:0 0 12px #ff910055;position:relative}
 .dailyPill .n{position:absolute;top:-7px;inset-inline-start:-7px;background:#ff1744;color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:grid;place-items:center}
-.bell{font-size:20px;position:relative}.bell:after{content:"";position:absolute;top:0;inset-inline-end:0;width:8px;height:8px;border-radius:50%;background:#ff1744}
+.bell{font-size:20px;position:relative}#notifBadge{position:absolute;top:-5px;inset-inline-end:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#ff1744;color:#fff;font-size:11px;font-weight:900;line-height:1;align-items:center;justify-content:center;box-shadow:0 2px 8px #ff174488}
 /* Console/PC toggle */
 .plat{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#354a7d;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
 .plat button{padding:9px;font-weight:900;font-size:16px;color:#dbe4ff;display:flex;align-items:center;justify-content:center;gap:7px}
