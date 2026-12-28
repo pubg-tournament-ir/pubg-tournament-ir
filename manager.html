@@ -1,27 +1,140 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin Dashboard · PUBG CONSOLE / PC</title>
-<style>body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#fff7ed;color:#2b1a08;padding:18px}.wrap{max-width:900px;margin:auto}.card{background:#ffffff;border:1px solid #fed7aa;box-shadow:0 6px 20px #ea580c14;border-radius:16px;padding:16px;margin:14px 0}input,select{width:100%;padding:12px;margin:7px 0;border-radius:12px;border:1px solid #fdba74;background:#ffffff;color:#2b1a08}button,a.btn{background:linear-gradient(180deg,#ffb020,#f97316);color:#3a1800;border:0;border-radius:12px;padding:12px 18px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}.muted{color:#7c5a3a}.err{color:#dc2626}img{max-width:100%;border-radius:12px}.voteRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #fed7aa;border-radius:12px;margin:8px 0;background:#fff}.voteRow.top{border:2px solid #f97316;background:linear-gradient(135deg,#fff7ed,#ffedd5);box-shadow:0 6px 18px #ea580c26}.voteRow .n{font-weight:900;color:#c2410c}</style></head><body><main class="wrap">
-<section id="gate" class="card"><h1>🔐 پنل مدیریت</h1><p>رمز ورود مدیر رو بزن:</p><input id="pw" type="password" autocomplete="current-password"><button onclick="check()">ورود</button><p id="err" class="err"></p></section>
-<section id="panel" class="card" style="display:none"><h1>Admin Dashboard · پنل مدیریت</h1><p class="muted">داده‌های مشترک Supabase را نشان می‌دهد (اگر وصل باشد). تنظیمات/تأیید نتیجه از این پنل عمومی نوشته نمی‌شود؛ از Table Editor سوپابیس انجام شود.</p>
-<label>زمان شروع تورنمنت (فقط پشتیبان؛ کاستوم بالای ۱۲ نفر خودکار زمان می‌گیرد)</label><input id="start" type="datetime-local"><label>مپ پشتیبان (مپ کاستوم خودکار از رأی‌ها انتخاب می‌شود)</label><input id="map" placeholder="مثلاً Miramar"><label>ظرفیت Battle Royale</label><select id="battleCap"><option>32</option><option>64</option></select><button onclick="saveSettings()">ذخیره تنظیمات</button>
-<section class="card"><h2>🎯 Daily Challenges · چالش‌های روزانه</h2>
-<label>Title · عنوان چالش</label><input id="chTitle" placeholder="e.g. Headshot Hunter">
-<label>Description · توضیح</label><input id="chDesc" placeholder="Mission description">
-<label>Date · تاریخ</label><input id="chDate" type="date">
-<button onclick="saveChallenge()">Save Challenge · ذخیره چالش</button><p id="chMsg" class="muted"></p></section>
-<section class="card"><h2>🗺️ Maps &amp; Modes · نقشه‌ها و مودها</h2>
-<p class="muted">Maps: Erangel, Miramar, Sanhok, Vikendi, Taego, Deston, Rondo, Karakin, Paramo (+ Haven, Warehouse in tournaments).<br>
-Modes: Solo, Duo, Squad, TPP, FPP, Ranked, Casual + Deathmatch, Instate Battle Royale, Battle Royale.<br>
-Map/mode changes are code + Supabase settings; tournament map/capacity above. No prizes anywhere.</p></section>
-<section class="card"><h2>🗺️ رأی‌گیری مپ — بیشترین درخواست</h2>
-<p class="muted">فقط درخواست بازیکن‌هایی شمرده می‌شود که در همان مود تورنمنت ثبت‌نام کرده‌اند. میوز مپ پررأی را خودش خودکار انتخاب می‌کند؛ مدیر لازم نیست تأیید یا ذخیره کند.</p>
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f97316"><title>پنل مدیریت Pubg console · Admin Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#fff7ed;--soft:#ffedd5;--card:#ffffff;--line:#fed7aa;--line2:#fdba74;--mid:#fb923c;--accent:#f97316;--gold:#ea580c;--head:#c2410c;--deep:#431407;--txt:#2b1a08;--mut:#7c5a3a;--sel:linear-gradient(135deg,#ffd166,#ff8a00 48%,#f97316);--onSel:#3a1800;--shadow:0 10px 30px rgba(234,88,12,.10),0 2px 8px rgba(67,20,7,.05);--shadow-lg:0 22px 55px rgba(234,88,12,.18),0 4px 14px rgba(67,20,7,.07);--r:22px}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Vazirmatn,Tahoma,Arial,sans-serif;color:var(--txt);min-height:100dvh;padding:14px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(28px + env(safe-area-inset-bottom));overflow-x:clip;background:radial-gradient(720px 380px at 92% -6%,#ffedd5,transparent 65%),radial-gradient(640px 420px at -8% 38%,#ffedd5b3,transparent 65%),radial-gradient(700px 420px at 105% 108%,#fed7aa99,transparent 65%),linear-gradient(180deg,#ffffff,#fff7ed 46%,#ffedd5)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(#ea580c08 1px,transparent 1px),linear-gradient(90deg,#ea580c08 1px,transparent 1px);background-size:34px 34px;mask-image:radial-gradient(75% 55% at 50% 0%,#000,transparent)}
+.wrap{max-width:1020px;margin:auto;position:relative}
+h1,h2{margin:0;line-height:1.35}
+p{line-height:2}
+.muted{color:var(--mut)}
+.err{color:#dc2626;font-weight:800;min-height:1.6em;margin:8px 0 0}
+img{max-width:100%;border-radius:16px}
+::selection{background:#fdba74}
+/* ---------- gate ---------- */
+#gate{max-width:430px;margin:min(9vh,72px) auto 0;background:linear-gradient(180deg,#fff,#fff7ed);border:1.5px solid var(--line2);border-radius:30px;padding:34px 26px 28px;text-align:center;box-shadow:var(--shadow-lg);position:relative;overflow:hidden;animation:rise .5s ease both}
+#gate:before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--sel)}
+.orb{width:86px;height:86px;margin:2px auto 14px;border-radius:28px;display:grid;place-items:center;font-size:42px;background:var(--sel);box-shadow:0 16px 34px rgba(249,115,22,.38),inset 0 2px 0 #ffffffb3;transform:rotate(-4deg)}
+#gate .brand{font-weight:900;letter-spacing:.14em;font-size:12px;color:var(--head);direction:ltr}
+#gate h1{font-size:29px;font-weight:900;color:var(--deep);margin-top:4px}
+#gate .sub{color:var(--mut);margin:6px 0 18px;font-size:14.5px}
+#gate button{width:100%;margin-top:12px}
+/* ---------- panel chrome ---------- */
+#panel{animation:rise .45s ease both}
+.topbar{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:50;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1.5px solid var(--line);border-radius:20px;padding:10px 14px;box-shadow:var(--shadow)}
+.topbar .logo{width:46px;height:46px;flex:none;border-radius:15px;display:grid;place-items:center;font-size:23px;background:var(--sel);box-shadow:0 8px 20px rgba(249,115,22,.35),inset 0 1px 0 #ffffffb3}
+.topbar .t{min-width:0;flex:1}
+.topbar .t b{display:block;font-size:16.5px;font-weight:900;color:var(--deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .t span{display:block;font-size:12px;color:var(--mut);font-weight:700;direction:ltr;text-align:right;letter-spacing:.06em}
+.badge{flex:none;background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1.5px solid var(--line2);color:var(--head);font-weight:900;font-size:12.5px;border-radius:999px;padding:6px 12px}
+.topbar a.btn{flex:none;padding:9px 14px;font-size:13.5px}
+.hero{position:relative;margin-top:16px;border-radius:28px;overflow:hidden;border:1.5px solid var(--line2);box-shadow:var(--shadow-lg);color:#fff;background:#431407}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;opacity:.92}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(270deg,rgba(67,20,7,.88) 8%,rgba(154,52,18,.62) 52%,rgba(249,115,22,.18)),linear-gradient(0deg,rgba(67,20,7,.55),transparent 55%)}
+.hero .in{position:relative;padding:30px 26px 24px}
+.hero .kick{display:inline-block;background:var(--sel);color:var(--onSel);font-weight:900;font-size:12.5px;border-radius:999px;padding:5px 13px;box-shadow:0 6px 18px rgba(249,115,22,.45)}
+.hero h1{font-size:clamp(27px,6vw,40px);font-weight:900;margin-top:12px;text-shadow:0 3px 18px rgba(0,0,0,.35)}
+.hero h1 .g{color:#ffb020}
+.hero p{margin:8px 0 0;max-width:640px;color:#fff7ed;font-size:14.5px}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.quick::-webkit-scrollbar{display:none}
+.quick a{flex:none;text-decoration:none;font-weight:900;font-size:13.5px;color:#7c2d12;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:9px 15px;box-shadow:0 4px 12px rgba(234,88,12,.08);transition:transform .18s,border-color .18s,box-shadow .18s}
+.quick a:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 10px 22px rgba(249,115,22,.22)}
+/* ---------- cards & forms ---------- */
+.card{background:linear-gradient(180deg,#ffffff,#fffaf3);border:1.5px solid var(--line);border-radius:var(--r);padding:20px;margin:16px 0;box-shadow:var(--shadow);scroll-margin-top:96px;position:relative}
+.card:before{content:"";position:absolute;inset:0 22px auto;height:3px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,transparent,var(--mid),var(--accent),transparent);opacity:.75}
+.card .head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.card .ic{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:23px;background:linear-gradient(145deg,#fff7ed,#ffedd5);border:1.5px solid var(--line2);box-shadow:inset 0 1px 0 #fff,0 6px 14px rgba(234,88,12,.12)}
+.card h2{font-size:19px;font-weight:900;color:var(--deep)}
+.card .en{display:block;font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--head);direction:ltr;text-align:right;text-transform:uppercase}
+.card>.muted,.card .desc{margin:4px 0 12px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:4px 14px}
+@media(min-width:720px){.grid{grid-template-columns:1fr 1fr}.grid .full{grid-column:1/-1}}
+label{display:block;font-weight:800;font-size:13.5px;color:#7c2d12;margin:10px 0 0}
+input,select{width:100%;padding:13px 15px;margin:7px 0 4px;border-radius:15px;border:1.5px solid var(--line2);background:#fff;color:var(--txt);font:inherit;font-size:16px;transition:border-color .18s,box-shadow .18s}
+input::placeholder{color:#c49a72}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(249,115,22,.18)}
+button,a.btn{background:var(--sel);color:var(--onSel);border:1.5px solid #ff8a00;border-radius:15px;padding:12px 20px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 8px 20px rgba(249,115,22,.30),inset 0 1px 0 #ffffffa6;transition:transform .16s,box-shadow .16s,filter .16s;touch-action:manipulation}
+button:hover,a.btn:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 13px 28px rgba(249,115,22,.38),inset 0 1px 0 #ffffffa6}
+button:active,a.btn:active{transform:translateY(0)}
+button:disabled{background:#ffedd5;color:#c49a72;border-color:var(--line);box-shadow:none;cursor:not-allowed;transform:none}
+button.ghost,a.btn.ghost{background:#fff;color:var(--head);border-color:var(--line2);box-shadow:0 5px 14px rgba(234,88,12,.10)}
+button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chips span{background:#fff7ed;border:1.5px solid var(--line);color:#7c2d12;font-weight:800;font-size:12.5px;border-radius:999px;padding:5px 11px;direction:ltr}
+/* ---------- dynamic rows ---------- */
+.voteRow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 15px;border:1.5px solid var(--line);border-radius:17px;margin:9px 0;background:#fff;box-shadow:0 4px 13px rgba(234,88,12,.06);line-height:1.9;overflow-wrap:anywhere}
+.voteRow.top{border:2px solid var(--accent);background:linear-gradient(135deg,#fff7ed,#ffedd5);box-shadow:0 10px 24px rgba(249,115,22,.20)}
+.voteRow .n{font-weight:900;color:var(--head);white-space:nowrap}
+.voteRow button{padding:8px 14px;font-size:13.5px;border-radius:12px}
+.voteRow a{color:var(--head);font-weight:900}
+#reports p{margin:6px 0;font-size:15px}
+#reports b{color:var(--head)}
+#data{margin-top:6px}
+#data h2{font-size:19px;font-weight:900;color:var(--deep);margin:22px 4px 10px;display:flex;align-items:center;gap:9px}
+#data h2:before{content:"";width:9px;height:24px;border-radius:5px;background:var(--sel);box-shadow:0 4px 10px rgba(249,115,22,.35)}
+#data>p{background:#fff;border:1.5px solid var(--line);border-radius:15px;padding:11px 15px;margin:8px 0;box-shadow:0 4px 12px rgba(234,88,12,.05);overflow-wrap:anywhere}
+#data .card{margin:10px 0}
+.footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:22px 0 4px;padding:18px 20px;background:linear-gradient(135deg,#431407,#7c2d12);border-radius:var(--r);color:#ffedd5;box-shadow:var(--shadow-lg)}
+.footer b{color:#fff}
+.footer .muted{color:#fdba74;font-size:13px}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(max-width:560px){body{padding:10px;padding-bottom:calc(22px + env(safe-area-inset-bottom))}.card{padding:17px 15px;border-radius:20px}.hero .in{padding:24px 18px 20px}.topbar .badge{display:none}.topbar a.btn{padding:8px 11px}button,a.btn{padding:12px 16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body><main class="wrap">
+<section id="gate"><div class="orb">🪖</div><div class="brand">PUBG CONSOLE · PC</div><h1>پنل مدیریت</h1><p class="sub">فقط مدیر سایت؛ رمز ورود رو بزن 🔐</p><input id="pw" type="password" autocomplete="current-password" placeholder="رمز مدیر" aria-label="رمز مدیر"><button onclick="check()">ورود به پنل ←</button><p id="err" class="err" role="alert"></p></section>
+<section id="panel" style="display:none">
+<div class="topbar"><div class="logo">🪖</div><div class="t"><b>پنل مدیریت Pubg console</b><span>ADMIN DASHBOARD · CONSOLE / PC</span></div><span class="badge">👑 مدیر</span><a class="btn ghost" href="./">بازگشت به سایت</a></div>
+<div class="hero"><img src="art/hero.jpg" alt=""><div class="shade"></div><div class="in"><span class="kick">🎮 تورنمنت پابجی ایران · کنسول و PC</span><h1>سلام مدیر! <span class="g">همه‌چیز اینجاست</span> 🧡</h1><p>داده‌های مشترک Supabase را نشان می‌دهد (اگر وصل باشد). کاستوم بالای ۱۲ نفر خودش خودکار قبول می‌شود و مپ، تاریخ و ساعتش از رأی بازیکن‌ها انتخاب می‌شود؛ تنظیمات و تأیید نتیجه از این پنل عمومی نوشته نمی‌شود و از Table Editor سوپابیس انجام می‌شود.</p></div></div>
+<nav class="quick" aria-label="دسترسی سریع">
+<a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-chat">💬 چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
+</nav>
+<section class="card" id="sec-settings"><div class="head"><div class="ic">⚙️</div><div><span class="en">Tournament Settings</span><h2>تنظیمات تورنمنت</h2></div></div>
+<p class="muted desc">این‌ها فقط پشتیبان‌اند؛ کاستوم بالای ۱۲ نفر خودش زمان، مپ و ساعت می‌گیرد.</p>
+<div class="grid">
+<div><label>زمان شروع تورنمنت (پشتیبان)</label><input id="start" type="datetime-local"></div>
+<div><label>مپ پشتیبان (مپ کاستوم از رأی‌ها انتخاب می‌شود)</label><input id="map" placeholder="مثلاً Miramar"></div>
+<div><label>ظرفیت Battle Royale</label><select id="battleCap"><option>32</option><option>64</option></select></div>
+</div>
+<div class="actions"><button onclick="saveSettings()">💾 ذخیره تنظیمات</button></div></section>
+<section class="card" id="sec-challenge"><div class="head"><div class="ic">🎯</div><div><span class="en">Daily Challenges</span><h2>چالش‌های روزانه</h2></div></div>
+<div class="grid">
+<div><label>Title · عنوان چالش</label><input id="chTitle" placeholder="e.g. Headshot Hunter"></div>
+<div><label>Date · تاریخ</label><input id="chDate" type="date"></div>
+<div class="full"><label>Description · توضیح</label><input id="chDesc" placeholder="Mission description"></div>
+</div>
+<div class="actions"><button onclick="saveChallenge()">Save Challenge · ذخیره چالش</button></div><p id="chMsg" class="muted"></p></section>
+<section class="card" id="sec-maps"><div class="head"><div class="ic">🗺️</div><div><span class="en">Maps &amp; Modes</span><h2>نقشه‌ها و مودها</h2></div></div>
+<p class="muted desc">تغییر مپ و مود از کد و تنظیمات Supabase است؛ مپ و ظرفیت تورنمنت بالاتر تنظیم می‌شود. هیچ جایزه‌ای در سایت نیست؛ رقابت فقط دوستانه است.</p>
+<div class="chips"><span>Erangel</span><span>Miramar</span><span>Sanhok</span><span>Vikendi</span><span>Taego</span><span>Deston</span><span>Rondo</span><span>Karakin</span><span>Paramo</span><span>Haven</span><span>Warehouse</span></div>
+<div class="chips"><span>Solo</span><span>Duo</span><span>Squad</span><span>TPP</span><span>FPP</span><span>Ranked</span><span>Casual</span><span>Deathmatch</span><span>Instate Battle Royale</span><span>Battle Royale</span><span>Sniper</span></div></section>
+<section class="card" id="sec-mapvotes"><div class="head"><div class="ic">🏆</div><div><span class="en">Map Vote</span><h2>رأی‌گیری مپ — بیشترین درخواست</h2></div></div>
+<p class="muted desc">فقط درخواست بازیکن‌هایی شمرده می‌شود که در همان مود تورنمنت ثبت‌نام کرده‌اند. میوز مپ پررأی را خودش خودکار انتخاب می‌کند؛ مدیر لازم نیست تأیید یا ذخیره کند.</p>
 <div id="mapVotes"></div></section>
-<section class="card"><h2>🎧 پیام‌های پشتیبانی</h2><p class="muted">پیام بازیکن‌ها از بخش پشتیبانی سایت اینجا می‌آید. اگر خالی بود، جدول support_messages را در Supabase Table Editor ببین (خواندن عمومی برای امنیت بسته است).</p><div id="supportMsgs"><p class="muted">در حال خواندن…</p></div><button onclick="pullSupport()">🔄 تازه‌سازی پیام‌ها</button></section>
-<section class="card"><h2>🎬 ویدیوهای بازیکن‌ها</h2><p class="muted">ویدیوهای آپلودشده (حداکثر ۱ دقیقه). برای مخفی/حذف یک ویدیو: در Supabase ← Table Editor ← player_videos مقدار approved را false کن یا ردیف را حذف کن و فایل را از Storage ← player-videos پاک کن.</p><div id="playerVideos"><p class="muted">در حال خواندن…</p></div><button onclick="pullVideos()">🔄 تازه‌سازی ویدیوها</button></section>
-<section class="card"><h2>💬 چت سراسری</h2><p class="muted">آخرین پیام‌های چت سراسری. برای مخفی/حذف پیام: در Supabase ← Table Editor ← global_chat_messages مقدار approved را false کن یا ردیف را حذف کن.</p><div id="chatMsgs"><p class="muted">در حال خواندن…</p></div><button onclick="pullChat()">🔄 تازه‌سازی چت</button></section>
-<section class="card"><h2>✅ تأیید خودکار کاستوم، 🗺️ مپ، 📅 تاریخ، 🕘 ساعت و 📸 عکس نتیجه</h2><p class="muted">هر کاستوم (هر مود، کنسول و PC جدا) که <b>بیشتر از ۱۲ نفر</b> درخواست/ثبت‌نام بگیرد، میوز خودش <b>خودکار قبولش می‌کند و از مدیر دسترسی نمی‌گیرد</b>؛ مپ پررأی را انتخاب می‌کند، تاریخ را <b>روز بعد</b> می‌گذارد و از ۵ ساعت (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) ساعت پررأی بازیکن‌ها را انتخاب می‌کند. بعد از کاستوم، <b>لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی حتماً باید عکس نتیجه را بفرستد</b> تا اسکور اضافه شود؛ نتیجه بدون عکس در سایت ارسال نمی‌شود و نباید تأیید شود.</p><div id="autoCustoms"></div></section>
-<section class="card"><h2>🎲 قرعه‌کشی دثمچ و 🔭 کاستوم اسنایپر</h2><p class="muted">اسکوادهای واردشده به قرعه‌کشی دثمچ در Supabase ← Table Editor ← deathmatch_draw_entries هستن؛ برای حذف یک اسکواد ردیفش را پاک کن و برای ریست قرعه، seed در deathmatch_draw_state را عوض کن. ثبت‌نام کاستوم Sniper مثل بقیه مودها در registrations با mode=sniper می‌آید. چت صوتی اسکواد ضبط نمی‌شود و از پنل قابل شنیدن نیست.</p></section>
-<section class="card"><h2>🛡️ چت اسکوادها (خصوصی)</h2><p class="muted">چت هر اسکواد خصوصیه و فقط اعضای همان اسکواد می‌بیننش؛ از این پنل خوانده نمی‌شه. برای مخفی/حذف پیام: در Supabase ← Table Editor ← squad_chat_messages مقدار approved را false کن یا ردیف را حذف کن. رهبر هر اسکواد هم می‌تونه پیام‌های اسکواد خودش رو حذف کنه.</p></section>
-<section class="card"><h2>📊 Reports · گزارش‌ها</h2><div id="reports"></div></section><div id="data"></div><p><button onclick="backup()">دانلود فایل بک‌آپ سایت</button> <a class="btn" href="./">بازگشت به سایت</a></p></section></main>
+<section class="card" id="sec-support"><div class="head"><div class="ic">🎧</div><div><span class="en">Support Messages</span><h2>پیام‌های پشتیبانی</h2></div></div>
+<p class="muted desc">پیام بازیکن‌ها از بخش پشتیبانی سایت اینجا می‌آید. اگر خالی بود، جدول support_messages را در Supabase Table Editor ببین (خواندن عمومی برای امنیت بسته است).</p>
+<div id="supportMsgs"><p class="muted">در حال خواندن…</p></div><div class="actions"><button class="ghost" onclick="pullSupport()">🔄 تازه‌سازی پیام‌ها</button></div></section>
+<section class="card" id="sec-videos"><div class="head"><div class="ic">🎬</div><div><span class="en">Player Videos</span><h2>ویدیوهای بازیکن‌ها</h2></div></div>
+<p class="muted desc">ویدیوهای آپلودشده (حداکثر ۱ دقیقه). برای مخفی/حذف یک ویدیو: در Supabase ← Table Editor ← player_videos مقدار approved را false کن یا ردیف را حذف کن و فایل را از Storage ← player-videos پاک کن.</p>
+<div id="playerVideos"><p class="muted">در حال خواندن…</p></div><div class="actions"><button class="ghost" onclick="pullVideos()">🔄 تازه‌سازی ویدیوها</button></div></section>
+<section class="card" id="sec-chat"><div class="head"><div class="ic">💬</div><div><span class="en">Global Chat</span><h2>چت سراسری</h2></div></div>
+<p class="muted desc">آخرین پیام‌های چت سراسری. برای مخفی/حذف پیام: در Supabase ← Table Editor ← global_chat_messages مقدار approved را false کن یا ردیف را حذف کن.</p>
+<div id="chatMsgs"><p class="muted">در حال خواندن…</p></div><div class="actions"><button class="ghost" onclick="pullChat()">🔄 تازه‌سازی چت</button></div></section>
+<section class="card" id="sec-auto"><div class="head"><div class="ic">✅</div><div><span class="en">Auto Custom · Map · Date · Time · Photo</span><h2>تأیید خودکار کاستوم و عکس نتیجه</h2></div></div>
+<p class="muted desc">هر کاستوم (هر مود، کنسول و PC جدا) که <b>بیشتر از ۱۲ نفر</b> درخواست/ثبت‌نام بگیرد، میوز خودش <b>خودکار قبولش می‌کند و از مدیر دسترسی نمی‌گیرد</b>؛ مپ پررأی را انتخاب می‌کند، تاریخ را <b>روز بعد</b> می‌گذارد و از ۵ ساعت (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) ساعت پررأی بازیکن‌ها را انتخاب می‌کند. بعد از کاستوم، <b>لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی حتماً باید عکس نتیجه را بفرستد</b> تا اسکور اضافه شود؛ نتیجه بدون عکس در سایت ارسال نمی‌شود و نباید تأیید شود. 📸</p>
+<div id="autoCustoms"></div></section>
+<section class="card" id="sec-draw"><div class="head"><div class="ic">🎲</div><div><span class="en">Deathmatch Draw · Sniper</span><h2>قرعه‌کشی دثمچ و کاستوم اسنایپر</h2></div></div>
+<p class="muted desc">اسکوادهای واردشده به قرعه‌کشی دثمچ در Supabase ← Table Editor ← deathmatch_draw_entries هستن؛ برای حذف یک اسکواد ردیفش را پاک کن و برای ریست قرعه، seed در deathmatch_draw_state را عوض کن. ثبت‌نام کاستوم Sniper مثل بقیه مودها در registrations با mode=sniper می‌آید. چت صوتی اسکواد ضبط نمی‌شود و از پنل قابل شنیدن نیست.</p></section>
+<section class="card" id="sec-squadchat"><div class="head"><div class="ic">🛡️</div><div><span class="en">Squad Chat · Private</span><h2>چت اسکوادها (خصوصی)</h2></div></div>
+<p class="muted desc">چت هر اسکواد خصوصیه و فقط اعضای همان اسکواد می‌بیننش؛ از این پنل خوانده نمی‌شه. برای مخفی/حذف پیام: در Supabase ← Table Editor ← squad_chat_messages مقدار approved را false کن یا ردیف را حذف کن. رهبر هر اسکواد هم می‌تونه پیام‌های اسکواد خودش رو حذف کنه.</p></section>
+<section class="card" id="sec-reports"><div class="head"><div class="ic">📊</div><div><span class="en">Reports</span><h2>گزارش‌ها</h2></div></div><div id="reports"></div></section>
+<div id="data"></div>
+<div class="footer"><div><b>Pubg console 🪖</b><div class="muted">بک‌آپ بدون یوزرنیم و رمز بازیکن‌هاست.</div></div><div class="actions" style="margin:0"><button onclick="backup()">⬇️ دانلود فایل بک‌آپ سایت</button><a class="btn ghost" href="./">بازگشت به سایت</a></div></div>
+</section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script>
 const H="5c0d6c6c2f24a2a601c711d083041c1583990eeba336f097857dd1d035b43579";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -35,7 +148,7 @@ function nameOf(id){return esc(db.users.find(u=>u.id===id)?.displayName||"باز
 function renderData(){document.getElementById("data").innerHTML=`<h2>ثبت‌نام‌کنندگان</h2>${db.users.map(u=>`<p>${esc(u.displayName)} · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · درخواست مپ: ${esc(u.mapReq?u.mapReq.mode+" / "+u.mapReq.map:"-")} · ساعت: ${esc(u.timeReq?u.timeReq.mode+" / "+u.timeReq.time:"-")}</p>`).join("")||'<p class="muted">کسی نیست.</p>'}
 <h2>ثبت‌نام تورنمنت‌ها</h2>${db.regs.map(r=>`<p>${nameOf(r.userId)} · ${esc(r.mode)} · ${esc(r.platformGroup)} · ${r.size} نفر</p>`).join("")||'<p class="muted">ثبت‌نامی نیست.</p>'}
 <h2>نتایج منتظر تأیید</h2>${db.scores.map((s,i)=>`<div class="card"><p>${nameOf(s.userId)} · کیل ${s.kills} · اسیست ${s.assists} · مرگ ${s.deaths} · رتبه ${s.rankPoints} · ${s.approved?"تأیید شده":"منتظر"} · ${s.photoRole==="leader"?"👑 فرستنده: لیدر کاستوم":s.photoRole==="player"?"🎮 فرستنده: بازیکن حاضر در کاستوم":"فرستنده عکس مشخص نیست"} · ${s.photo?"📸 عکس نتیجه دارد":"⚠️ بدون عکس نتیجه — قابل تأیید نیست"}</p>${s.photo?`<img src="${s.photo}">`:""}<p><button ${s.photo?"":"disabled"} onclick="approve(${i},true)">تأیید</button> <button onclick="approve(${i},false)">رد</button></p></div>`).join("")||'<p class="muted">نتیجه‌ای نیست.</p>'}
-<h2>اسکوادها</h2>${db.squads.map(s=>`<p>${esc(s.name)} · ${s.members.length}/4 · کد ${esc(s.code)}</p>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}`}
+<h2>اسکوادها</h2>${db.squads.map(s=>`<p>${esc(s.name)} · ${s.members.length}/6 · کد ${esc(s.code)}</p>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}`}
 async function saveChallenge(){const title=document.getElementById("chTitle").value.trim(),desc=document.getElementById("chDesc").value.trim(),date=document.getElementById("chDate").value||new Date().toISOString().slice(0,10);
  if(!title)return alert("عنوان چالش را بنویس");
  const list=JSON.parse(localStorage.getItem("pubgManagerChallenges")||"[]");list.push({title,desc,date});localStorage.setItem("pubgManagerChallenges",JSON.stringify(list));
