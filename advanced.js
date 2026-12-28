@@ -1,10 +1,14 @@
 /* Advanced PUBG Iran community layer */
 const NEWS=[["کاستوم بعدی را شما انتخاب می‌کنید","در نظرسنجی بالای سایت رأی بدهید؛ Deathmatch، Instate Battle Royale یا Battle Royale.","art/mode-battle.jpg"],["اسکواد خودتان را بیاورید","هر بازیکن با اسکواد خودش می‌آید؛ اگر تیم ندارید از بخش اسکوادها درخواست تیم‌یابی بدهید.","art/mode-instate.jpg"],["کنسول و PC جدا","ثبت‌نام و لیدربورد کنسول و PC کاملاً جداست تا رقابت عادلانه بماند.","art/mode-deathmatch.jpg"]];
-function notifs(){if(!me())return[["به جامعه پابجی ایران خوش آمدی","حساب بساز تا ثبت‌نام و درخواست‌ها را اینجا ببینی."]];
- const n=[];db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن"]));
+function welcomeNotifs(){const u=me();return[
+ [`🎉 به Pubg console خوش اومدی${u?"، "+u.displayName:"، قهرمان"}!`,"اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆"],
+ ["✨ سایت تازه متولد شد!","با کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها، دوستان و ۲۱ تم. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮"]]}
+function notifs(){const n=welcomeNotifs();
+ if(!me()){n.push(["🪖 هنوز حساب نداری؟","یه حساب بساز تا توی کاستوم‌ها ثبت‌نام کنی، درخواست مپ بدی و اسکواد و دوست پیدا کنی."]);return n}
+ db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن"]));
  db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).forEach(r=>n.push(["درخواست عضویت اسکواد",db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن"]));
  if(db.settings.map)n.push(["مپ تورنمنت انتخاب شد",db.settings.map]);if(db.settings.start)n.push(["زمان تورنمنت",new Date(db.settings.start).toLocaleString("fa-IR")]);
- return n.length?n:[["اعلان تازه‌ای نیست","همه‌چیز مرتب است."]]}
+ return n}
 function toast(t){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
 function showPanel(html){closePanel();const p=document.createElement("div");p.className="panel";p.id="advPanel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.innerHTML=html+'<p><button class="btn2" onclick="closePanel()">بستن</button></p>';document.body.appendChild(p);p.querySelector("button")?.focus()}
 function closePanel(){$("#advPanel")?.remove()}
