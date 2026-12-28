@@ -2,9 +2,10 @@
    Old graphics layers (advanced.css/spec.css/screens.*) deleted.
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
-const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["profile","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"friends",register:"profile",auth:"profile",results:"board"}[view]||view;
- $("#nav").innerHTML=NAV5.map(([v,i,t])=>`<button type="button" class="${cur===v?"on":""}" onclick="go('${v==="profile"&&!me()?"auth":v}')"><span class="ic">${i}</span>${t}</button>`).join("")}
+const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["settings","⚙️","تنظیمات"]];
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"friends",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
+ $("#nav").innerHTML=NAV5.map(([v,i,t])=>`<button type="button" data-view="${v}" aria-label="${t}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${t}</button>`).join("")}
+const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v)};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
@@ -78,8 +79,8 @@ function mapVoteSection(){const lead=mapVoteTally()[0];
    return `<button type="button" class="chip ${sel?"sel":""}" aria-pressed="${sel}" onclick="mapReq('${k}','${mp}')">${mp}${sel?" ✓":""}${n?` <span class="voteN">${n} رأی</span>`:""}</button>`}).join("")}</div>`).join("")}
   ${leadHTML}</section>`}
 
-function auth(){const d=authDraft(),reg=authMode!=="login";const F=(ic,inner)=>`<div class="field"><span class="ic">${ic}</span>${inner}</div>`;
- return `${head(reg?"ثبت‌نام در تورنمنت":"ورود به حساب")}
+function auth(showHead=true){const d=authDraft(),reg=authMode!=="login";const F=(ic,inner)=>`<div class="field"><span class="ic">${ic}</span>${inner}</div>`;
+ return `${showHead?head(reg?"ثبت‌نام در تورنمنت":"ورود به حساب"):""}
  <div class="trophy"><div class="cup">🏆</div><p>${reg?"برای ثبت‌نام اطلاعات خود را وارد کنید":"خوش برگشتی؛ یوزرنیم و رمزت رو بزن"}</p></div>
  <div class="seg" role="group" aria-label="ثبت‌نام یا ورود">
   <button type="button" class="${reg?"on":""}" aria-pressed="${reg}" onclick="setAuthMode('register')">📝 ثبت‌نام</button>
@@ -190,12 +191,28 @@ function modesPage(){const pref=me()?localStorage.getItem("pubgModePref:"+meId)|
  <div class="mb"><p class="muted small">${m.desc} · ${m.maps.length} مپ</p>
  <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}`}
 
-function profile(){const u=me();if(!u)return auth();const st=playerStats(u.id);
+function appSettingsCard(){const u=me();
+ const set=(ic,t,extra="")=>`<div class="setRow"><span class="l"><span class="ic">${ic}</span>${t}</span>${extra}</div>`;
+ const sw=(k,label)=>`<button type="button" class="switch ${localStorage.getItem("pubg-set-"+k)!=="0"?"on":""}" aria-label="${label}" aria-pressed="${localStorage.getItem("pubg-set-"+k)!=="0"}" onclick="this.classList.toggle('on');this.setAttribute('aria-pressed',this.classList.contains('on'));localStorage.setItem('pubg-set-${k}',this.classList.contains('on')?'1':'0')"></button>`;
+ return `<section class="card settingsCard"><h3 style="margin-bottom:6px">⚙️ تنظیمات برنامه</h3>
+  ${set("👤","حساب کاربری",u?`<span class="muted small">${esc(u.displayName)} · وارد شده‌ای ✓</span>`:'<span class="muted small">وارد نشده‌ای</span>')}
+  ${set("🔔","اعلان‌ها",sw("notif","اعلان‌ها"))}
+  ${set("🎨","تم برنامه","<span class='themePill'>سفید و نارنجی</span>")}
+  ${set("🇮🇷","زبان برنامه","<span class='muted small'>فارسی ‹</span>")}
+  ${set("🖼️","کیفیت تصویر","<span class='muted small'>بالا ‹</span>")}
+  ${set("🎧","پشتیبانی")}${set("ℹ️","درباره ما")}
+  ${u?'<button type="button" class="logout" onclick="logout()">خروج از حساب ⎋</button>':""}</section>`}
+function settingsPage(){if(me())return profile(true);
+ return `${head("تنظیمات")}
+ <section class="card settingsIntro"><h3>🔐 ورود یا ثبت‌نام</h3>
+ <p class="muted">اینجا بخش <b>تنظیمات</b> است. برای تنظیمات حساب، پروفایل و شرکت در تورنمنت، اول با یوزرنیم و رمز وارد شو؛ اگر حساب نداری، از گزینه «ثبت‌نام» حساب بساز.</p></section>
+ ${auth(false)}
+ ${appSettingsCard()}`}
+function profile(asSettings=false){const u=me();if(!u)return settingsPage();const st=playerStats(u.id);
  const inc=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending");
  const sqInc=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
- const set=(ic,t,extra="")=>`<div class="setRow"><span class="l"><span class="ic">${ic}</span>${t}</span>${extra}</div>`;
- const sw=k=>`<button type="button" class="switch ${localStorage.getItem("pubg-set-"+k)!=="0"?"on":""}" aria-label="${t=>t}" onclick="this.classList.toggle('on');localStorage.setItem('pubg-set-${k}',this.classList.contains('on')?'1':'0')"></button>`;
- return `${head("پروفایل")}
+ return `${head(asSettings?"تنظیمات":"پروفایل")}
+ ${asSettings?appSettingsCard():""}
  <section class="emblem"><img class="avatar" style="width:96px;height:96px" src="${u.photo||"bg.webp"}">
   <h2>${esc(u.displayName)}</h2><p class="clan">${rankOf(st.score)[1]} ⭐ · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}</p>
   <div class="stat3"><div><b>${st.matches}</b><span>بازی</span></div><div><b>${st.wins}</b><span>برد</span></div><div><b>${st.kd}</b><span>KD</span></div></div>
@@ -204,12 +221,7 @@ function profile(){const u=me();if(!u)return auth();const st=playerStats(u.id);
    <div><div class="ring" style="--p:${Math.min(100,st.score/5)};--c:#d500f9"><span>${st.score}</span></div><div class="ringLbl">امتیاز</div></div>
    <div><div class="ring" style="--p:${dailyDoneCount()/3*100};--c:#ff9100"><span>${dailyDoneCount()}/3</span></div><div class="ringLbl">چالش امروز</div></div>
   </div></section>
- <section class="card"><h3 style="margin-bottom:6px">⚙️ تنظیمات</h3>
-  ${set("👤","حساب کاربری")}${set("🔔","اعلان‌ها",sw("notif"))}${set("🌙","حالت تاریک",sw("dark"))}
-  ${set("🇮🇷","زبان برنامه","<span class='muted small'>فارسی ‹</span>")}
-  ${set("🖼️","کیفیت تصویر","<span class='muted small'>بالا ‹</span>")}
-  ${set("🎧","پشتیبانی")}${set("ℹ️","درباره ما")}
-  <button type="button" class="logout" onclick="logout()">خروج از حساب ⎋</button></section>
+ ${asSettings?"":appSettingsCard()}
  <section class="card"><h3>ویرایش پروفایل</h3>
   <label>اسم نمایشی</label><input class="plain" id="pName" value="${esc(u.displayName)}">
   <label>یوزرنیم ورود جدید (اختیاری)</label><input class="plain" id="pUser" placeholder="فقط اگر می‌خوای عوضش کنی">
@@ -225,7 +237,7 @@ function profile(){const u=me();if(!u)return auth();const st=playerStats(u.id);
 function render(){nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
-  view==="friends"||view==="players"?friendsPage():view==="profile"?profile():
+  view==="friends"||view==="players"?friendsPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
  if(view==="friends"||view==="players")renderFriendSearch()}
 render();
