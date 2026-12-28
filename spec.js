@@ -120,18 +120,15 @@ async function saveBio(){const v=$("#pBio")?.value.trim()||"";localStorage.setIt
  if(sbReady&&sb){try{await sb.from("profiles").update({bio:v}).eq("id",meId)}catch(e){}}
  toast("✅ Bio saved · ذخیره شد")}
 /* --- Auth: English UI, same IDs/backend (username+password, hashed by Supabase Auth) --- */
-function auth(){const d=typeof authDraft==="function"?authDraft():{};
- return `<section class="card"><h2 class="en">📝 Register <span class="muted small">· ثبت‌نام</span></h2>
- <p class="muted">Username + password only — no email, no phone. رمز در Supabase به‌صورت امن (هش‌شده) ذخیره می‌شود، هرگز متن ساده نیست. یوزرنیم خصوصی است؛ اسم نمایشی جدا برای نمایش و جستجوست.</p>
- <form id="registerForm" onsubmit="event.preventDefault();signup()">
- <label>Username · یوزرنیم ورود</label><input id="suUser" autocomplete="username" value="${esc(d.suUser||"")}"><label>Password · رمز عبور</label><input id="suPass" type="password" autocomplete="new-password">
- <label>Display name · اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>Platform · پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select>
- <label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>Avatar · عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*">
- <button type="submit" class="btn en">Create Account · ساخت حساب</button></form></section>
- <section class="card"><h2 class="en">🔐 Login <span class="muted small">· ورود</span></h2>
- <form id="loginForm" onsubmit="event.preventDefault();login()">
- <label>Username · یوزرنیم</label><input id="liUser" autocomplete="username" value="${esc(d.liUser||"")}"><label>Password · رمز عبور</label><input id="liPass" type="password" autocomplete="current-password">
- <button type="submit" class="btn en">Login · ورود</button></form><p id="authErr" class="err"></p></section>`}
+function auth(){const d=typeof authDraft==="function"?authDraft():{},reg=authMode!=="login";
+ return `<section class="card"><h2 class="en">${reg?"📝 Register":"🔐 Login"} <span class="muted small">· ${reg?"ثبت‌نام":"ورود"}</span></h2>
+ <p class="muted">One username + one password only — no email, no phone. فقط یک یوزرنیم و یک رمز؛ با تاگل بین ثبت‌نام و ورود جابه‌جا شو.</p>
+ <div class="seg" role="group" aria-label="Register or Login"><button type="button" class="${reg?"btn":"btn2"}" onclick="setAuthMode('register')">Register · ثبت‌نام</button><button type="button" class="${reg?"btn2":"btn"}" onclick="setAuthMode('login')">Login · ورود</button></div>
+ <form id="authForm" onsubmit="event.preventDefault();authSubmit()">
+ <label>Username · یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>Password · رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}">
+ ${reg?`<label>Display name · اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>Platform · پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select>
+ <label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>Avatar · عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*">`:""}
+ <button type="submit" class="btn en">${reg?"Create Account · ساخت حساب":"Login · ورود"}</button></form><p id="authErr" class="err"></p></section>`}
 /* --- render router for spec views --- */
 function render(){nav();const v=view==="register"&&me()?"modes":view;heroFor(v);
  const hj=$("#heroJoinBtn");if(hj){hj.style.display=(view==="home"||view==="modes"||view==="tour")?"":"none";hj.textContent=me()?"Join Tournament · شرکت در تورنمنت":"Register · ثبت‌نام"}

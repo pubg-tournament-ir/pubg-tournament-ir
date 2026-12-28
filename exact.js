@@ -10,8 +10,6 @@ function platToggle(){return `<div class="plat" role="group" aria-label="Console
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
  <button type="button" class="${platformFilter==="pc"?"on":""}" onclick="platformFilter='pc';render()">🖥️<span>PC<small>Console / PC</small></span></button></div>`}
 function cdText(){const c=countdown();if(c.length<4)return"شروع شده";return c.map(x=>String(x[0]).padStart(2,"0")).join(" : ")}
-function rgbMenu(){const items=[["home","🏠","خانه"],["tour","🏆","تورنمنت"],["challenges","🎯","چالش‌ها"],["board","🥇","لیدربورد"],["friends","👥","دوستان"]];
- return `<div class="rgbMenu"><div class="in">${items.map(([v,i,t])=>`<button type="button" class="${view===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${t}</button>`).join("")}</div></div>`}
 function dailyMapCards(){const p=dailyProg();return todaysChallenges().map((c,i)=>{const m=MAPDATA[i%3],n=Math.min(p[i]||0,c[3]);
  return `<button type="button" class="mapCard ${i===0?"first":""}" onclick="go('challenges')"><img src="${m[1]}" alt="${m[0]}"><b>${m[0]}</b><span class="prog">تکمیل شده ${n}/${c[3]}</span></button>`}).join("")}
 
@@ -27,7 +25,6 @@ function home(){const left=3-dailyDoneCount();return `
   <div class="heroBot"><div class="cd"><small>⏳ زمان باقی‌مانده</small><b id="cdNum">${cdText()}</b><span>ثانیه&nbsp;&nbsp;دقیقه&nbsp;&nbsp;ساعت&nbsp;&nbsp;روز</span></div>
   <button type="button" class="goldBtn" onclick="go('tour')">مشاهده قوانین و ثبت‌نام</button></div>
  </section>
- ${rgbMenu()}
  <div class="secHead"><h2>🔥 چالش‌های روزانه</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards">${dailyMapCards()}</div>
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
@@ -56,23 +53,22 @@ function tour(){const s=db.settings||{},d=s.start?new Date(s.start):null;
   <p class="muted small" style="margin-top:9px">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p>
   </div></section>`}).join("")}`}
 
-function auth(){const d=authDraft();const F=(ic,inner)=>`<div class="field"><span class="ic">${ic}</span>${inner}</div>`;
- return `${head("ثبت‌نام در تورنمنت")}
- <div class="trophy"><div class="cup">🏆</div><p>برای ثبت‌نام اطلاعات خود را وارد کنید</p></div>
- <form id="registerForm" onsubmit="event.preventDefault();signup()">
-  ${F("👤",`<input id="suUser" autocomplete="username" placeholder="یوزرنیم ورود (خصوصی)" value="${esc(d.suUser||"")}">`)}
-  ${F("🔑",`<input id="suPass" type="password" autocomplete="new-password" placeholder="رمز عبور">`)}
+function auth(){const d=authDraft(),reg=authMode!=="login";const F=(ic,inner)=>`<div class="field"><span class="ic">${ic}</span>${inner}</div>`;
+ return `${head(reg?"ثبت‌نام در تورنمنت":"ورود به حساب")}
+ <div class="trophy"><div class="cup">🏆</div><p>${reg?"برای ثبت‌نام اطلاعات خود را وارد کنید":"خوش برگشتی؛ یوزرنیم و رمزت رو بزن"}</p></div>
+ <div class="seg" role="group" aria-label="ثبت‌نام یا ورود">
+  <button type="button" class="${reg?"on":""}" aria-pressed="${reg}" onclick="setAuthMode('register')">📝 ثبت‌نام</button>
+  <button type="button" class="${reg?"":"on"}" aria-pressed="${!reg}" onclick="setAuthMode('login')">🔐 ورود</button></div>
+ <form id="authForm" onsubmit="event.preventDefault();authSubmit()">
+  ${F("👤",`<input id="authUser" autocomplete="username" placeholder="یوزرنیم (خصوصی)" value="${esc(d.authUser||d.suUser||d.liUser||"")}">`)}
+  ${F("🔑",`<input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" placeholder="رمز عبور">`)}
+  ${reg?`${F("🆔",`<input id="suPubg" placeholder="آیدی بازی (PUBG ID)" value="${esc(d.suPubg||"")}">`)}
   ${F("🎮",`<input id="suName" placeholder="اسم نمایشی / اسم بازی" value="${esc(d.suName||"")}">`)}
   ${F("🕹️",`<select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select>`)}
-  ${F("🆔",`<input id="suPubg" placeholder="PUBG ID (اختیاری)" value="${esc(d.suPubg||"")}">`)}
-  ${F("📷",`<input id="suPhoto" type="file" accept="image/*" aria-label="عکس پروفایل">`)}
-  <button type="submit" class="goldBtn wide">ثبت‌نام ✈️</button></form>
- <button type="button" class="backLink" onclick="go('home')">بازگشت به صفحه قبل ←</button>
- <section class="card"><h3 style="margin-bottom:12px">🔐 ورود</h3>
- <form id="loginForm" onsubmit="event.preventDefault();login()">
-  ${F("👤",`<input id="liUser" autocomplete="username" placeholder="یوزرنیم" value="${esc(d.liUser||"")}">`)}
-  ${F("🔑",`<input id="liPass" type="password" autocomplete="current-password" placeholder="رمز عبور">`)}
-  <button type="submit" class="goldBtn wide">ورود</button></form><p id="authErr" class="err"></p></section>`}
+  ${F("📷",`<input id="suPhoto" type="file" accept="image/*" aria-label="عکس پروفایل">`)}`:""}
+  <button type="submit" class="goldBtn wide">${reg?"ثبت‌نام ✈️":"ورود 🔐"}</button></form>
+ <p id="authErr" class="err"></p>
+ <button type="button" class="backLink" onclick="go('home')">بازگشت به صفحه قبل ←</button>`}
 
 let lbTab="all";
 function board(){const rows=db.users.filter(u=>lbTab==="all"||groupOf(u)===lbTab).map(u=>({u,st:playerStats(u.id)})).sort((a,b)=>b.st.score-a.st.score);
