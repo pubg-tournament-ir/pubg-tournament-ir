@@ -29,7 +29,7 @@ function welcomeVisible(now=Date.now()){
 function welcomeNotifs(){const u=me();if(!u||!welcomeVisible())return[];
  return[
  [`🎉 به Pubg console خوش اومدی، ${u.displayName}!`,"اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆","welcome:"+meId],
- ["✨ سایت تازه متولد شد!","با کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها، دوستان و ۲۱ تم. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome-site:"+meId]]}
+ ["✨ سایت تازه متولد شد!","با کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها و دوستان. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome-site:"+meId]]}
 function notifs(){const n=welcomeNotifs();
  if(!me()){n.push(["🪖 هنوز حساب نداری؟","یه حساب بساز تا توی کاستوم‌ها ثبت‌نام کنی، درخواست مپ بدی و اسکواد و دوست پیدا کنی.","guest-register"]);return n}
  db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن","friend-req:"+r.id]));
