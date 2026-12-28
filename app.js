@@ -130,7 +130,7 @@ function submitScore(){const f=$("#shot")?.files[0];if(!f)return alert("📸 ع�
 function players(){return `<section class="card"><h2>بازیکنان</h2><input id="q" placeholder="جستجوی اسم نمایشی / اسم بازی" oninput="renderPlayers()"><div id="plist"></div></section>`}
 function renderPlayers(){const q=($("#q")?.value||"").toLowerCase();$("#plist").innerHTML=db.users.filter(u=>u.displayName.toLowerCase().includes(q)).map(u=>`<div class="row between card"><span class="row"><img class="avatar" src="${u.photo||"bg.webp"}"><span onclick="showPlayer('${u.id}')" style="cursor:pointer"><b>${esc(u.displayName)}</b><br><span class="muted">${esc(u.platform)} · امتیاز ${scoreOf(u.id)}</span></span></span>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""}</div>`).join("")||'<p class="muted">بازیکنی پیدا نشد.</p>'}
 function friendReq(to){if(db.friendReqs.some(r=>r.from===meId&&r.to===to&&r.status==="pending"))return alert("درخواست قبلاً ارسال شده");db.friendReqs.push({id:uid(),from:meId,to,status:"pending"});save();alert("درخواست دوستی ارسال شد")}
-function squads(){return `<section class="card"><h2>اسکوادها</h2><input id="sqQ" placeholder="جستجوی اسم اسکواد" oninput="filterSquads()">${db.squads.map(s=>`<div class="card sqCard" data-name="${esc(s.name.toLowerCase())}"><div class="row"><img class="avatar" src="${s.logo||"bg.webp"}"><span><b>${esc(s.name)}</b><br><span class="muted">${s.members.length}/6 عضو ${me()&&s.members.includes(meId)?" · کد گروه: "+esc(s.code):""}</span></span></div><p class="small">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>${me()&&!s.members.includes(meId)?`<button class="btn2" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}</div>`).join("")||'<p class="muted">هنوز اسکوادی ساخته نشده.</p>'}</section>
+function squads(){return `<section class="card"><h2>اسکوادها</h2><input id="sqQ" placeholder="جستجوی اسم اسکواد" oninput="filterSquads()">${db.squads.map(s=>`<div class="card sqCard" data-name="${esc(s.name.toLowerCase())}"><div class="row"><img class="avatar" src="${s.logo||"bg.webp"}"><span><b>${esc(s.name)}</b><br><span class="muted">${s.members.length}/6 عضو ${me()&&s.members.includes(meId)?" · کد گروه: "+esc(s.code):""}</span></span></div><p class="small">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>${me()&&!s.members.includes(meId)?`<button class="btn2" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}${me()&&s.leader===meId?` <button class="btn2" style="color:#dc2626;border-color:#dc2626" onclick="deleteSquad('${s.id}')">🗑️ حذف اسکواد</button>`:""}</div>`).join("")||'<p class="muted">هنوز اسکوادی ساخته نشده.</p>'}</section>
 ${me()?`<section class="card"><h2>ساخت اسکواد خودم</h2><input id="sqName" placeholder="اسم اسکواد"><label>لوگو/عکس اسکواد</label><input id="sqLogo" type="file" accept="image/*"><button class="btn" onclick="createSquad()">ساخت اسکواد</button>
 <h3>عضویت با کد گروه</h3><input id="joinCode" placeholder="کد گروه"><button class="btn2" onclick="joinByCode()">عضویت با کد</button>
 <h3>اسکواد نداری؟</h3><p class="muted">درخواست بده تا در تیم ناقصِ دارای جای خالی قرار بگیری.</p><button class="btn2" onclick="teamFind()">درخواست پیدا کردن تیم</button><div>${db.teamFinder.filter(t=>t.userId===meId).map(t=>`<p>وضعیت درخواست تیم: ${esc(t.status)} ${t.squadId&&/پیشنهاد|منتظر/.test(t.status)?`<button class="btn2" onclick="teamAnswer('${t.id}',true)">قبول تیم</button> <button class="btn2" onclick="teamAnswer('${t.id}',false)">رد</button>`:""}</p>`).join("")}</div><h3>دعوت دوست به اسکواد من</h3>${db.squads.filter(s=>s.members.includes(meId)).map(s=>`<p><b>${esc(s.name)}</b>: ${(me().friends||[]).filter(id=>!s.members.includes(id)).map(id=>`<button class="btn2" onclick="inviteFriend('${s.id}','${id}')">دعوت ${esc(db.users.find(u=>u.id===id)?.displayName||"دوست")}</button>`).join(" ")||"دوست قابل دعوتی نیست"}</p>`).join("")||"<p class=\"muted\">اول اسکواد بساز یا عضو شو.</p>"}</section>`:'<section class="card">برای ساخت اسکواد وارد شو.</section>'}`}
@@ -318,6 +318,44 @@ async function createSquad(){if(creatingSquad)return;
    :/fetch|network|failed to fetch/i.test(m)
    ?"اتصال به سرور قطع شد؛ اینترنت را چک کن و دوباره بزن."
    :"اسکواد ساخته نشد؛ دوباره تلاش کن. ("+m+")")}}
+
+/* Delete squad/clan (owner instruction 2026-12-28): button beside each
+   squad, only its leader can delete it. Shared delete is enforced again
+   in Supabase RLS (supabase-delete-squad.sql); members/requests/chat/draw
+   cascade, team-finder rows are set null by that SQL. */
+let deletingSquad=false;
+async function deleteSquad(id){
+ if(deletingSquad)return;
+ const s=db.squads.find(x=>x.id===id);if(!s)return;
+ if(!me()||s.leader!==meId)return alert("فقط لیدر این اسکواد می‌تواند آن را حذف کند.");
+ if(!confirm("اسکواد «"+s.name+"» حذف شود؟ اعضا و چت اسکواد هم پاک می‌شوند و برگشتی ندارد."))return;
+ const removeLocal=()=>{db.squads=db.squads.filter(x=>x.id!==id);
+  db.squadReqs=(db.squadReqs||[]).filter(r=>r.squadId!==id);
+  (db.teamFinder||[]).forEach(t=>{if(t.squadId===id){t.squadId="";t.status="در صف انتظار"}});
+  save();render()};
+ deletingSquad=true;
+ try{
+  if(!sb){removeLocal();alert("اسکواد حذف شد 🗑️");return}
+  await refreshSessionIfNeeded();
+  const{data:sessData}=await sb.auth.getSession(),session=sessData?.session;
+  if(!session?.user||session.user.id!==meId)
+   return alert("برای حذف اسکواد، یک بار از تنظیمات با حساب لیدر وارد شو، بعد حذف کن.");
+  const{data,error}=await sb.from("squads").delete()
+   .eq("id",id).eq("leader",meId).select("id");
+  if(error)throw error;
+  if(!data?.length)
+   return alert("اسکواد حذف نشد؛ اجازه حذف هنوز در دیتابیس فعال نشده یا لیدر این اسکواد نیستی.");
+  removeLocal();alert("اسکواد حذف شد 🗑️");await pull();
+ }catch(e){console.warn("deleteSquad",e);
+  const m=String(e?.message||e||"");
+  alert(/foreign key|team_finder/i.test(m)
+   ?"اسکواد حذف نشد؛ یک درخواست تیم به آن وصل است. فعال‌سازی حذف در دیتابیس لازم است."
+   :/row-level security|permission|42501/i.test(m)
+   ?"اسکواد حذف نشد؛ اجازه حذف در دیتابیس فعال نشده است."
+   :/fetch|network|failed to fetch/i.test(m)
+   ?"اتصال به سرور قطع شد؛ اینترنت را چک کن و دوباره بزن."
+   :"اسکواد حذف نشد؛ دوباره تلاش کن. ("+m+")");
+ }finally{deletingSquad=false}}
 
 async function squadJoinReq(id){if(sbReady){const{error}=await sb.from("squad_requests").upsert({squad_id:id,user_id:meId,status:"pending"},{onConflict:"squad_id,user_id"});if(error)return alert(error.message);alert("درخواست عضویت ارسال شد");return pull()}
  db.squadReqs.push({id:uid(),squadId:id,userId:meId,status:"pending"});save();alert("درخواست عضویت ارسال شد")}

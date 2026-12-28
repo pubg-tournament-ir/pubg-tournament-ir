@@ -196,6 +196,7 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
   <div><b>${mine?"#"+(db.squads.indexOf(mine)+1):"—"}</b><span>رتبه کلن</span></div></div>
   ${mine?`<button type="button" class="goldBtn wide" onclick="openSquadChat('${mine.id}')">💬 چت اسکواد · فقط اعضا</button>
   <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="toast('${mine.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}')">مشاهده اعضا</button>
+  ${mine.leader===meId?`<button type="button" class="miniBtn danger" style="margin-top:9px" onclick="deleteSquad('${mine.id}')">🗑️ حذف اسکواد</button>`:""}
   <p class="muted small" style="margin-top:9px">کد گروه: <b>${esc(mine.code)}</b></p>`:""}
   <p class="muted small" style="margin-top:10px">قدرت ما در اتحاد است.</p></section>
  <div class="search"><span>🔍</span><input id="sqQ" placeholder="جستجوی اسم اسکواد" oninput="filterSquads()"></div>
@@ -203,7 +204,8 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
   <div class="person"><img class="avatar" src="${s.logo||"bg.webp"}"><span><b>${esc(s.name)}</b><small>${s.members.length}/6 عضو · ${s.members.length>=6?"پر":"در حال جذب"}</small></span></div>
   <p class="muted small" style="margin:8px 0">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>
   ${me()&&s.members.includes(meId)?`<button type="button" class="miniBtn gold" onclick="openSquadChat('${s.id}')">💬 چت اسکواد</button>`
-  :me()?`<button type="button" class="miniBtn gold" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}</section>`).join("")||'<p class="muted" style="text-align:center">هنوز اسکوادی ساخته نشده.</p>'}
+  :me()?`<button type="button" class="miniBtn gold" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}
+  ${me()&&s.leader===meId?`<button type="button" class="miniBtn danger" onclick="deleteSquad('${s.id}')">🗑️ حذف اسکواد</button>`:""}</section>`).join("")||'<p class="muted" style="text-align:center">هنوز اسکوادی ساخته نشده.</p>'}
  ${me()?`<section class="card"><h3>ساخت اسکواد خودم</h3><input class="plain" id="sqName" placeholder="اسم اسکواد">
   <label>لوگو/عکس اسکواد</label><input class="plain" id="sqLogo" type="file" accept="image/*">
   <button type="button" id="sqCreateBtn" class="goldBtn wide" onclick="createSquad()">ساخت اسکواد</button><p id="sqCreateMsg" class="muted small" style="margin-top:8px"></p>

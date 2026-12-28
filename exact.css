@@ -82,6 +82,7 @@ h1,h2,h3,p{margin:0}.muted{color:var(--mut)}.small{font-size:12px}.en{direction:
 .addFriend{width:100%;border:2px solid var(--gold);color:var(--gold);border-radius:13px;padding:13px;font-weight:900;font-size:15px;background:#5a3b00;box-shadow:0 0 16px #ffc40044;margin-top:12px}
 .miniBtn{border:1px solid var(--line);background:#3a5086;border-radius:9px;padding:7px 11px;font-weight:700;font-size:12.5px}
 .miniBtn.gold{border-color:var(--gold);color:var(--gold)}
+.miniBtn.danger{border-color:#dc2626;color:#dc2626;background:#fff1f2}
 /* squad / profile */
 .emblem{text-align:center;padding:16px 10px;background:radial-gradient(300px 160px at 50% 0%,#4a2c8f66,transparent),linear-gradient(180deg,#3a5086,#2e4272);border:1px solid #3a2a6b;border-radius:18px;margin-bottom:13px}
 .emblem .wings{font-size:52px;filter:drop-shadow(0 4px 14px #ffc40077)}
