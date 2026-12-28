@@ -206,7 +206,7 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
   :me()?`<button type="button" class="miniBtn gold" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}</section>`).join("")||'<p class="muted" style="text-align:center">هنوز اسکوادی ساخته نشده.</p>'}
  ${me()?`<section class="card"><h3>ساخت اسکواد خودم</h3><input class="plain" id="sqName" placeholder="اسم اسکواد">
   <label>لوگو/عکس اسکواد</label><input class="plain" id="sqLogo" type="file" accept="image/*">
-  <button type="button" class="goldBtn wide" onclick="createSquad()">ساخت اسکواد</button>
+  <button type="button" id="sqCreateBtn" class="goldBtn wide" onclick="createSquad()">ساخت اسکواد</button><p id="sqCreateMsg" class="muted small" style="margin-top:8px"></p>
   <h3 style="margin-top:16px">عضویت با کد گروه</h3><input class="plain" id="joinCode" placeholder="کد گروه">
   <button type="button" class="miniBtn gold" onclick="joinByCode()">عضویت با کد</button>
   <h3 style="margin-top:16px">اسکواد نداری؟</h3><p class="muted small">درخواست بده تا در تیم ناقص قرار بگیری.</p>

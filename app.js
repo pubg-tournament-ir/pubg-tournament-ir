@@ -85,7 +85,7 @@ document.addEventListener("change",saveAuthDraft);
 document.addEventListener("submit",e=>e.preventDefault(),true);
 function formBusy(){const a=document.activeElement;
  if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest&&a.closest("#app"))return true;
- if(["authUser","authPass","suUser","suPass","suName","suPubg","liUser","liPass"].some(id=>document.getElementById(id)?.value))return true;
+ if(["authUser","authPass","suUser","suPass","suName","suPubg","liUser","liPass","sqName","joinCode"].some(id=>document.getElementById(id)?.value))return true;
  return ["suPhoto","shot","sqLogo","pPhoto"].some(id=>document.getElementById(id)?.files?.length)}
 /* One username/password form only: register/login are two modes of the
    SAME form, switched by a toggle. Typed username/password survive the
@@ -261,11 +261,64 @@ async function friendReq(to){if(db.friendReqs.some(r=>r.from===meId&&r.to===to&&
  db.friendReqs.push({id:uid(),from:meId,to,status:"pending"});save();alert("درخواست دوستی ارسال شد")}
 async function friendAnswer(id,ok){if(sbReady){const{error}=await sb.from("friend_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);if(!error)return pull()}
  const r=db.friendReqs.find(x=>x.id===id);if(r){r.status=ok?"accepted":"rejected";save();render()}}
-function createSquad(){const name=$("#sqName").value.trim();if(!name)return alert("اسم اسکواد را بنویس");
- readPhoto($("#sqLogo").files[0],async logo=>{const code=Math.random().toString(36).slice(2,8).toUpperCase();
- if(sbReady){const{data,error}=await sb.from("squads").insert({name,logo_url:logo,leader:meId,code}).select().single();if(error)return alert(error.message);
-  await sb.from("squad_members").insert({squad_id:data.id,user_id:meId});return pull()}
- db.squads.push({id:uid(),name,logo,leader:meId,members:[meId],code});save();render()})}
+let creatingSquad=false;
+async function createSquad(){if(creatingSquad)return;
+ const name=($("#sqName")?.value||"").trim(),btn=$("#sqCreateBtn"),msg=$("#sqCreateMsg");
+ const say=t=>{if(msg)msg.textContent=t};
+ if(!me()){alert("اول وارد حسابت شو؛ بعد اسکواد بساز.");return go("settings")}
+ if(!name){say("اسم اسکواد را بنویس.");return alert("اسم اسکواد را بنویس")}
+ if(name.length>40){say("اسم اسکواد خیلی طولانیه؛ کوتاه‌ترش کن.");return alert("اسم اسکواد خیلی طولانیه")}
+ if(db.squads.some(x=>x.leader===meId&&x.name.trim().toLowerCase()===name.toLowerCase())){
+  say("این اسکواد قبلاً ساخته شده و توی لیست هست.");alert("این اسکواد قبلاً ساخته شده ✅");return render()}
+ creatingSquad=true;if(btn){btn.disabled=true;btn.textContent="در حال ساخت اسکواد…"}say("در حال ساخت اسکواد…");
+ const finish=()=>{creatingSquad=false;if(btn){btn.disabled=false;btn.textContent="ساخت اسکواد"}};
+ const fail=t=>{finish();say(t);alert(t)};
+ try{
+  const logo=await new Promise(r=>readPhoto($("#sqLogo")?.files?.[0],r));
+  const code=()=>Math.random().toString(36).slice(2,8).toUpperCase();
+  if(!sb){const c=code();db.squads.push({id:uid(),name,logo,leader:meId,members:[meId],code:c});
+   save();finish();render();alert("اسکواد ساخته شد ✅ کد گروه: "+c);return}
+  /* A local-fallback / expired session used to create the squad only on
+     this phone, then the next pull() overwrote it and it "vanished".
+     Require the real shared session so the group is created for real. */
+  await refreshSessionIfNeeded();
+  const{data:sessData}=await sb.auth.getSession(),session=sessData?.session;
+  if(!session?.user){return fail("ورودت روی این دستگاه کامل نیست یا منقضی شده؛ یک بار از تنظیمات وارد شو، بعد اسکواد بساز.")}
+  if(session.user.id!==meId){meId=session.user.id;rememberMe()}
+  if(!sbReady)await pull();
+  /* squads.leader references profiles(id): repair a missing profile row
+     (partial signup) instead of failing with a foreign-key error. */
+  const{data:prof,error:profErr}=await sb.from("profiles").select("id").eq("id",meId).maybeSingle();
+  if(profErr)throw profErr;
+  if(!prof){const u=me(),emailName=(session.user.email||"").split("@")[0]||meId;
+   const pe=await saveOwnProfile({id:meId,username:emailName.toLowerCase(),
+    display_name:u?.displayName||emailName,platform:u?.platform||"Xbox",
+    pubg_id:u?.pubgId||"",photo_url:u?.photo||""});
+   if(pe)throw pe}
+  let data=null,lastErr=null;
+  for(let i=0;i<5&&!data;i++){
+   const r=await sb.from("squads").insert({name,logo_url:logo,leader:meId,code:code()}).select().single();
+   if(!r.error)data=r.data;
+   else{lastErr=r.error;if(!/code|duplicate|unique/i.test(r.error.message||""))break}}
+  if(!data)throw lastErr||new Error("squad insert failed");
+  const{error:memErr}=await sb.from("squad_members")
+   .upsert({squad_id:data.id,user_id:meId},{onConflict:"squad_id,user_id"});
+  /* Show it immediately even if the following pull() is slow/fails. */
+  if(!db.squads.some(x=>x.id===data.id))
+   db.squads.push({id:data.id,name:data.name,logo:data.logo_url||logo,leader:meId,members:[meId],code:data.code});
+  save();finish();render();
+  alert(memErr?"اسکواد ساخته شد ✅ ولی عضویتت ثبت نشد؛ یک بار صفحه را تازه کن.":"اسکواد ساخته شد ✅ کد گروه: "+data.code);
+  await pull();
+ }catch(e){console.warn("createSquad",e);
+  const m=String(e?.message||e||"");
+  fail(/row-level security|permission|42501/i.test(m)
+   ?"ساخت اسکواد اجازه نگرفت؛ یک بار از حساب خارج شو و دوباره وارد شو، بعد بساز."
+   :/foreign key|profiles/i.test(m)
+   ?"پروفایل حسابت کامل نیست؛ یک بار وارد حسابت شو و پروفایل را ذخیره کن، بعد اسکواد بساز."
+   :/fetch|network|failed to fetch/i.test(m)
+   ?"اتصال به سرور قطع شد؛ اینترنت را چک کن و دوباره بزن."
+   :"اسکواد ساخته نشد؛ دوباره تلاش کن. ("+m+")")}}
+
 async function squadJoinReq(id){if(sbReady){const{error}=await sb.from("squad_requests").upsert({squad_id:id,user_id:meId,status:"pending"},{onConflict:"squad_id,user_id"});if(error)return alert(error.message);alert("درخواست عضویت ارسال شد");return pull()}
  db.squadReqs.push({id:uid(),squadId:id,userId:meId,status:"pending"});save();alert("درخواست عضویت ارسال شد")}
 async function joinByCode(){const s=db.squads.find(x=>x.code===$("#joinCode").value.trim().toUpperCase());if(!s)return alert("کد پیدا نشد");if(s.members.length>=6)return alert("اسکواد پر است");
