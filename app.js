@@ -524,8 +524,17 @@ async function goOffline(){
  presenceAt=0}
 async function pull(){if(!sb)return false;
  try{const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
+ /* friend/squad requests are private (authenticated-only grants):
+    querying them as a guest only earns "permission denied", so a
+    signed-out pull skips them instead of touching the tables. */
+ let signedIn=false;
+ try{const{data:sess}=await sb.auth.getSession();signedIn=!!sess?.session}catch(e){}
+ const empty=Promise.resolve([]);
  const settled=await Promise.allSettled([
-  q("profiles","id,display_name,platform,pubg_id,photo_url,map_req"),q("registrations"),q("votes"),q("squads","id,name,logo_url,leader,created_at"),q("squad_members"),q("friend_requests"),q("squad_requests"),q("team_finder"),q("scores"),q("settings")]);
+  q("profiles","id,display_name,platform,pubg_id,photo_url,map_req"),q("registrations"),q("votes"),q("squads","id,name,logo_url,leader,created_at"),q("squad_members"),
+  signedIn?q("friend_requests","id,from_user,to_user,status"):empty,
+  signedIn?q("squad_requests","id,squad_id,user_id,status"):empty,
+  signedIn?q("team_finder"):empty,q("scores"),q("settings")]);
  if(settled[0].status!=="fulfilled")throw settled[0].reason;
  settled.forEach((r,i)=>{if(r.status==="rejected")console.warn("Supabase table unavailable",i,r.reason?.message||r.reason)});
  const[profiles,regs,votes,squads,members,freqs,sreqs,tf,scores,settings]=settled.map(r=>r.status==="fulfilled"?r.value:[]);
@@ -802,8 +811,107 @@ async function deleteSquad(id){
    :"اسکواد حذف نشد؛ دوباره تلاش کن. ("+m+")");
  }finally{deletingSquad=false}}
 
-async function squadJoinReq(id){if(sbReady){const{error}=await sb.from("squad_requests").upsert({squad_id:id,user_id:meId,status:"pending"},{onConflict:"squad_id,user_id"});if(error)return alert(error.message);alert("درخواست عضویت ارسال شد");return pull()}
- db.squadReqs.push({id:uid(),squadId:id,userId:meId,status:"pending"});save();alert("درخواست عضویت ارسال شد")}
+/* Squad join requests (owner screenshot 2026-12-28: raw English
+   "permission denied for table squad_requests"). Root cause: the
+   client used upsert(), and PostgREST upsert needs UPDATE privilege
+   on conflict — players deliberately have only select/insert/delete
+   on squad_requests (answers go through checked RPCs), so EVERY
+   join request failed. Fix: send_squad_join_request() RPC first;
+   before that SQL runs, a plain select/delete/insert fallback that
+   only uses the privileges players actually have. Never upsert,
+   never show a raw English database error. */
+function squadRequestFor(squadId,userId=meId){
+ return (db.squadReqs||[]).find(r=>r.squadId===squadId&&r.userId===userId)||null}
+function squadRequestState(s){
+ if(!s)return"none";
+ if(meId&&(s.members||[]).includes(meId))return"member";
+ const r=squadRequestFor(s.id);
+ if(r&&r.status==="pending")return"pending";
+ if(r&&r.status==="invited")return"invited";
+ if((s.members||[]).length>=6)return"full";
+ return"none"}
+function squadRequestCounts(){
+ const inc=(db.squadReqs||[]).filter(r=>r.status==="pending"
+  &&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
+ const inv=(db.squadReqs||[]).filter(r=>r.userId===meId&&r.status==="invited");
+ const out=(db.squadReqs||[]).filter(r=>r.userId===meId&&r.status==="pending");
+ return{inc,inv,out}}
+const squadSay=t=>{if(typeof toast==="function")toast(t);else alert(t)};
+let squadReqBusy=false;
+async function squadSessionOK(){
+ if(!sb)return false;
+ try{await refreshSessionIfNeeded();
+  const{data}=await sb.auth.getSession();
+  return !!data?.session?.user&&data.session.user.id===meId}catch(e){return false}}
+async function squadJoinReq(id){
+ const s=db.squads.find(x=>x.id===id);
+ if(!me())return go("auth");
+ if(!s)return squadSay("🛡️ این اسکواد پیدا نشد");
+ const state=squadRequestState(s);
+ if(state==="member")return squadSay("✅ از قبل عضو این اسکوادی");
+ if(state==="pending")return squadSay("⏳ درخواستت قبلاً ارسال شده و منتظر پاسخه");
+ if(state==="invited"){
+  if(typeof friendTab!=="undefined"){friendTab="req";friendTabTouched=true}
+  go("friends");return squadSay("📩 این اسکواد بهت دعوت داده؛ همینجا قبولش کن")}
+ if(state==="full")return squadSay("🛡️ این اسکواد پره (۶/۶)");
+ if(squadReqBusy)return;squadReqBusy=true;
+ try{
+  if(sb){
+   if(!await squadSessionOK())
+    return squadSay("⚠️ ورودت روی این دستگاه کامل نیست؛ یک بار خارج شو و دوباره وارد شو، بعد درخواست بده.");
+   let{data,error}=await sb.rpc("send_squad_join_request",{p_squad:id});
+   if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+    /* RPC SQL not run yet: select/delete/insert only (the exact
+       privileges players have). An old rejected/accepted row is
+       deleted first so asking again works; no upsert anywhere. */
+    const{data:rows,error:se}=await sb.from("squad_requests")
+     .select("id,status").eq("squad_id",id).eq("user_id",meId);
+    if(se)throw se;
+    const row=(rows||[])[0];
+    if(row?.status==="pending")data="pending";
+    else if(row?.status==="invited")data="invited";
+    else{
+     if(row){const{error:de}=await sb.from("squad_requests")
+       .delete().eq("id",row.id).eq("user_id",meId);
+      if(de)throw de}
+     ({error}=await sb.from("squad_requests")
+      .insert({squad_id:id,user_id:meId,status:"pending"}));
+     data="sent"}}
+   if(error)throw error;
+   squadSay(data==="pending"?"⏳ درخواستت قبلاً ارسال شده و منتظر پاسخه"
+    :data==="invited"?"📩 این اسکواد بهت دعوت داده؛ از درخواست‌ها قبولش کن"
+    :data==="member"?"✅ از قبل عضو این اسکوادی"
+    :"📩 درخواست عضویت ارسال شد؛ لیدر/اعضای اسکواد باید قبول کنن");
+   await pull();return}
+  db.squadReqs=(db.squadReqs||[]).filter(r=>!(r.squadId===id&&r.userId===meId));
+  db.squadReqs.push({id:uid(),squadId:id,userId:meId,status:"pending"});
+  save();render();squadSay("📩 درخواست عضویت ارسال شد");
+ }catch(e){console.warn("squadJoinReq",e);
+  const m=String(e?.message||e||"");
+  squadSay(/squad full/i.test(m)?"🛡️ این اسکواد پره (۶/۶)"
+   :/already member/i.test(m)?"✅ از قبل عضو این اسکوادی"
+   :/duplicate|unique/i.test(m)?"⏳ درخواستت قبلاً ارسال شده و منتظر پاسخه"
+   :/permission|row-level security|42501/i.test(m)
+     ?"⚠️ درخواست عضویت هنوز در دیتابیس فعال نشده؛ به مدیر بگو."
+   :/fetch|network/i.test(m)?"⚠️ اتصال قطع شد؛ درخواست ارسال نشد."
+   :"⚠️ درخواست عضویت ارسال نشد؛ دوباره تلاش کن.");
+  await pull();
+ }finally{squadReqBusy=false}}
+async function cancelSquadReq(id){
+ if(squadReqBusy)return;squadReqBusy=true;
+ try{
+  if(sb){
+   let{error}=await sb.rpc("cancel_squad_request",{p_id:id});
+   if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
+    ({error}=await sb.from("squad_requests").delete()
+     .eq("id",id).eq("user_id",meId).eq("status","pending"));
+   if(error)throw error;
+   squadSay("درخواست عضویت لغو شد");await pull();return}
+  db.squadReqs=(db.squadReqs||[]).filter(r=>r.id!==id);
+  save();render();squadSay("درخواست عضویت لغو شد");
+ }catch(e){console.warn("cancelSquadReq",e);
+  squadSay("⚠️ درخواست لغو نشد؛ دوباره تلاش کن.");await pull();
+ }finally{squadReqBusy=false}}
 async function joinByCode(){const codeIn=($("#joinCode")?.value||"").trim().toUpperCase();
  if(!codeIn)return alert("کد گروه را بنویس");
  if(sbReady){let{data,error}=await sb.rpc("join_squad_by_code",{p_code:codeIn});
@@ -825,13 +933,14 @@ async function teamFind(){
  const s=db.squads.find(x=>x.members.length<6&&!x.members.includes(meId)),status=s?"پیشنهاد تیم: "+s.name+" — منتظر تأیید":"در صف انتظار";
  db.teamFinder.push({id:uid(),userId:meId,status,squadId:s?.id||""});save();render()}
 async function squadAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r?.squadId);
- if(sbReady){let{error}=await sb.rpc("answer_squad_request",{p_id:id,p_accept:ok});
-  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
-   await sb.from("squad_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);
-   if(ok&&s&&s.members.length<6)await sb.from("squad_members").insert({squad_id:s.id,user_id:r.userId});
-   error=null}
-  if(error)return alert(/full/i.test(error.message||"")?"اسکواد پر است":"پاسخ درخواست ثبت نشد؛ دوباره تلاش کن.");
-  return pull()}
+ if(sb){let{error}=await sb.rpc("answer_squad_request",{p_id:id,p_accept:ok});
+  /* No direct-update fallback: players have no UPDATE on
+     squad_requests/squad_members by design, so pretending would
+     only fake success. The checked RPC is the one real path. */
+  if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
+   return squadSay("⚠️ پاسخ درخواست اسکواد هنوز در دیتابیس فعال نشده؛ به مدیر بگو.");
+  if(error)return squadSay(/full/i.test(error.message||"")?"🛡️ اسکواد پره (۶/۶)":"⚠️ پاسخ درخواست ثبت نشد؛ دوباره تلاش کن.");
+  squadSay(ok?"✅ عضو اسکواد شد":"درخواست رد شد");return pull()}
  if(r){r.status=ok?"accepted":"rejected";if(ok&&s&&s.members.length<6&&!s.members.includes(r.userId))s.members.push(r.userId);save();render()}}
 async function saveOwnProfile(row){let{error}=await sb.from("profiles").insert(row);
  if(error&&(error.code==="23505"||/duplicate|unique/i.test(error.message||""))){const{id,username,...rest}=row;({error}=await sb.from("profiles").update(rest).eq("id",id))}
@@ -963,16 +1072,27 @@ function saveProfile(){const u=me();if(!u)return;
   u.displayName=vals.display_name;u.platform=vals.platform;u.pubgId=vals.pubg_id;
   if(photo)u.photo=photo;if(bio!==null)u.bio=bio;save();render();
   if(typeof toast==="function")toast("✅ روی همین گوشی ذخیره شد")},{square:true,max:512})}
-async function inviteFriend(squadId,friendId){if(sbReady){let{error}=await sb.rpc("invite_to_squad",{p_squad:squadId,p_friend:friendId});
- if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
-  ({error}=await sb.from("squad_requests").upsert({squad_id:squadId,user_id:friendId,status:"invited"},{onConflict:"squad_id,user_id"}));
- if(error)return alert("دعوت ارسال نشد؛ فقط دوست‌های قبول‌شده را می‌شود دعوت کرد.");alert("دعوت ارسال شد");return pull()}if(db.squadReqs.some(r=>r.squadId===squadId&&r.userId===friendId&&["pending","invited"].includes(r.status)))return alert("قبلاً دعوت/درخواست هست");db.squadReqs.push({id:uid(),squadId,userId:friendId,status:"invited"});save();alert("دعوت ارسال شد")}
-async function inviteAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r?.squadId);if(ok&&s&&s.members.length>=6)return alert("اسکواد پر است");
- if(sbReady){let{error}=await sb.rpc("answer_squad_request",{p_id:id,p_accept:ok});
-  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
-   await sb.from("squad_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);
-   if(ok&&s)await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});error=null}
-  if(error)return alert("پاسخ دعوت ثبت نشد؛ دوباره تلاش کن.");return pull()}if(r){r.status=ok?"accepted":"rejected";if(ok&&s&&!s.members.includes(meId))s.members.push(meId);save();render()}}
+async function inviteFriend(squadId,friendId){if(sb){let{error}=await sb.rpc("invite_to_squad",{p_squad:squadId,p_friend:friendId});
+ if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+  /* No upsert (needs UPDATE players don't have): insert only when
+     there is no live row; an old answered row can be cleared by
+     the squad leader under the delete policy. */
+  const{data:rows}=await sb.from("squad_requests").select("id,status")
+   .eq("squad_id",squadId).eq("user_id",friendId);
+  const row=(rows||[])[0];
+  if(row&&["pending","invited"].includes(row.status))
+   return squadSay(row.status==="invited"?"⏳ قبلاً بهش دعوت دادی":"📩 خودش درخواست عضویت داده؛ از درخواست‌ها قبولش کن");
+  if(row)await sb.from("squad_requests").delete().eq("id",row.id);
+  ({error}=await sb.from("squad_requests")
+   .insert({squad_id:squadId,user_id:friendId,status:"invited"}))}
+ if(error)return squadSay(/permission|row-level security|42501/i.test(error.message||"")?"⚠️ دعوت اسکواد هنوز در دیتابیس فعال نشده؛ به مدیر بگو.":"⚠️ دعوت ارسال نشد؛ فقط دوست‌های قبول‌شده را می‌شود دعوت کرد.");
+ squadSay("📩 دعوت ارسال شد");return pull()}if(db.squadReqs.some(r=>r.squadId===squadId&&r.userId===friendId&&["pending","invited"].includes(r.status)))return alert("قبلاً دعوت/درخواست هست");db.squadReqs.push({id:uid(),squadId,userId:friendId,status:"invited"});save();alert("دعوت ارسال شد")}
+async function inviteAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r?.squadId);if(ok&&s&&s.members.length>=6)return squadSay("🛡️ اسکواد پره (۶/۶)");
+ if(sb){let{error}=await sb.rpc("answer_squad_request",{p_id:id,p_accept:ok});
+  if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
+   return squadSay("⚠️ پاسخ دعوت اسکواد هنوز در دیتابیس فعال نشده؛ به مدیر بگو.");
+  if(error)return squadSay(/full/i.test(error.message||"")?"🛡️ اسکواد پره (۶/۶)":"⚠️ پاسخ دعوت ثبت نشد؛ دوباره تلاش کن.");
+  squadSay(ok?"✅ عضو اسکواد شدی 🎉":"دعوت رد شد");return pull()}if(r){r.status=ok?"accepted":"rejected";if(ok&&s&&!s.members.includes(meId))s.members.push(meId);save();render()}}
 async function teamAnswer(id,ok){const t=db.teamFinder.find(x=>x.id===id),s=db.squads.find(x=>x.id===t?.squadId);if(ok&&s&&s.members.length>=6)return alert("تیم پر شده");
  if(sbReady){let{error}=await sb.rpc("answer_team_finder",{p_id:id,p_accept:ok});
   if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){

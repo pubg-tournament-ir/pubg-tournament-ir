@@ -90,7 +90,7 @@ function lobbyHTML(){const open=db.squads.filter(s=>s.members.length<6).length;
 function recruitingHTML(){const open=db.squads.filter(s=>s.members.length<6);
  return `<section class="card" aria-label="اسکوادهای در حال عضوگیری"><h2>🛡️ اسکوادهای در حال عضوگیری</h2>
  ${open.map(s=>`<div class="boardRow"><span class="row"><img class="avatar" style="width:44px;height:44px" src="${safeImg(s.logo)}" alt=""><span><b>${esc(s.name)}</b><br><span class="muted small">${s.members.length}/6 عضو · ${6-s.members.length} جای خالی</span></span></span>
- ${me()&&!s.members.includes(meId)?`<button class="btn2" onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:me()?"<span class='pill'>عضو هستی</span>":`<button class="btn2" onclick="go('auth')">ورود</button>`}</div>`).join("")||'<p class="muted">فعلاً اسکوادی جای خالی ندارد؛ اسکواد خودت را بساز.</p>'}
+ ${me()?(typeof squadJoinButtonHTML==="function"?squadJoinButtonHTML(s,"btn2"):`<button class="btn2" onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`):`<button class="btn2" onclick="go('auth')">ورود</button>`}</div>`).join("")||'<p class="muted">فعلاً اسکوادی جای خالی ندارد؛ اسکواد خودت را بساز.</p>'}
  <button class="btn2" onclick="go('squads')">همه اسکوادها</button></section>`}
 function fraggersHTML(){const agg={};db.scores.filter(s=>s.approved).forEach(s=>{const a=agg[s.userId]||(agg[s.userId]={k:0,a:0});a.k+=s.kills;a.a+=s.assists});
  const top=(key,label,icon)=>Object.entries(agg).sort((x,y)=>y[1][key]-x[1][key]).slice(0,3)

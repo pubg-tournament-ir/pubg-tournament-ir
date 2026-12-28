@@ -885,3 +885,7 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .clanFree{font-weight:900;font-size:11.5px;color:var(--mut)}
 .clanFree.full{color:#15803d}
 @media(max-width:380px){.clanTeamGrid{grid-template-columns:1fr 1fr}}
+
+/* Squad request cards on the requests page */
+.squadReqCard{border-color:color-mix(in srgb,var(--gold,#ea580c) 45%,var(--line))}
+.squadReqCard .friendMain small{white-space:normal;line-height:1.8}

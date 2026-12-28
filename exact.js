@@ -331,18 +331,51 @@ function friendSquadTopHTML(){
     <button type="button" class="goldBtn" onclick="go('squads')">🛡️ ساخت / عضویت اسکواد</button>
    </div>`}
  </section>`}
+/* Squad requests live on the SAME requests page as friend requests
+   (owner 2026-12-28: «صفحه ریکوئست رو اوکی کن»): incoming join
+   requests for my squads, invites sent to me, and my outgoing
+   requests with cancel — all with clear cards, never hidden only
+   in Settings. */
+function squadReqCardHTML(r,kind){
+ const sq=db.squads.find(x=>x.id===r.squadId);
+ const u=db.users.find(x=>x.id===r.userId);
+ const title=kind==="inc"?(u?u.displayName:"بازیکن"):(sq?sq.name:"اسکواد");
+ const sub=kind==="inc"
+  ?`🛡️ درخواست عضویت در «${sq?sq.name:"اسکواد"}»${u&&u.pubgId?" · PUBG ID: "+u.pubgId:""}`
+  :kind==="inv"?`📩 به این اسکواد دعوت شدی · ${sq?sq.members.length:0}/6 عضو`
+  :`⏳ درخواست عضویتت منتظر پاسخ لیدر/اعضاست · ${sq?sq.members.length:0}/6 عضو`;
+ const img=kind==="inc"?(u?u.photo:""):(sq?sq.logo:"");
+ const actions=kind==="inc"
+  ?`<span class="friendActions"><button type="button" class="friendBtn accept" onclick="squadAnswer('${r.id}',true)">✅ قبول</button><button type="button" class="friendBtn reject" onclick="squadAnswer('${r.id}',false)">✖ رد</button></span>`
+  :kind==="inv"
+  ?`<span class="friendActions"><button type="button" class="friendBtn accept" onclick="inviteAnswer('${r.id}',true)">✅ قبول دعوت</button><button type="button" class="friendBtn reject" onclick="inviteAnswer('${r.id}',false)">✖ رد</button></span>`
+  :`<span class="friendActions"><span class="friendState wait">⏳ منتظر پاسخ</span><button type="button" class="friendBtn cancel" onclick="cancelSquadReq('${r.id}')">لغو درخواست</button></span>`;
+ return `<div class="friendCard squadReqCard">
+  <span class="friendAvatarWrap"><img class="avatar friendAvatar" src="${safeImg(img)}" alt=""></span>
+  <span class="friendMain" onclick="${kind==="inc"&&u?`showPlayer('${u.id}')`:sq?`showTeamProfile(decodeURIComponent('${jsArg(sq.id)}'))`:""}">
+   <b>${esc(title)}</b><small>${esc(sub)}</small></span>
+  <span class="friendSide">${actions}</span></div>`}
+function squadJoinButtonHTML(s,cls="miniBtn gold"){
+ const state=typeof squadRequestState==="function"?squadRequestState(s):"none";
+ const r=typeof squadRequestFor==="function"?squadRequestFor(s.id):null;
+ if(state==="member")return `<button type="button" class="${cls}" onclick="openSquadChat('${s.id}')">💬 چت اسکواد</button>`;
+ if(state==="pending")return `<span class="friendActions"><span class="friendState wait">⏳ درخواستت منتظر پاسخه</span>${r?`<button type="button" class="friendBtn cancel" onclick="cancelSquadReq('${r.id}')">لغو</button>`:""}</span>`;
+ if(state==="invited"&&r)return `<span class="friendActions"><button type="button" class="friendBtn accept" onclick="inviteAnswer('${r.id}',true)">✅ قبول دعوت</button><button type="button" class="friendBtn reject" onclick="inviteAnswer('${r.id}',false)">✖ رد</button></span>`;
+ if(state==="full")return `<button type="button" class="${cls}" disabled>🛡️ اسکواد پره (۶/۶)</button>`;
+ return `<button type="button" class="${cls}" onclick="squadJoinReq('${s.id}')">🛡️ درخواست عضویت</button>`}
 function friendsPage(){if(!me())return `${head("دوستان")}<section class="card" style="text-align:center"><p class="muted">برای دوستان اول وارد شو.</p><br><button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
- const c=friendCounts();
- if(c.inc.length&&!friendTabTouched)friendTab="req";
- const tabs=[["req","📩 درخواست‌ها",c.inc.length],["discover","🔎 پیدا کردن دوست",0],
+ const c=friendCounts(),sqc=squadRequestCounts();
+ const freshReq=c.inc.length+sqc.inc.length+sqc.inv.length;
+ if(freshReq&&!friendTabTouched)friendTab="req";
+ const tabs=[["req","📩 درخواست‌ها",freshReq],["discover","🔎 پیدا کردن دوست",0],
   ["mine","👥 دوستان من",c.mine.length],["online","🟢 آنلاین‌ها",c.online.length]];
  return `${head("دوستان")}
  ${friendSquadTopHTML()}
  <section class="card friendSummary">
   <div><b>${c.mine.length}</b><span>دوست</span></div>
   <div><b>${c.online.length}</b><span>دوست آنلاین</span></div>
-  <div class="${c.inc.length?"hot":""}"><b>${c.inc.length}</b><span>درخواست تازه</span></div>
-  <div><b>${c.out.length}</b><span>منتظر پاسخ</span></div>
+  <div class="${freshReq?"hot":""}"><b>${freshReq}</b><span>درخواست تازه</span></div>
+  <div><b>${c.out.length+sqc.out.length}</b><span>منتظر پاسخ</span></div>
  </section>
  <div class="seg friendTabs" role="group" aria-label="بخش‌های دوستان">${tabs.map(([k,t,n])=>
   `<button type="button" class="${friendTab===k?"on":""}" aria-pressed="${friendTab===k}" onclick="setFriendTab('${k}')">${t}${n?` <span class="friendBadge">${n}</span>`:""}</button>`).join("")}</div>
@@ -363,16 +396,32 @@ function renderFriendSearch(){const el=$("#flist");if(!el)return;
    .map(r=>db.users.find(u=>u.id===r.from)).filter(u=>u&&match(u));
   const out=db.friendReqs.filter(r=>r.from===meId&&r.status==="pending")
    .map(r=>db.users.find(u=>u.id===r.to)).filter(u=>u&&match(u));
+  const sqc=squadRequestCounts();
+  const sqMatch=r=>{if(!q)return true;
+   const sq=db.squads.find(x=>x.id===r.squadId),u=db.users.find(x=>x.id===r.userId);
+   return (sq&&sq.name.toLowerCase().includes(q))
+    ||(u&&(u.displayName.toLowerCase().includes(q)
+      ||String(u.pubgId||"").toLowerCase().includes(q)))};
+  const sqInc=sqc.inc.filter(sqMatch),sqInv=sqc.inv.filter(sqMatch),
+        sqOut=sqc.out.filter(sqMatch);
+  const anyFresh=inc.length+sqInc.length+sqInv.length;
   el.innerHTML=
-   `<div class="secHead"><h2>📩 درخواست‌های رسیده (${inc.length})</h2></div>`+
-   (inc.length?inc.map(u=>friendCardHTML(u)).join("")
-    :friendEmpty("📭","درخواست تازه‌ای نداری",
-      q?"با این جستجو درخواستی پیدا نشد.":"وقتی بازیکنی بهت درخواست دوستی بده، همینجا میاد و با یک دکمه قبولش می‌کنی."))+
-   `<div class="secHead"><h2>⏳ درخواست‌های فرستاده‌شده (${out.length})</h2></div>`+
-   (out.length?out.map(u=>friendCardHTML(u)).join("")
-    :friendEmpty("✉️","درخواستی نفرستادی",
-      "از تب «پیدا کردن دوست» بازیکن‌ها رو پیدا کن و درخواست بفرست؛ وضعیتش همینجا معلومه.",
-      `<button type="button" class="goldBtn" onclick="setFriendTab('discover')">🔎 پیدا کردن دوست</button>`));
+   `<div class="secHead"><h2>📩 درخواست‌های رسیده (${anyFresh})</h2></div>`+
+   (sqInv.length?`<div class="secHead"><h2>🛡️ دعوت‌های اسکواد (${sqInv.length})</h2></div>`
+     +sqInv.map(r=>squadReqCardHTML(r,"inv")).join(""):"")+
+   (sqInc.length?`<div class="secHead"><h2>🛡️ درخواست عضویت اسکواد (${sqInc.length})</h2></div>`
+     +sqInc.map(r=>squadReqCardHTML(r,"inc")).join(""):"")+
+   (inc.length?`<div class="secHead"><h2>👥 درخواست‌های دوستی (${inc.length})</h2></div>`
+     +inc.map(u=>friendCardHTML(u)).join(""):"")+
+   (!anyFresh?friendEmpty("📭","درخواست تازه‌ای نداری",
+      q?"با این جستجو درخواستی پیدا نشد.":"درخواست دوستی، دعوت اسکواد و درخواست عضویت اسکوادت همینجا میان و با یک دکمه قبول یا ردشون می‌کنی."):"")+
+   `<div class="secHead"><h2>⏳ درخواست‌های فرستاده‌شده (${out.length+sqOut.length})</h2></div>`+
+   (sqOut.length?sqOut.map(r=>squadReqCardHTML(r,"out")).join(""):"")+
+   (out.length?out.map(u=>friendCardHTML(u)).join(""):"")+
+   (!out.length&&!sqOut.length
+    ?friendEmpty("✉️","درخواستی نفرستادی",
+      "از تب «پیدا کردن دوست» بازیکن پیدا کن، یا از اسکوادها درخواست عضویت بده؛ وضعیتش همینجا معلومه و می‌تونی لغوش کنی.",
+      `<button type="button" class="goldBtn" onclick="setFriendTab('discover')">🔎 پیدا کردن دوست</button> <button type="button" class="miniBtn gold" onclick="go('squads')">🛡️ اسکوادها</button>`):"");
   return}
  let list=db.users.filter(u=>u.id!==meId&&match(u));
  if(friendTab==="mine")list=list.filter(u=>friendState(u.id)==="friend");
@@ -435,8 +484,7 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
   <p class="muted small" style="margin:8px 0">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>
   <p class="small squadScore">${squadScoreLine(s)}</p>
   <button type="button" class="miniBtn" onclick="showTeamProfile(decodeURIComponent('${jsArg(s.id)}'))">👥 پروفایل تیم</button>
-  ${me()&&s.members.includes(meId)?`<button type="button" class="miniBtn gold" onclick="openSquadChat('${s.id}')">💬 چت اسکواد</button>`
-  :me()?`<button type="button" class="miniBtn gold" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}
+  ${me()?squadJoinButtonHTML(s):""}
   ${me()&&s.leader===meId?`<button type="button" class="miniBtn danger" onclick="deleteSquad('${s.id}')">🗑️ حذف اسکواد</button>`:""}</section>`).join("")||'<p class="muted" style="text-align:center">هنوز اسکوادی ساخته نشده.</p>'}
  ${me()?`<section class="card"><h3>ساخت اسکواد خودم</h3><input class="plain" id="sqName" placeholder="اسم اسکواد">
   <label>لوگو/عکس اسکواد</label><input class="plain" id="sqLogo" type="file" accept="image/*">
@@ -741,16 +789,16 @@ function accountPanel(){const u=me(),en=langPref()==="en";
   <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="changePassword()">${en?"Change password":"عوض کردن رمز عبور"}</button>`}
 function requestsPanel(){const en=langPref()==="en";
  const inc=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending");
- const inv=db.squadReqs.filter(r=>r.userId===meId&&r.status==="invited");
- const sqInc=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
+ const sqc=squadRequestCounts(),inv=sqc.inv,sqInc=sqc.inc,sqOut=sqc.out;
  const row=(name,fn,id)=>`<div class="chRow"><span>${esc(name)}</span><span><button type="button" class="miniBtn gold" onclick="${fn}('${id}',true)">${en?"Accept":"قبول"}</button> <button type="button" class="miniBtn" onclick="${fn}('${id}',false)">${en?"Reject":"رد"}</button></span></div>`;
  const parts=[];
  if(inc.length)parts.push(`<h4>${en?"Friend requests":"درخواست‌های دوستی"} (${inc.length})</h4>`+inc.map(r=>{
    const x=db.users.find(y=>y.id===r.from);if(!x)return"";
    return `<div class="friendCard"><span class="friendAvatarWrap"><img class="avatar friendAvatar" src="${safeImg(x.photo)}" alt=""><span class="friendDot ${isOnline(x)?"on":""}"></span></span><span class="friendMain" onclick="showPlayer('${x.id}')"><b>${esc(x.displayName)}</b><small>${esc(x.platform)}${x.pubgId?" · PUBG ID: "+esc(x.pubgId):""}</small></span><span class="friendActions"><button type="button" class="friendBtn accept" onclick="friendAnswer('${r.id}',true)">${en?"Accept":"✅ قبول"}</button><button type="button" class="friendBtn reject" onclick="friendAnswer('${r.id}',false)">${en?"Reject":"✖ رد"}</button></span></div>`}).join("")
   +`<button type="button" class="miniBtn gold" style="margin-top:8px" onclick="friendTab='req';friendTabTouched=true;go('friends')">${en?"Open friends page":"👥 رفتن به صفحه دوستان"}</button>`);
- if(inv.length)parts.push(`<h4>${en?"Squad invites":"دعوت‌های اسکواد"}</h4>`+inv.map(r=>row(db.squads.find(s=>s.id===r.squadId)?.name||"","inviteAnswer",r.id)).join(""));
- if(sqInc.length)parts.push(`<h4>${en?"Squad join requests":"درخواست‌های عضویت اسکواد"}</h4>`+sqInc.map(r=>row(db.users.find(x=>x.id===r.userId)?.displayName||"","squadAnswer",r.id)).join(""));
+ if(inv.length)parts.push(`<h4>${en?"Squad invites":"🛡️ دعوت‌های اسکواد"}</h4>`+inv.map(r=>squadReqCardHTML(r,"inv")).join(""));
+ if(sqInc.length)parts.push(`<h4>${en?"Squad join requests":"🛡️ درخواست‌های عضویت اسکواد"}</h4>`+sqInc.map(r=>squadReqCardHTML(r,"inc")).join(""));
+ if(sqOut.length)parts.push(`<h4>${en?"My squad requests":"⏳ درخواست‌های عضویت من"}</h4>`+sqOut.map(r=>squadReqCardHTML(r,"out")).join(""));
  const tmN=teammateIncomingCount();
  if(tmN)parts.push(`<h4>🤝 درخواست‌های هم‌تیمی (${tmN})</h4><p class="muted small">در بخش دوستان ← درخواست هم‌تیمی قبول یا رد کن.</p>`);
  return parts.join("")||`<p class="muted small">${en?"No requests right now.":"الان درخواستی نیست."}</p>`}
@@ -2662,9 +2710,7 @@ function showTeamProfile(id){
    :'<p class="muted">عضوی ثبت نشده.</p>'}</div>
   <p class="muted small">آمار تیم فقط از نتایج تاییدشده مدیره؛ قدرت ما در اتحاد است 🧡</p>
   <div class="chickenActions">
-   ${me()&&sq.members.includes(meId)
-    ?`<button type="button" class="chickenAction primary" onclick="this.closest('.panel').remove();openSquadChat(decodeURIComponent('${jsArg(sq.id)}'))">💬 چت اسکواد</button>`
-    :me()?`<button type="button" class="chickenAction primary" ${sq.members.length>=6?"disabled":""} onclick="squadJoinReq(decodeURIComponent('${jsArg(sq.id)}'))">🛡️ درخواست عضویت</button>`
+   ${me()?squadJoinButtonHTML(sq,"chickenAction primary")
     :`<button type="button" class="chickenAction primary" onclick="go('auth')">ورود / ثبت‌نام</button>`}
    <button type="button" class="chickenAction" onclick="this.parentElement.parentElement.remove()">بستن</button>
   </div>`;
