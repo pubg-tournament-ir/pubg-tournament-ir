@@ -14,7 +14,7 @@ const MAPDATA=[
 ["Rondo","maps/rondo.jpg","8×8","مپ آسیایی با رودخانه و شهرهای سنتی و مدرن","Jadena City · Rin Jiang · NEOX Factory"],
 ["Haven","maps/haven.jpg","1×1","مپ شهری کوچک و فشرده برای درگیری سریع","Coal Yards · Residential · Industrial"],
 ["Warehouse","maps/warehouse.jpg","TDM","سوله معروف دث‌مچ برای نبرد نزدیک","Warehouse · کانتینرها · راهروها"]];
-const MODEIMG={deathmatch:"maps/warehouse.jpg",instate:"maps/sanhok.jpg",battle:"maps/erangel.jpg"};
+const MODEIMG={deathmatch:"art/mode-deathmatch.jpg",instate:"art/mode-instate.jpg",battle:"art/mode-battle.jpg"};
 let db=JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")||{users:[],regs:[],votes:{},squads:[],friendReqs:[],squadReqs:[],teamFinder:[],scores:[],settings:{start:"",map:"",battleCap:32}};
 let meId=localStorage.getItem("pubgMe")||"", view="home", platformFilter="console";
 const me=()=>db.users.find(u=>u.id===meId), save=()=>localStorage.setItem("pubgTournamentDB",JSON.stringify(db));
