@@ -210,7 +210,121 @@ try{if(window.supabase&&window.PUBG_CONFIG?.supabaseUrl){
          storage:window.localStorage,storageKey:"pubg-console-auth"}})}}catch(e){sb=null}
 const emailFor=u=>{u=u.trim().toLowerCase();return(/^[a-z0-9][a-z0-9._-]*$/.test(u)?u:"u"+[...new TextEncoder().encode(u)].map(b=>b.toString(16).padStart(2,"0")).join(""))+"@pubg-tournament-ir.local"};
 const badge=ok=>{const b=$("#backendBadge");if(!b)return;if(ok){b.style.display="none"}else{b.style.display="";b.textContent="نسخه محلی — بک‌اند مشترک هنوز وصل نشده"}};
-function readPhoto(file,cb){if(!file)return cb("");const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement("canvas"),s=Math.min(1,512/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL("image/jpeg",.82))};img.onerror=()=>cb("");img.src=url}
+/* Profile/score photo reading (fixed 2026-12-28: kids could not set a
+   profile photo). Old code failed SILENTLY (cb("")) for HEIC iPhone
+   photos, empty MIME types from Android pickers, huge camera files and
+   any decode error, so saving looked like it worked but no photo was
+   stored. Now: EXIF orientation respected, profile photos center-
+   cropped square, output shrunk until safely under the database
+   photo_url limit (1.5M chars), and every failure returns a Persian
+   reason the caller must show. cb(dataUrl, errorMessage). */
+const PHOTO_MAX_CHARS=900000;
+function photoFileError(file){
+ const name=String(file?.name||""),type=String(file?.type||"").toLowerCase();
+ if(file&&file.size>25*1024*1024)return"حجم عکس خیلی زیاده؛ یک عکس کم‌حجم‌تر انتخاب کن.";
+ if(type&&!type.startsWith("image/")&&!/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(name))
+  return"فقط فایل عکس انتخاب کن (JPG یا PNG).";
+ return""}
+async function decodePhoto(file){
+ if(typeof createImageBitmap==="function"){
+  try{return await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){}
+  try{return await createImageBitmap(file)}catch(e){}}
+ return new Promise((res,rej)=>{
+  const img=new Image(),url=URL.createObjectURL(file);
+  const done=(fn,v)=>{URL.revokeObjectURL(url);fn(v)};
+  img.onload=()=>done(res,img);img.onerror=()=>done(rej,new Error("decode"));
+  setTimeout(()=>done(rej,new Error("decode timeout")),20000);
+  img.src=url})}
+function drawPhoto(src,opts={}){
+ const iw=src.width||src.naturalWidth,ih=src.height||src.naturalHeight;
+ if(!iw||!ih)throw new Error("empty image");
+ const max=opts.max||512,square=!!opts.square;
+ let sx=0,sy=0,sw=iw,sh=ih;
+ if(square){const side=Math.min(iw,ih);sx=(iw-side)/2;sy=(ih-side)/2;sw=sh=side}
+ let scale=Math.min(1,max/Math.max(sw,sh));
+ for(let attempt=0;attempt<6;attempt++){
+  const c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(sw*scale));c.height=Math.max(1,Math.round(sh*scale));
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);
+  for(const q of[.85,.75,.65,.55,.45]){
+   const out=c.toDataURL("image/jpeg",q);
+   if(out.length<=PHOTO_MAX_CHARS)return out}
+  scale*=.75}
+ throw new Error("photo too large")}
+function readPhoto(file,cb,opts){
+ if(!file)return cb("");
+ const bad=photoFileError(file);if(bad)return cb("",bad);
+ decodePhoto(file).then(src=>{
+  try{const out=drawPhoto(src,opts);if(src.close)src.close();cb(out)}
+  catch(e){cb("","عکس آماده نشد؛ یک عکس JPG یا PNG دیگه انتخاب کن.")}}
+ ).catch(()=>{
+  const name=String(file.name||""),type=String(file.type||"").toLowerCase();
+  cb("",(/heic|heif/.test(type)||/\.(heic|heif)$/i.test(name))
+   ?"این عکس HEIC آیفونه و مرورگر بازش نمی‌کنه؛ از عکس اسکرین‌شات بگیر یا JPG بفرست."
+   :"عکس خوانده نشد؛ یک عکس JPG یا PNG دیگه انتخاب کن.")})}
+function previewPhoto(input,imgId,statusId){
+ const file=input?.files?.[0],img=document.getElementById(imgId),
+  st=statusId?document.getElementById(statusId):null;
+ if(!file)return;
+ if(st)st.textContent="⏳ در حال آماده کردن عکس…";
+ readPhoto(file,(photo,err)=>{
+  if(err){if(st)st.textContent="⚠️ "+err;return}
+  if(img&&photo)img.src=photo;
+  if(st)st.textContent="✅ عکس انتخاب شد؛ با ثبت‌نام ذخیره می‌شه."},{square:true,max:512})}
+/* Immediate profile-photo upload: picking a photo in Settings saves it
+   right away (no separate Save press to forget), verifies the database
+   row really changed, and says plainly if the login session is gone. */
+let uploadingProfilePhoto=false;
+async function uploadProfilePhoto(input){
+ const file=input?.files?.[0],st=document.getElementById("pPhotoStatus"),
+  prev=document.getElementById("pPhotoPrev");
+ const say=t=>{if(st)st.textContent=t};
+ if(!file||uploadingProfilePhoto)return;
+ if(!me()){say("⚠️ اول وارد حسابت شو، بعد عکس بذار.");return}
+ uploadingProfilePhoto=true;say("⏳ در حال آماده کردن و ذخیره عکس…");
+ const photo=await new Promise(r=>readPhoto(file,(p,err)=>r(err?{err}:{p}),{square:true,max:512}));
+ if(photo.err){uploadingProfilePhoto=false;say("⚠️ "+photo.err);
+  if(typeof toast==="function")toast("⚠️ "+photo.err);return}
+ if(prev)prev.src=photo.p;
+ try{
+  if(!sb){const u=me();u.photo=photo.p;save();
+   say("✅ عکس روی همین گوشی ذخیره شد؛ بک‌اند وصل نیست.");return}
+  await refreshSessionIfNeeded();
+  const{data:sess}=await sb.auth.getSession();
+  if(!sess?.session?.user||sess.session.user.id!==meId){
+   say("⚠️ ورودت روی این دستگاه کامل نیست؛ یک بار خارج شو و دوباره وارد شو، بعد عکس رو بذار.");
+   if(typeof toast==="function")toast("⚠️ اول دوباره وارد حسابت شو");return}
+  const{data,error}=await sb.from("profiles")
+   .update({photo_url:photo.p}).eq("id",meId).select("id,photo_url");
+  if(error)throw error;
+  if(!data?.length)throw new Error("profile row not updated");
+  const u=me();if(u)u.photo=photo.p;save();
+  say("✅ عکس پروفایلت ذخیره شد؛ همه جا همین عکس رو می‌بینن.");
+  if(typeof toast==="function")toast("📷 عکس پروفایل ذخیره شد ✅");
+  if(input)input.value="";
+  await pull();
+ }catch(e){console.warn("uploadProfilePhoto",e);
+  const m=String(e?.message||e||"");
+  say(/fetch|network/i.test(m)
+   ?"⚠️ اتصال قطع شد؛ عکس ذخیره نشد، اینترنت رو چک کن و دوباره انتخابش کن."
+   :"⚠️ عکس ذخیره نشد؛ دوباره انتخابش کن. ("+m+")");
+  if(typeof toast==="function")toast("⚠️ عکس پروفایل ذخیره نشد");
+ }finally{uploadingProfilePhoto=false}}
+async function removeProfilePhoto(){
+ if(!me()||!me().photo)return;
+ if(!confirm("عکس پروفایلت حذف بشه؟"))return;
+ const st=document.getElementById("pPhotoStatus");
+ try{
+  if(sb){await refreshSessionIfNeeded();
+   const{data,error}=await sb.from("profiles")
+    .update({photo_url:""}).eq("id",meId).select("id");
+   if(error)throw error;
+   if(!data?.length)throw new Error("profile row not updated")}
+  me().photo="";save();render();
+  if(typeof toast==="function")toast("🗑️ عکس پروفایل حذف شد");
+ }catch(e){if(st)st.textContent="⚠️ عکس حذف نشد؛ دوباره تلاش کن."}}
 /* Visitor log (owner instruction 2026-12-28): opening the site is
    logged even with NO login/registration, so the manager can see who
    came in. One row per browser session (refresh/tab switches inside
@@ -371,21 +485,97 @@ function submitScore(){if(!canSubmitScorePhoto())return alert(SCORE_PHOTO_DENIED
  if(!file.type.startsWith("image/"))return alert("فایل عکس نتیجه باید عکس باشد.");
  if(file.size>15*1024*1024)return alert("حجم عکس نتیجه خیلی زیاد است؛ یک عکس کم‌حجم‌تر انتخاب کن.");
  const row={kills:+$("#kills").value||0,assists:+$("#assists").value||0,deaths:+$("#deaths").value||0,rankPoints:+$("#rankPoints").value||0},role="leader";
- readPhoto(file,async photo=>{if(!photo)return alert("عکس نتیجه خوانده نشد؛ یک عکس دیگر انتخاب کن.");
+ readPhoto(file,async(photo,photoErr)=>{if(!photo)return alert(photoErr||"عکس نتیجه خوانده نشد؛ یک عکس دیگر انتخاب کن.");
   if(sbReady){const payload={user_id:meId,kills:row.kills,assists:row.assists,deaths:row.deaths,rank_points:row.rankPoints,photo_url:photo,submitted_by_role:role,approved:false};
    let{error}=await sb.from("scores").insert(payload);
    if(error&&/submitted_by_role|column|schema cache/i.test(error.message||"")){delete payload.submitted_by_role;({error}=await sb.from("scores").insert(payload))}
    if(error)return alert(/row-level security|policy/i.test(error.message||"")?SCORE_PHOTO_DENIED:"ارسال نشد: "+error.message);alert("📸 عکس و نتیجه برای مدیر ارسال شد");return pull()}
   db.scores.push({id:uid(),userId:meId,...row,photo,photoRole:role,approved:false,at:Date.now()});save();alert("📸 عکس و نتیجه برای مدیر ارسال شد");render()})}
-async function friendReq(to){if(db.friendReqs.some(r=>r.from===meId&&r.to===to&&r.status==="pending"))return alert("درخواست قبلاً ارسال شده");
- if(sbReady){const{error}=await sb.from("friend_requests").upsert({from_user:meId,to_user:to,status:"pending"},{onConflict:"from_user,to_user"});if(error)return alert(error.message);alert("درخواست دوستی ارسال شد");return pull()}
- db.friendReqs.push({id:uid(),from:meId,to,status:"pending"});save();alert("درخواست دوستی ارسال شد")}
-async function friendAnswer(id,ok){if(sbReady){
-  let{error}=await sb.rpc("answer_friend_request",{p_id:id,p_accept:ok});
-  if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
-   ({error}=await sb.from("friend_requests").update({status:ok?"accepted":"rejected"}).eq("id",id));
-  if(!error)return pull();return alert("پاسخ درخواست دوستی ثبت نشد؛ دوباره تلاش کن.")}
- const r=db.friendReqs.find(x=>x.id===id);if(r){r.status=ok?"accepted":"rejected";save();render()}}
+/* Friend requests (fixed 2026-12-28): state-aware buttons and a
+   server-checked send_friend_request RPC. The old upsert needed an
+   UPDATE privilege players deliberately do not have, so re-sending
+   after a rejection (or any duplicate) failed with a raw English
+   error; reverse pending requests could also pile up. */
+function friendPairRows(id){return db.friendReqs.filter(r=>
+ (r.from===meId&&r.to===id)||(r.from===id&&r.to===meId))}
+function friendState(id){
+ if(!meId||id===meId)return"self";
+ const rows=friendPairRows(id);
+ if(rows.some(r=>r.status==="accepted")||(me()?.friends||[]).includes(id))return"friend";
+ if(rows.some(r=>r.from===id&&r.status==="pending"))return"incoming";
+ if(rows.some(r=>r.from===meId&&r.status==="pending"))return"outgoing";
+ return"none"}
+const friendSay=t=>{if(typeof toast==="function")toast(t);else alert(t)};
+let friendBusy=false;
+async function friendReq(to){
+ if(!me())return go("auth");
+ if(friendBusy)return;
+ const state=friendState(to);
+ if(state==="friend")return friendSay("✅ این بازیکن از قبل دوستته");
+ if(state==="outgoing")return friendSay("⏳ درخواستت قبلاً ارسال شده و منتظر پاسخه");
+ if(state==="incoming"){
+  if(typeof friendTab!=="undefined"){friendTab="req";friendTabTouched=true}
+  go("friends");return friendSay("📩 این بازیکن بهت درخواست داده؛ همینجا قبولش کن")}
+ friendBusy=true;
+ try{
+  if(sb){
+   let{data,error}=await sb.rpc("send_friend_request",{p_to:to});
+   if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+    /* RPC SQL not run yet: plain insert (never upsert). Clear an old
+       rejected row first so sending again after a rejection works. */
+    const old=friendPairRows(to).filter(r=>r.status==="rejected");
+    for(const r of old)await sb.from("friend_requests").delete().eq("id",r.id);
+    ({error}=await sb.from("friend_requests")
+     .insert({from_user:meId,to_user:to,status:"pending"}));
+    data="sent"}
+   if(error)throw error;
+   friendSay(data==="accepted"?"✅ دوست شدین! 🎉"
+    :data==="friend"?"✅ این بازیکن از قبل دوستته"
+    :data==="pending"?"⏳ درخواستت قبلاً ارسال شده و منتظر پاسخه"
+    :"📩 درخواست دوستی ارسال شد");
+   await pull();return}
+  db.friendReqs=db.friendReqs.filter(r=>!(r.status==="rejected"&&
+   ((r.from===meId&&r.to===to)||(r.from===to&&r.to===meId))));
+  db.friendReqs.push({id:uid(),from:meId,to,status:"pending"});
+  save();render();friendSay("📩 درخواست دوستی ارسال شد");
+ }catch(e){console.warn("friendReq",e);
+  const m=String(e?.message||e||"");
+  friendSay(/duplicate|unique/i.test(m)?"⏳ درخواستت قبلاً ارسال شده و منتظر پاسخه"
+   :/fetch|network/i.test(m)?"⚠️ اتصال قطع شد؛ درخواست ارسال نشد."
+   :"⚠️ درخواست دوستی ارسال نشد؛ دوباره تلاش کن.");
+  await pull();
+ }finally{friendBusy=false}}
+async function friendAnswer(id,ok){
+ if(friendBusy)return;friendBusy=true;
+ try{
+  if(sb){
+   let{error}=await sb.rpc("answer_friend_request",{p_id:id,p_accept:ok});
+   if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
+    return friendSay("⚠️ پاسخ درخواست هنوز در دیتابیس فعال نشده؛ به مدیر بگو.");
+   if(error)throw error;
+   friendSay(ok?"✅ دوست شدین! 🎉":"درخواست رد شد");
+   await pull();return}
+  const r=db.friendReqs.find(x=>x.id===id);
+  if(r){r.status=ok?"accepted":"rejected";
+   if(ok){const u=me();if(u)u.friends=[...new Set([...(u.friends||[]),r.from])]}
+   save();render();friendSay(ok?"✅ دوست شدین! 🎉":"درخواست رد شد")}
+ }catch(e){console.warn("friendAnswer",e);
+  friendSay("⚠️ پاسخ درخواست ثبت نشد؛ دوباره تلاش کن.");await pull();
+ }finally{friendBusy=false}}
+async function cancelFriendReq(id){
+ if(friendBusy)return;friendBusy=true;
+ try{
+  if(sb){
+   let{error}=await sb.rpc("cancel_friend_request",{p_id:id});
+   if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
+    ({error}=await sb.from("friend_requests").delete()
+     .eq("id",id).eq("from_user",meId).eq("status","pending"));
+   if(error)throw error;
+   friendSay("درخواست دوستی لغو شد");await pull();return}
+  db.friendReqs=db.friendReqs.filter(r=>r.id!==id);save();render();
+  friendSay("درخواست دوستی لغو شد");
+ }catch(e){friendSay("⚠️ درخواست لغو نشد؛ دوباره تلاش کن.");await pull();
+ }finally{friendBusy=false}}
 let creatingSquad=false;
 async function createSquad(){if(creatingSquad)return;
  const name=($("#sqName")?.value||"").trim(),btn=$("#sqCreateBtn"),msg=$("#sqCreateMsg");
@@ -399,7 +589,7 @@ async function createSquad(){if(creatingSquad)return;
  const finish=()=>{creatingSquad=false;if(btn){btn.disabled=false;btn.textContent="ساخت اسکواد"}};
  const fail=t=>{finish();say(t);alert(t)};
  try{
-  const logo=await new Promise(r=>readPhoto($("#sqLogo")?.files?.[0],r));
+  const logo=await new Promise(r=>readPhoto($("#sqLogo")?.files?.[0],(p,err)=>{if(err)alert("لوگوی اسکواد خوانده نشد: "+err);r(p)},{square:true,max:512}));
   const code=()=>Math.random().toString(36).slice(2,8).toUpperCase();
   if(!sb){const c=code();db.squads.push({id:uid(),name,logo,leader:meId,members:[meId],code:c});
    save();finish();render();alert("اسکواد ساخته شد ✅ کد گروه: "+c);return}
@@ -547,21 +737,25 @@ async function signup(){const username=normUser(($("#authUser")||$("#suUser"))?.
  if(!validUsername(username))return authError("یوزرنیم باید ۲ تا ۶۴ حرف و بدون فاصله باشد");
  if(!validNewPassword(pass))return authError("رمز عبور باید حداقل ۸ حرف باشد؛ یک رمز قوی‌تر بزن");
  if(!sb)return authError("اتصال به سرور حساب‌ها برقرار نیست؛ اینترنت را چک کن و دوباره تلاش کن. حساب محلی ساخته نمی‌شود.");
- readPhoto($("#suPhoto")?.files[0],async photo=>{
+ readPhoto($("#suPhoto")?.files[0],async(photo,photoErr)=>{
   try{const pw=await sha(username+":"+pass);
    let{data,error}=await sb.auth.signUp({email:emailFor(username),password:pw});
    if(error&&/registered|exists/i.test(error.message))return authError("این یوزرنیم قبلاً گرفته شده؛ اگر حسابت است از بخش ورود وارد شو");
    if(error)throw error;
    if(!data.session){const r=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});data=r.data;if(r.error)throw r.error}
    const user=data.user||data.session?.user;if(!user)throw new Error("no user");
-   const pe=await saveOwnProfile({id:user.id,username,display_name:displayName,platform,pubg_id:pubgId,photo_url:photo});
+   let pe=await saveOwnProfile({id:user.id,username,display_name:displayName,platform,pubg_id:pubgId,photo_url:photo});
+   if(pe&&photo){/* never lose the whole account over the photo */
+    pe=await saveOwnProfile({id:user.id,username,display_name:displayName,platform,pubg_id:pubgId,photo_url:""});
+    if(!pe)photoErr="عکس پروفایل ذخیره نشد؛ از تنظیمات دوباره بذارش."}
    if(pe)throw pe;
    meId=user.id;rememberMe();lockClear(username);clearAuthDraft();
    await pull();go("profile");
+   if(photoErr)setTimeout(()=>alert("حسابت ساخته شد ✅ ولی "+photoErr),300);
   }catch(e){console.warn("signup",e);
    authError(/fetch|network/i.test(e?.message||"")
     ?"اتصال به سرور قطع شد؛ اینترنت را چک کن و دوباره تلاش کن."
-    :"ساخت حساب انجام نشد؛ یوزرنیم و رمز را چک کن و دوباره تلاش کن.")}})}
+    :"ساخت حساب انجام نشد؛ یوزرنیم و رمز را چک کن و دوباره تلاش کن.")}},{square:true,max:512})}
 async function login(){const username=normUser(($("#authUser")||$("#liUser"))?.value),
  pass=($("#authPass")||$("#liPass"))?.value||"";
  if(!username||!pass)return authError("یوزرنیم و رمز را کامل کن");
@@ -601,9 +795,11 @@ async function changePassword(){if(!sb||!me())return alert("اول وارد حس
   alert("رمز عبور عوض شد ✅ دفعه بعد با رمز جدید وارد شو");
  }catch(e){alert("اتصال به سرور قطع شد؛ رمز عوض نشد.")}}
 function saveProfile(){const u=me();if(!u)return;
- readPhoto($("#pPhoto")?.files[0],async photo=>{
+ const file=$("#pPhoto")?.files[0];
+ readPhoto(file,async(photo,photoErr)=>{
+  if(file&&photoErr)return alert("⚠️ "+photoErr+" مشخصات ذخیره نشد؛ عکس رو عوض کن یا حذفش کن.");
   const newUser=normUser($("#pUser")?.value);
-  if(newUser&&sbReady){
+  if(newUser&&sb){
    if(!validUsername(newUser))return alert("یوزرنیم جدید باید ۲ تا ۶۴ حرف و بدون فاصله باشد");
    const curUser=normUser($("#pCurUser")?.value),curPass=$("#pCurPass")?.value||"";
    if(!curUser||!curPass)return alert("برای عوض کردن یوزرنیم، اول یوزرنیم و رمز فعلی را در بخش امنیت حساب بنویس");
@@ -616,7 +812,7 @@ function saveProfile(){const u=me();if(!u)return;
      return alert("یوزرنیم عوض نشد؛ شاید قبلاً گرفته شده باشد.");
     const{error:ue}=await sb.from("profiles").update({username:newUser}).eq("id",meId);
     if(ue){await sb.auth.updateUser({email:emailFor(curUser),
-      password:await sha(curUser+":"+curPass)}).catch(()=>{});
+      password:await sha(curUser+":"+curPass)});
      return alert("یوزرنیم عوض نشد؛ شاید قبلاً گرفته شده باشد.")}
     alert("یوزرنیم عوض شد ✅ دفعه بعد با یوزرنیم جدید و همان رمز وارد شو");
    }catch(e){return alert("اتصال به سرور قطع شد؛ یوزرنیم عوض نشد.")}}
@@ -624,11 +820,23 @@ function saveProfile(){const u=me();if(!u)return;
    platform:$("#pPlatform")?.value||u.platform,
    pubg_id:($("#pPubg")?.value||"").trim().slice(0,80),
    ...(photo?{photo_url:photo}:{})};
-  if(sbReady){const{error}=await sb.from("profiles").update(vals).eq("id",meId);
-   if(!error)return pull();
-   return alert("پروفایل ذخیره نشد؛ اتصال را چک کن و دوباره تلاش کن.")}
+  const bioEl=$("#pBio"),bio=bioEl?bioEl.value.trim().slice(0,300):null;
+  if(sb){
+   await refreshSessionIfNeeded();
+   const{data:sess}=await sb.auth.getSession();
+   if(!sess?.session?.user||sess.session.user.id!==meId)
+    return alert("ورودت روی این دستگاه کامل نیست؛ یک بار خارج شو و دوباره وارد شو، بعد ذخیره کن.");
+   const{data,error}=await sb.from("profiles").update(vals).eq("id",meId).select("id");
+   if(error||!data?.length)
+    return alert("پروفایل ذخیره نشد؛ اتصال را چک کن و دوباره تلاش کن."+(error?" ("+error.message+")":""));
+   if(bio!==null){try{localStorage.setItem("pubgBio:"+meId,bio)}catch(e){}
+    const{error:be}=await sb.from("profiles").update({bio}).eq("id",meId);
+    if(be)console.warn("bio save",be.message)}
+   if(typeof toast==="function")toast(photo?"✅ مشخصات و عکس پروفایل ذخیره شد":"✅ مشخصات ذخیره شد");
+   return pull()}
   u.displayName=vals.display_name;u.platform=vals.platform;u.pubgId=vals.pubg_id;
-  if(photo)u.photo=photo;save();render()})}
+  if(photo)u.photo=photo;if(bio!==null)u.bio=bio;save();render();
+  if(typeof toast==="function")toast("✅ روی همین گوشی ذخیره شد")},{square:true,max:512})}
 async function inviteFriend(squadId,friendId){if(sbReady){let{error}=await sb.rpc("invite_to_squad",{p_squad:squadId,p_friend:friendId});
  if(error&&/function|schema cache|PGRST202/i.test(error.message||""))
   ({error}=await sb.from("squad_requests").upsert({squad_id:squadId,user_id:friendId,status:"invited"},{onConflict:"squad_id,user_id"}));

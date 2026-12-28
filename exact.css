@@ -795,3 +795,61 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .teamMembers .lbRow{padding:9px 2px}
 @media(max-width:380px){.inviteStats,.teamStats{grid-template-columns:repeat(2,1fr)}.chatStatsGrid{grid-template-columns:repeat(3,1fr)}.wheelResult img{width:72px;height:48px}.teamLogo{width:58px;height:58px}}
 @media(prefers-reduced-motion:reduce){.liveDot{animation:none}.mapWheel{transition:none!important}}
+
+/* ===== Profile photo upload + friends redesign (2026-12-28) =====
+   White/orange default theme vars; big touch targets for phones. */
+.photoPick{display:flex;gap:12px;align-items:center;margin:10px 0;padding:10px 12px;border:1.5px dashed var(--line2,#fdba74);border-radius:16px;background:var(--soft,#fff7ed)}
+.photoPick .photoPrev{width:58px;height:58px;flex:none}
+.photoPick span{min-width:0}
+.photoPick b{display:block}
+.photoPick small{display:block;color:var(--mut);font-weight:700;line-height:1.8}
+.photoUpload{display:flex;gap:14px;align-items:center;margin:14px 0;padding:14px;border:1.5px solid var(--line2,#fdba74);border-radius:18px;background:linear-gradient(180deg,var(--card),var(--soft,#fff7ed))}
+.photoUploadBtn{position:relative;flex:none;cursor:pointer;border-radius:50%}
+.photoUploadImg{width:92px;height:92px;border:3px solid var(--accent,#f97316);box-shadow:0 8px 22px color-mix(in srgb,var(--accent,#f97316) 35%,transparent)}
+.photoCam{position:absolute;inset-inline-end:-2px;bottom:-2px;width:34px;height:34px;display:grid;place-items:center;font-size:17px;background:linear-gradient(135deg,var(--sel1,#ffd166),var(--accent,#f97316));border:2px solid var(--card);border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+.photoUploadTxt{min-width:0;display:flex;flex-direction:column;gap:5px}
+.photoUploadTxt>b{font-size:16px}
+.photoUploadTxt>small{color:var(--mut);font-weight:700;line-height:1.85}
+.photoUploadBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
+.photoUploadBtns .miniBtn{min-height:40px;display:inline-flex;align-items:center;cursor:pointer}
+.photoStatus{font-weight:900;color:var(--head,#c2410c);min-height:1.4em}
+.photoFileInput{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.friendSummary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.friendSummary>div{padding:10px 4px;border:1px solid var(--line);border-radius:15px;background:var(--soft,#fff7ed)}
+.friendSummary b{display:block;font-size:21px;color:var(--head,#c2410c)}
+.friendSummary span{font-size:11.5px;font-weight:800;color:var(--mut)}
+.friendSummary>div.hot{border-color:var(--accent,#f97316);background:linear-gradient(135deg,var(--sel1,#ffd166),var(--soft2,#ffedd5));box-shadow:0 6px 18px color-mix(in srgb,var(--accent,#f97316) 30%,transparent)}
+.friendSummary>div.hot b{color:var(--deep,#431407)}
+.friendTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.friendTabs button{font-size:12px;padding:11px 2px;min-height:46px}
+.friendBadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#dc2626;color:#fff;font-size:11.5px;font-weight:900;vertical-align:middle}
+.friendCard{display:flex;align-items:center;gap:11px;padding:11px 12px;margin-bottom:9px;border:1.5px solid var(--line);border-radius:17px;background:linear-gradient(180deg,var(--card),var(--soft,#fff7ed));box-shadow:0 4px 14px color-mix(in srgb,var(--gold,#ea580c) 8%,transparent)}
+.friendAvatarWrap{position:relative;flex:none}
+.friendAvatar{width:56px;height:56px}
+.friendDot{position:absolute;inset-inline-end:1px;bottom:3px;width:14px;height:14px;border-radius:50%;background:#cbd5e1;border:2.5px solid var(--card)}
+.friendDot.on{background:#22c55e;box-shadow:0 0 9px #22c55e}
+.friendMain{flex:1;min-width:0;cursor:pointer}
+.friendMain b{font-size:15.5px;direction:ltr;unicode-bidi:plaintext}
+.friendMain small{display:block;color:var(--mut);font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.friendSide{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.friendActions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.friendBtn{min-height:42px;border-radius:12px;padding:8px 13px;font-family:inherit;font-weight:900;font-size:13px;border:1.5px solid var(--line);background:var(--card);color:var(--deep3,#7c2d12);cursor:pointer}
+.friendBtn.add{background:linear-gradient(135deg,var(--sel1,#ffd166),var(--sel2,#ff8a00) 55%,var(--accent,#f97316));border-color:var(--sel2,#ff8a00);color:var(--onSel,#3a1800);box-shadow:0 5px 16px color-mix(in srgb,var(--accent,#f97316) 35%,transparent)}
+.friendBtn.accept{background:linear-gradient(135deg,#4ade80,#16a34a);border-color:#16a34a;color:#fff}
+.friendBtn.reject{background:#fef2f2;border-color:#fca5a5;color:#b91c1c}
+.friendBtn.cancel{background:var(--soft,#fff7ed);color:var(--mut)}
+.friendBtn.chat{border-color:var(--mid,#fb923c);color:var(--head,#c2410c);background:var(--soft,#fff7ed)}
+.friendState{font-weight:900;font-size:12.5px;padding:8px 4px;white-space:nowrap}
+.friendState.ok{color:#15803d}
+.friendState.wait{color:var(--head,#c2410c)}
+.friendEmpty{text-align:center;padding:24px 16px}
+.friendEmptyIcon{font-size:42px;margin-bottom:6px}
+.friendEmpty b{font-size:16px}
+.friendEmpty p{margin:6px 0 12px;line-height:1.9}
+@media(max-width:380px){
+ .friendSummary{grid-template-columns:repeat(2,1fr)}
+ .friendTabs button{font-size:11px}
+ .friendAvatar{width:48px;height:48px}
+ .friendBtn{padding:8px 9px;font-size:12px}
+ .photoUploadImg{width:76px;height:76px}
+}

@@ -125,7 +125,9 @@ function auth(showHead=true,inSettings=false){const d=authDraft(),reg=authMode!=
   ${reg?`${F("🆔",`<input id="suPubg" placeholder="آیدی بازی (PUBG ID)" value="${esc(d.suPubg||"")}">`)}
   ${F("🎮",`<input id="suName" placeholder="اسم نمایشی / اسم بازی" value="${esc(d.suName||"")}">`)}
   ${F("🕹️",`<select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select>`)}
-  ${F("📷",`<input id="suPhoto" type="file" accept="image/*" aria-label="عکس پروفایل">`)}`:""}
+  ${F("📷",`<input id="suPhoto" type="file" accept="image/*" aria-label="عکس پروفایل" onchange="previewPhoto(this,'suPhotoPrev','suPhotoStatus')">`)}
+  <div class="photoPick"><img id="suPhotoPrev" class="avatar photoPrev" src="bg.webp" alt="">
+   <span><b>عکس پروفایل (اختیاری)</b><small id="suPhotoStatus">عکس رو انتخاب کن؛ پیش‌نمایشش همینجا میاد. JPG یا PNG بهتره؛ بعداً از تنظیمات هم می‌تونی عوضش کنی.</small></span></div>`:""}
   <button type="submit" class="goldBtn wide">${reg?"ثبت‌نام ✈️":"ورود 🔐"}</button></form>
  <p id="authErr" class="err"></p>
  ${inSettings?"":'<button type="button" class="backLink" onclick="go(\'home\')">بازگشت به صفحه قبل ←</button>'}`}
@@ -168,7 +170,7 @@ function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const s
  d.innerHTML=`${profile3DHTML(u)}
  ${medalsHTML(u.id,false)}
  <p class="muted small" style="margin-top:10px">امتیاز خودکار از نتایج تاییدشده حساب می‌شه: هر کیل ۱۰ امتیاز و هر اسیست ۴ امتیاز.</p>
- ${me()&&u.id!==meId?`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button> `:""}<button type="button" class="miniBtn" onclick="this.parentElement.remove()">بستن</button>`;
+ ${me()&&u.id!==meId?friendActionHTML(u)+" ":""}<button type="button" class="miniBtn" onclick="this.parentElement.remove()">بستن</button>`;
  document.body.appendChild(d)}
 /* --- Winning player score (owner 2026-12-28: «و پلیر برنده») ---
    Latest approved rank-1 (chicken) player with full match-score
@@ -244,29 +246,127 @@ function results(){const rows=db.scores.filter(x=>x.approved).slice().sort((a,b)
  <button type="button" class="goldBtn wide" onclick="submitScore()">ارسال برای مدیر</button></section>`:""}
  <section class="card"><h3>نتایج تاییدشده</h3>${rows.length?rows.map(x=>`<div class="chRow"><span><b>${esc(db.users.find(u=>u.id===x.userId)?.displayName||"بازیکن")}</b><br><span class="muted small">کیل ${x.kills} · اسیست ${x.assists} · مرگ ${x.deaths}</span>${isWinResult(x)?'<span class="winTeamBadge">🍗 تیم برنده · +۲۵ اسکور تیمی</span>':""}${isWinResult(x)?`<br><button type="button" class="miniBtn gold chickenMiniBtn" onclick="showChickenCard(decodeURIComponent('${jsArg(x.id)}'))">🎉 کارت تبریک چیکن</button>`:""}</span><b style="color:var(--gold)">${x.kills*10+x.assists*4-x.deaths*2+Number(x.rankPoints||0)}</b></div>`).join(""):'<p class="muted">هنوز نتیجه‌ای ثبت نشده.</p>'}</section>`}
 
-let friendTab="mine";
-function friendsPage(){if(!me())return `${head("دوستان")}<section class="card" style="text-align:center"><p class="muted">برای دوستان اول وارد شو.</p><br><button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
+/* Friends page redesign (owner 2026-12-28: «صفحه درخواست دوستی خیلی
+   بده»). Clear tabs with counts, incoming requests first when there
+   are any, outgoing pending with cancel, discover/search every player
+   by name or PUBG ID, state-aware buttons everywhere (never a dead
+   «درخواست دوستی» for someone already asked/friend), big touch
+   targets and honest empty states. Search text survives refreshes. */
+let friendTab="discover",friendTabTouched=false,friendQuery="";
+function setFriendTab(k){friendTab=k;friendTabTouched=true;render()}
+function friendCounts(){
  const inc=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending");
+ const out=db.friendReqs.filter(r=>r.from===meId&&r.status==="pending");
+ const mine=db.users.filter(u=>u.id!==meId&&friendState(u.id)==="friend");
+ return{inc,out,mine,online:mine.filter(u=>isOnline(u))}}
+function friendActionHTML(u){
+ const state=friendState(u.id);
+ if(state==="friend")return `<span class="friendState ok">✅ دوستته</span>`;
+ if(state==="incoming"){
+  const r=db.friendReqs.find(x=>x.from===u.id&&x.to===meId&&x.status==="pending");
+  return r?`<span class="friendActions"><button type="button" class="friendBtn accept" onclick="friendAnswer('${r.id}',true)">✅ قبول</button><button type="button" class="friendBtn reject" onclick="friendAnswer('${r.id}',false)">✖ رد</button></span>`
+   :`<span class="friendState">📩 بهت درخواست داده</span>`}
+ if(state==="outgoing"){
+  const r=db.friendReqs.find(x=>x.from===meId&&x.to===u.id&&x.status==="pending");
+  return `<span class="friendActions"><span class="friendState wait">⏳ منتظر پاسخ</span>${r?`<button type="button" class="friendBtn cancel" onclick="cancelFriendReq('${r.id}')">لغو</button>`:""}</span>`}
+ return `<button type="button" class="friendBtn add" onclick="friendReq('${u.id}')">➕ درخواست دوستی</button>`}
+function friendCardHTML(u,extraActions=""){
+ const st=playerStats(u.id),on=isOnline(u);
+ return `<div class="friendCard">
+  <span class="friendAvatarWrap"><img class="avatar friendAvatar" src="${safeImg(u.photo)}" alt="">
+   <span class="friendDot ${on?"on":""}" title="${on?"آنلاین":"آفلاین"}"></span></span>
+  <span class="friendMain" onclick="showPlayer('${u.id}')">
+   <b>${esc(u.displayName)}</b> ${medalIcons(u.id)}
+   <small>${on?"🟢 آنلاین":esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}</small>
+   <small>⭐ ${st.score} امتیاز · 🎮 ${st.matches} بازی · 💀 ${st.kills} کیل</small>
+  </span>
+  <span class="friendSide">${friendActionHTML(u)}${extraActions}</span>
+ </div>`}
+function friendsPage(){if(!me())return `${head("دوستان")}<section class="card" style="text-align:center"><p class="muted">برای دوستان اول وارد شو.</p><br><button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
+ const c=friendCounts();
+ if(c.inc.length&&!friendTabTouched)friendTab="req";
+ const tabs=[["req","📩 درخواست‌ها",c.inc.length],["discover","🔎 پیدا کردن دوست",0],
+  ["mine","👥 دوستان من",c.mine.length],["online","🟢 آنلاین‌ها",c.online.length]];
  return `${head("دوستان")}
- <div class="seg">${[["online","آنلاین‌ها"],["req","درخواست‌ها"+(inc.length?" ("+inc.length+")":"")],["mine","دوستان من"]].map(([k,t])=>`<button type="button" class="${friendTab===k?"on":""}" onclick="friendTab='${k}';render()">${t}</button>`).join("")}</div>
- <div class="search"><span>🔍</span><input id="fq" placeholder="جستجو در دوستان..." oninput="renderFriendSearch()"></div>
+ <section class="card friendSummary">
+  <div><b>${c.mine.length}</b><span>دوست</span></div>
+  <div><b>${c.online.length}</b><span>دوست آنلاین</span></div>
+  <div class="${c.inc.length?"hot":""}"><b>${c.inc.length}</b><span>درخواست تازه</span></div>
+  <div><b>${c.out.length}</b><span>منتظر پاسخ</span></div>
+ </section>
+ <div class="seg friendTabs" role="group" aria-label="بخش‌های دوستان">${tabs.map(([k,t,n])=>
+  `<button type="button" class="${friendTab===k?"on":""}" aria-pressed="${friendTab===k}" onclick="setFriendTab('${k}')">${t}${n?` <span class="friendBadge">${n}</span>`:""}</button>`).join("")}</div>
+ <div class="search"><span>🔍</span><input id="fq" placeholder="جستجوی اسم بازیکن یا PUBG ID..." value="${esc(friendQuery)}" oninput="friendQuery=this.value;renderFriendSearch()"></div>
  <div id="flist"></div>
- <button type="button" class="addFriend" onclick="document.getElementById('fq').focus()">افزودن دوست ⊕</button>
  ${teammateSectionHTML()}
  <div class="secHead"><h2>🛡️ اسکوادها</h2><button type="button" onclick="go('squads')">مشاهده ‹</button></div>`}
-function renderFriendSearch(){const el=$("#flist");if(!el)return;const q=($("#fq")?.value||"").trim().toLowerCase();
- let list;
- if(friendTab==="req"){el.innerHTML=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").map(r=>{const u=db.users.find(x=>x.id===r.from);if(!u)return"";
-   return `<div class="lbRow" style="grid-template-columns:1fr auto"><span class="person"><img class="avatar" src="${safeImg(u.photo)}"><span><b>${esc(u.displayName)}</b><small>درخواست دوستی</small></span></span>
-   <span><button type="button" class="miniBtn gold" onclick="friendAnswer('${r.id}',true)">قبول</button> <button type="button" class="miniBtn" onclick="friendAnswer('${r.id}',false)">رد</button></span></div>`}).join("")||'<p class="muted" style="text-align:center;padding:16px">درخواستی نیست.</p>';return}
- list=db.users.filter(u=>u.id!==meId&&u.displayName.toLowerCase().includes(q));
- if(friendTab==="mine"&&!q)list=list.filter(u=>(me().friends||[]).includes(u.id));
+function friendEmpty(icon,title,sub,cta=""){
+ return `<section class="card friendEmpty"><div class="friendEmptyIcon">${icon}</div>
+  <b>${title}</b><p class="muted small">${sub}</p>${cta}</section>`}
+function renderFriendSearch(){const el=$("#flist");if(!el)return;
+ const q=friendQuery.trim().toLowerCase();
+ const match=u=>!q||u.displayName.toLowerCase().includes(q)
+  ||String(u.pubgId||"").toLowerCase().includes(q);
+ const byScore=(a,b)=>(isOnline(b)-isOnline(a))||scoreOf(b.id)-scoreOf(a.id)
+  ||a.displayName.localeCompare(b.displayName);
+ if(friendTab==="req"){
+  const inc=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending")
+   .map(r=>db.users.find(u=>u.id===r.from)).filter(u=>u&&match(u));
+  const out=db.friendReqs.filter(r=>r.from===meId&&r.status==="pending")
+   .map(r=>db.users.find(u=>u.id===r.to)).filter(u=>u&&match(u));
+  el.innerHTML=
+   `<div class="secHead"><h2>📩 درخواست‌های رسیده (${inc.length})</h2></div>`+
+   (inc.length?inc.map(u=>friendCardHTML(u)).join("")
+    :friendEmpty("📭","درخواست تازه‌ای نداری",
+      q?"با این جستجو درخواستی پیدا نشد.":"وقتی بازیکنی بهت درخواست دوستی بده، همینجا میاد و با یک دکمه قبولش می‌کنی."))+
+   `<div class="secHead"><h2>⏳ درخواست‌های فرستاده‌شده (${out.length})</h2></div>`+
+   (out.length?out.map(u=>friendCardHTML(u)).join("")
+    :friendEmpty("✉️","درخواستی نفرستادی",
+      "از تب «پیدا کردن دوست» بازیکن‌ها رو پیدا کن و درخواست بفرست؛ وضعیتش همینجا معلومه.",
+      `<button type="button" class="goldBtn" onclick="setFriendTab('discover')">🔎 پیدا کردن دوست</button>`));
+  return}
+ let list=db.users.filter(u=>u.id!==meId&&match(u));
+ if(friendTab==="mine")list=list.filter(u=>friendState(u.id)==="friend");
  if(friendTab==="online")list=list.filter(u=>isOnline(u));
- el.innerHTML=list.map(u=>{const isF=(me().friends||[]).includes(u.id);
-  return `<div class="lbRow" style="grid-template-columns:1fr auto"><span class="person"><img class="avatar" src="${safeImg(u.photo)}"><span class="dot ${isOnline(u)?"":"off"}"></span>
-  <span onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b><small>${isOnline(u)?"آنلاین":esc(u.platform)}</small></span></span>
-  ${isF?`<button type="button" class="chatBtn" onclick="toast(decodeURIComponent('${jsArg("💬 "+u.displayName)}'))">💬</button>`:`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button>`}</div>`}).join("")
-  ||'<p class="muted" style="text-align:center;padding:16px">بازیکنی پیدا نشد؛ اسمش رو جستجو کن.</p>'}
+ list.sort(byScore);
+ if(!list.length){
+  el.innerHTML=friendTab==="mine"
+   ?friendEmpty("👥","هنوز دوستی نداری",
+     q?"با این جستجو دوستی پیدا نشد.":"از تب «پیدا کردن دوست» بازیکن‌ها رو پیدا کن و درخواست بفرست؛ وقتی قبول کنن اینجا میان.",
+     `<button type="button" class="goldBtn" onclick="setFriendTab('discover')">🔎 پیدا کردن دوست</button>`)
+   :friendTab==="online"
+   ?friendEmpty("🌙","الان کسی آنلاین نیست",
+     "بازیکن‌های آنلاین اینجا میان؛ دوست‌هات اول لیستن.")
+   :friendEmpty("🔎","بازیکنی پیدا نشد",
+     "اسم یا PUBG ID رو درست بنویس، یا جستجو رو پاک کن تا همه بازیکن‌ها رو ببینی.");
+  return}
+ const headTxt=friendTab==="mine"?`👥 دوستان من (${list.length})`
+  :friendTab==="online"?`🟢 بازیکن‌های آنلاین (${list.length})`
+  :`🔎 همه بازیکن‌ها (${list.length})`;
+ el.innerHTML=`<div class="secHead"><h2>${headTxt}</h2></div>`+list.map(u=>{
+  const extra=friendTab==="mine"
+   ?`<span class="friendActions"><button type="button" class="friendBtn chat" onclick="go('chat')">💬 چت</button><button type="button" class="friendBtn cancel" onclick="removeFriend('${u.id}')">حذف دوست</button></span>`
+   :"";
+  return friendCardHTML(u,extra)}).join("")}
+/* Remove a friend (exact.js loads last, so this is the live version):
+   server-checked RPC, plain delete fallback, confirm first. */
+async function removeFriend(id){
+ const u=db.users.find(x=>x.id===id);
+ if(!confirm("«"+(u?.displayName||"این بازیکن")+"» از دوست‌هات حذف بشه؟"))return;
+ try{
+  if(sb){
+   let{error}=await sb.rpc("remove_friend",{p_user:id});
+   if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
+    const rows=friendPairRows(id).filter(r=>r.status==="accepted");
+    for(const r of rows){
+     ({error}=await sb.from("friend_requests").delete().eq("id",r.id));
+     if(error)break}}
+   if(error)throw error;
+   friendSay("دوست حذف شد");await pull();return}
+  db.friendReqs=db.friendReqs.filter(r=>!(((r.from===meId&&r.to===id)||(r.from===id&&r.to===meId))&&r.status==="accepted"));
+  const meU=me();if(meU)meU.friends=(meU.friends||[]).filter(x=>x!==id);
+  save();render();friendSay("دوست حذف شد");
+ }catch(e){friendSay("⚠️ دوست حذف نشد؛ دوباره تلاش کن.");await pull()}}
 
 function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
  return `${head("اسکواد")}
@@ -569,8 +669,21 @@ function accountPanel(){const u=me(),en=langPref()==="en";
   <label>${en?"Platform":"پلتفرم"}</label><select class="plain" id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select>
   <label>PUBG ID</label><input class="plain" id="pPubg" value="${esc(u.pubgId||"")}">
   <label>Bio</label><input class="plain" id="pBio" maxlength="300" value="${esc(u.bio||localStorage.getItem("pubgBio:"+meId)||"")}">
-  <label>${en?"New photo":"عکس جدید"}</label><input class="plain" id="pPhoto" type="file" accept="image/*">
-  <button type="button" class="goldBtn wide" onclick="saveProfile();saveBio()">${en?"Save":"ذخیره"}</button>
+  <div class="photoUpload">
+   <label class="photoUploadBtn" for="pPhoto" aria-label="${en?"Change profile photo":"عوض کردن عکس پروفایل"}">
+    <img id="pPhotoPrev" class="avatar photoUploadImg" src="${safeImg(u.photo)}" alt="">
+    <span class="photoCam">📷</span></label>
+   <span class="photoUploadTxt"><b>${en?"Profile photo":"عکس پروفایل"}</b>
+    <small>${en?"Tap the photo and pick a new one — it saves immediately, no Save button needed. JPG/PNG works best."
+      :"روی عکس بزن و عکس جدید انتخاب کن؛ همون لحظه ذخیره می‌شه و لازم نیست دکمه ذخیره رو بزنی. JPG یا PNG بهتره."}</small>
+    <span class="photoUploadBtns">
+     <label class="miniBtn gold" for="pPhoto">📷 ${u.photo?(en?"Change photo":"عوض کردن عکس"):(en?"Add photo":"گذاشتن عکس")}</label>
+     ${u.photo?`<button type="button" class="miniBtn danger" onclick="removeProfilePhoto()">🗑️ ${en?"Remove":"حذف عکس"}</button>`:""}
+    </span>
+    <small id="pPhotoStatus" class="photoStatus" role="status"></small></span>
+   <input class="photoFileInput" id="pPhoto" type="file" accept="image/*" aria-label="${en?"Profile photo":"عکس پروفایل"}" onchange="uploadProfilePhoto(this)">
+  </div>
+  <button type="button" class="goldBtn wide" onclick="saveProfile()">${en?"Save details":"ذخیره مشخصات"}</button>
   <h4 style="margin:16px 0 4px">🔐 ${en?"Account security":"امنیت حساب"}</h4>
   <p class="muted small">${en?"Changing your username or password needs your current username and password.":"برای عوض کردن یوزرنیم یا رمز، یوزرنیم و رمز فعلی لازم است."}</p>
   <label>${en?"Current username":"یوزرنیم فعلی"}</label><input class="plain" id="pCurUser" autocomplete="username">
@@ -583,7 +696,10 @@ function requestsPanel(){const en=langPref()==="en";
  const sqInc=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
  const row=(name,fn,id)=>`<div class="chRow"><span>${esc(name)}</span><span><button type="button" class="miniBtn gold" onclick="${fn}('${id}',true)">${en?"Accept":"قبول"}</button> <button type="button" class="miniBtn" onclick="${fn}('${id}',false)">${en?"Reject":"رد"}</button></span></div>`;
  const parts=[];
- if(inc.length)parts.push(`<h4>${en?"Friend requests":"درخواست‌های دوستی"}</h4>`+inc.map(r=>row(db.users.find(x=>x.id===r.from)?.displayName||"", "friendAnswer",r.id)).join(""));
+ if(inc.length)parts.push(`<h4>${en?"Friend requests":"درخواست‌های دوستی"} (${inc.length})</h4>`+inc.map(r=>{
+   const x=db.users.find(y=>y.id===r.from);if(!x)return"";
+   return `<div class="friendCard"><span class="friendAvatarWrap"><img class="avatar friendAvatar" src="${safeImg(x.photo)}" alt=""><span class="friendDot ${isOnline(x)?"on":""}"></span></span><span class="friendMain" onclick="showPlayer('${x.id}')"><b>${esc(x.displayName)}</b><small>${esc(x.platform)}${x.pubgId?" · PUBG ID: "+esc(x.pubgId):""}</small></span><span class="friendActions"><button type="button" class="friendBtn accept" onclick="friendAnswer('${r.id}',true)">${en?"Accept":"✅ قبول"}</button><button type="button" class="friendBtn reject" onclick="friendAnswer('${r.id}',false)">${en?"Reject":"✖ رد"}</button></span></div>`}).join("")
+  +`<button type="button" class="miniBtn gold" style="margin-top:8px" onclick="friendTab='req';friendTabTouched=true;go('friends')">${en?"Open friends page":"👥 رفتن به صفحه دوستان"}</button>`);
  if(inv.length)parts.push(`<h4>${en?"Squad invites":"دعوت‌های اسکواد"}</h4>`+inv.map(r=>row(db.squads.find(s=>s.id===r.squadId)?.name||"","inviteAnswer",r.id)).join(""));
  if(sqInc.length)parts.push(`<h4>${en?"Squad join requests":"درخواست‌های عضویت اسکواد"}</h4>`+sqInc.map(r=>row(db.users.find(x=>x.id===r.userId)?.displayName||"","squadAnswer",r.id)).join(""));
  const tmN=teammateIncomingCount();
