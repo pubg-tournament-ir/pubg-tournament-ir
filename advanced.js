@@ -26,10 +26,12 @@ function welcomeVisible(now=Date.now()){
  if(!times.length)return false;
  const age=now-Math.min(...times);
  return age>=-5*60*1000&&age<WELCOME_WINDOW_MS}
+/* Owner 2026-12-28 approved the two welcome texts joined into ONE
+   bell message («به هم بچسبون» / «عالیه بزار») under the name
+   Pubg tournament Iran, with a close button below it in the bell. */
 function welcomeNotifs(){const u=me();if(!u||!welcomeVisible())return[];
  return[
- [`🎉 به Pubg console خوش اومدی، ${u.displayName}!`,"اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆","welcome:"+meId],
- ["✨ سایت تازه متولد شد!","با کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها و دوستان. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome-site:"+meId]]}
+ ["🎉 به Pubg tournament Iran خوش اومدی!","اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆\n✨ سایت تازه متولد شد!\nبا کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها و دوستان. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome:"+meId]]}
 function notifs(){const n=welcomeNotifs();
  if(!me()){n.push(["🪖 هنوز حساب نداری؟","یه حساب بساز تا توی کاستوم‌ها ثبت‌نام کنی، درخواست مپ بدی و اسکواد و دوست پیدا کنی.","guest-register"]);return n}
  db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن","friend-req:"+r.id]));
@@ -62,10 +64,15 @@ function markNotifsSeen(list=notifs()){
   localStorage.setItem("pubgNotifSeen",String(list.length))}catch(e){}
  syncTop()}
 function showNotifs(){const list=notifs();
- showPanel("<h2>🔔 اعلان‌ها</h2>"+(list.length?list.map(([t,d])=>`<div class="match"><b>${esc(t)}</b><p class="muted">${esc(d)}</p></div>`).join(""):'<p class="muted">اعلان تازه‌ای نیست.</p>'));
+ /* One clear close button pinned at the bottom of the bell, below
+    the (merged) welcome message — owner: «یک منوی بستن هم پایینش
+    بزار». It replaces the generic panel close so there is exactly
+    one «بستن» in the bell, always reachable while scrolling. */
+ showPanel("<h2>🔔 اعلان‌ها</h2>"+(list.length?list.map(([t,d])=>`<div class="match"><b>${esc(t)}</b><p class="muted" style="white-space:pre-line">${esc(d)}</p></div>`).join(""):'<p class="muted">اعلان تازه‌ای نیست.</p>')
+  +'<div style="position:sticky;bottom:-16px;padding:12px 0 16px;background:var(--card)"><button type="button" class="btn2" style="width:100%" onclick="closePanel()">بستن</button></div>',true);
  markNotifsSeen(list)}
 function toast(t){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
-function showPanel(html){closePanel();const p=document.createElement("div");p.className="panel";p.id="advPanel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.innerHTML=html+'<p><button class="btn2" onclick="closePanel()">بستن</button></p>';document.body.appendChild(p);p.querySelector("button")?.focus()}
+function showPanel(html,ownClose){closePanel();const p=document.createElement("div");p.className="panel";p.id="advPanel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.innerHTML=html+(ownClose?"":'<p><button class="btn2" onclick="closePanel()">بستن</button></p>');document.body.appendChild(p);p.querySelector("button")?.focus()}
 function closePanel(){$("#advPanel")?.remove()}
 function globalSearch(q){q=q.trim().toLowerCase();if(!q)return closePanel();
  const us=db.users.filter(u=>(u.displayName+" "+u.platform+" "+(u.pubgId||"")).toLowerCase().includes(q));
