@@ -16,8 +16,88 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Pubg console","alternateName":"تورنمنت پابجی کنسول و PC ایران","url":"https://pubg-tournament-ir.github.io/pubg-tournament-ir/","inLanguage":"fa-IR","description":"سایت تورنمنت و کاستوم دوستانه پابجی ایران برای کنسول و PC؛ ثبت‌نام کاستوم، لیدربورد، اسکواد، چت سراسری و چالش روزانه. بدون جایزه.","publisher":{"@type":"Organization","name":"Pubg console","url":"https://pubg-tournament-ir.github.io/pubg-tournament-ir/","logo":"https://pubg-tournament-ir.github.io/pubg-tournament-ir/art/hero.jpg"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="exact.css?v=47"></head><body>
-<div id="phone"><span id="backendBadge" hidden></span><main id="app"></main><nav id="nav" aria-label="منوی اصلی"></nav></div>
+<link rel="stylesheet" href="exact.css?v=48"></head><body>
+<div id="updateBanner" role="status" aria-live="polite" hidden><span class="updSpin" aria-hidden="true">🔄</span><span id="updateBannerTxt">سایت در حال آپدیت است…</span><button type="button" id="updateBannerBtn" hidden>بارگذاری نسخه جدید</button></div><div id="phone"><span id="backendBadge" hidden></span><main id="app"></main><nav id="nav" aria-label="منوی اصلی"></nav></div>
 <noscript><h1>Pubg console | تورنمنت پابجی کنسول و PC ایران</h1><p>سایت کاستوم و تورنمنت دوستانه پابجی برای بازیکن‌های کنسول (Xbox و PlayStation) و PC در ایران؛ کاستوم دثمچ، بتل رویال، اینستیت بتل رویال و بهترین اسنایپر با رأی‌گیری مپ و ساعت، لیدربورد بازیکن‌ها، ساخت اسکواد، چت سراسری و چت اسکواد، چالش روزانه، ویدیوهای بازیکن‌ها، اتاق‌های مخفی مپ‌ها و راهنمای اتچمنت‌های پابجی PC و کنسول. بدون جایزه، فقط برای تفریح و رقابت دوستانه. برای استفاده از سایت جاوااسکریپت را فعال کنید.</p></noscript>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js?v=47"></script><script src="advanced.js?v=47"></script><script src="spec.js?v=47"></script><script src="exact.js?v=47"></script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js?v=48"></script><script src="advanced.js?v=48"></script><script src="spec.js?v=48"></script><script src="exact.js?v=48"></script>
+<script>
+/* Updating banner: whenever a new site version is published, a
+   "سایت در حال آپدیت است" notice appears at the very top.
+   Detection: service-worker update + version.json (no-store).
+   Future updates: bump SITE_VERSION + sw cache + version.json together;
+   set "updating":true in version.json to show the banner during deploy. */
+(function(){
+var SITE_VERSION='v48';
+var banner=document.getElementById('updateBanner'),
+    txt=document.getElementById('updateBannerTxt'),
+    btn=document.getElementById('updateBannerBtn'),
+    reloading=false, pendingReload=false;
+function busy(){try{return typeof formBusy==='function'&&formBusy()}catch(e){
+  var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}}
+function show(msg,canReload){
+  txt.textContent=msg;banner.hidden=false;
+  document.body.classList.add('hasUpdateBanner');
+  btn.hidden=!canReload;
+}
+function hide(){banner.hidden=true;document.body.classList.remove('hasUpdateBanner')}
+function reloadSoon(){
+  if(reloading)return;
+  if(busy()){pendingReload=true;
+    show('🔄 سایت در حال آپدیت است؛ کارت تموم شد نسخه جدید رو بارگذاری کن',true);return}
+  reloading=true;
+  show('🔄 سایت در حال آپدیت است، یه لحظه صبر کن…',false);
+  setTimeout(function(){location.reload()},1200);
+}
+btn.addEventListener('click',function(){reloading=false;pendingReload=false;reloadSoon()});
+/* just updated: greet once, then hide */
+try{
+  var seen=localStorage.getItem('pubg-site-version');
+  if(seen&&seen!==SITE_VERSION){
+    show('✅ سایت آپدیت شد؛ نسخه جدید آماده‌ست',false);
+    setTimeout(hide,4000);
+  }
+  localStorage.setItem('pubg-site-version',SITE_VERSION);
+}catch(e){}
+/* manual/deploy flag + version mismatch via version.json */
+function checkVersion(){
+  fetch('version.json?t='+Date.now(),{cache:'no-store'})
+    .then(function(r){return r.ok?r.json():null})
+    .then(function(d){
+      if(!d)return;
+      if(d.updating){show(d.message||'🔄 سایت در حال آپدیت است، یه لحظه صبر کن…',false);return}
+      if(d.version&&d.version!==SITE_VERSION){
+        show('🔄 سایت در حال آپدیت است، یه لحظه صبر کن…',false);
+        if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)
+          navigator.serviceWorker.getRegistration().then(function(reg){
+            if(reg)reg.update().catch(function(){});
+          }).catch(function(){});
+        setTimeout(reloadSoon,1500);
+      }
+    }).catch(function(){});
+}
+checkVersion();
+setInterval(checkVersion,60000);
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden)checkVersion();
+});
+/* service-worker update: new files downloading/installing */
+if('serviceWorker' in navigator){
+  var hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    reg.update().catch(function(){});
+    setInterval(function(){reg.update().catch(function(){})},300000);
+    reg.addEventListener('updatefound',function(){
+      var w=reg.installing;if(!w)return;
+      if(hadController)show('🔄 سایت در حال آپدیت است، یه لحظه صبر کن…',false);
+      w.addEventListener('statechange',function(){
+        if(w.state==='installed'&&hadController)reloadSoon();
+      });
+    });
+  }).catch(function(){});
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(hadController)reloadSoon();
+  });
+}
+window.showSiteUpdating=function(msg){show(msg||'🔄 سایت در حال آپدیت است، یه لحظه صبر کن…',false)};
+})();
+</script></body></html>
