@@ -200,6 +200,48 @@ en:{settings:"Settings",account:"Account",requests:"Requests",notif:"Notificatio
 function langPref(){try{return localStorage.getItem("pubg-set-lang")==="en"?"en":"fa"}catch(e){return"fa"}}
 function T(){return SET_T[langPref()]}
 function qualityPref(){try{return["high","medium","low"].includes(localStorage.getItem("pubg-set-quality"))?localStorage.getItem("pubg-set-quality"):"high"}catch(e){return"high"}}
+/* ===== Themes: default white & orange + 20 more. Choice saved on this phone. ===== */
+const THEME_KEYS=["soft","soft2","card","line","line2","txt","mut","accent","gold","gold2","mid","head","deep","deep2","deep3","logo","sel1","sel2","onSel"];
+const THEMES=[
+{id:"white-orange",fa:"سفید و نارنجی",en:"White & orange",ic:"🤍🧡",v:["#fff7ed","#ffedd5","#ffffff","#fed7aa","#fdba74","#2b1a08","#7c5a3a","#f97316","#ea580c","#ffb020","#fb923c","#c2410c","#431407","#9a3412","#7c2d12","#431407","#ffd166","#ff8a00","#3a1800"]},
+{id:"white-blue",fa:"سفید و آبی",en:"White & blue",ic:"🤍💙",v:["#eff6ff","#dbeafe","#ffffff","#bfdbfe","#93c5fd","#0b1e33","#47617d","#0284c7","#0369a1","#7dd3fc","#60a5fa","#0369a1","#082f49","#075985","#0c4a6e","#082f49","#bae6fd","#38bdf8","#082f49"]},
+{id:"white-green",fa:"سفید و سبز",en:"White & green",ic:"🤍💚",v:["#f0fdf4","#dcfce7","#ffffff","#bbf7d0","#86efac","#0c2417","#4d6b57","#16a34a","#15803d","#86efac","#34d399","#15803d","#052e16","#166534","#14532d","#052e16","#bbf7d0","#4ade80","#052e16"]},
+{id:"white-purple",fa:"سفید و بنفش",en:"White & purple",ic:"🤍💜",v:["#faf5ff","#f3e8ff","#ffffff","#e9d5ff","#d8b4fe","#2a0a3d","#6b4d80","#a855f7","#7e22ce","#d8b4fe","#a855f7","#7e22ce","#3b0764","#6b21a8","#581c87","#3b0764","#e9d5ff","#c084fc","#3b0764"]},
+{id:"white-pink",fa:"سفید و صورتی",en:"White & pink",ic:"🤍🩷",v:["#fdf2f8","#fce7f3","#ffffff","#fbcfe8","#f9a8d4","#3d0a24","#7d4a63","#db2777","#be185d","#f9a8d4","#ec4899","#be185d","#500724","#9d174d","#831843","#500724","#fbcfe8","#f472b6","#500724"]},
+{id:"white-red",fa:"سفید و قرمز",en:"White & red",ic:"🤍❤️",v:["#fef2f2","#fee2e2","#ffffff","#fecaca","#fca5a5","#3d0a0a","#7d4a4a","#dc2626","#b91c1c","#fca5a5","#ef4444","#b91c1c","#450a0a","#991b1b","#7f1d1d","#450a0a","#fecaca","#f87171","#450a0a"]},
+{id:"white-teal",fa:"سفید و فیروزه‌ای",en:"White & teal",ic:"🤍🩵",v:["#f0fdfa","#ccfbf1","#ffffff","#99f6e4","#5eead4","#042f2e","#3d6b66","#0d9488","#0f766e","#5eead4","#14b8a6","#0f766e","#042f2e","#115e59","#134e4a","#042f2e","#99f6e4","#2dd4bf","#042f2e"]},
+{id:"cream-gold",fa:"کرم و طلایی",en:"Cream & gold",ic:"👑",v:["#fffbeb","#fef3c7","#ffffff","#fde68a","#fcd34d","#3a2a05","#7a6234","#d97706","#b45309","#fcd34d","#f59e0b","#b45309","#451a03","#92400e","#78350f","#451a03","#fde68a","#fbbf24","#451a03"]},
+{id:"sky",fa:"آبی آسمانی",en:"Sky blue",ic:"☁️",v:["#e0f2fe","#bae6fd","#f0f9ff","#7dd3fc","#38bdf8","#082f49","#38607d","#0284c7","#0369a1","#7dd3fc","#0ea5e9","#075985","#082f49","#0369a1","#0c4a6e","#082f49","#e0f2fe","#7dd3fc","#082f49"]},
+{id:"mint",fa:"نعنایی",en:"Mint",ic:"🌿",v:["#ecfdf5","#d1fae5","#ffffff","#a7f3d0","#6ee7b7","#064e3b","#3f7263","#059669","#047857","#6ee7b7","#10b981","#047857","#022c22","#065f46","#064e3b","#022c22","#a7f3d0","#34d399","#022c22"]},
+{id:"lavender",fa:"یاسی",en:"Lavender",ic:"🪻",v:["#eef2ff","#e0e7ff","#ffffff","#c7d2fe","#a5b4fc","#1e1b4b","#55508a","#6366f1","#4f46e5","#a5b4fc","#6366f1","#4338ca","#1e1b4b","#4338ca","#3730a3","#1e1b4b","#c7d2fe","#818cf8","#1e1b4b"]},
+{id:"peach",fa:"هلویی",en:"Peach",ic:"🍑",v:["#fff1e6","#ffe4cc","#ffffff","#ffd0a8","#ffab73","#3d1e08","#7d5a3d","#ea580c","#c2410c","#fdba74","#fdba74","#c2410c","#431407","#9a3412","#7c2d12","#431407","#ffe4cc","#fdba74","#431407"]},
+{id:"lemon",fa:"لیموئی",en:"Lemon",ic:"🍋",v:["#fefce8","#fef9c3","#ffffff","#fef08a","#fde047","#3a3405","#6b642e","#ca8a04","#a16207","#fde047","#facc15","#854d0e","#422006","#854d0e","#713f12","#422006","#fef08a","#fde047","#422006"]},
+{id:"dark-navy",fa:"سرمه‌ای تیره",en:"Dark navy",ic:"🌌",v:["#0f1e3d","#16294f","#1b3057","#2c4a7c","#3b639e","#f2f7ff","#a9c2e4","#38bdf8","#0ea5e9","#7dd3fc","#60a5fa","#7dd3fc","#050d1f","#a9c2e4","#cfe4ff","#f2f7ff","#bae6fd","#38bdf8","#082f49"]},
+{id:"black-gold",fa:"مشکی و طلایی",en:"Black & gold",ic:"🖤👑",v:["#14100a","#1f1a10","#241d10","#4a3d1c","#6b571f","#fff8e6","#d8c391","#f59e0b","#d97706","#fbbf24","#f59e0b","#fcd34d","#000000","#e7cf8f","#f5e3ae","#fff8e6","#fde68a","#fbbf24","#451a03"]},
+{id:"dark-purple",fa:"بنفش تیره",en:"Dark purple",ic:"🔮",v:["#1e1033","#2a1747","#2f1b52","#4c2f7d","#6d45a8","#f6f0ff","#c4b0e6","#a855f7","#9333ea","#c084fc","#a855f7","#d8b4fe","#0d0518","#c4b0e6","#e9d5ff","#f6f0ff","#e9d5ff","#c084fc","#3b0764"]},
+{id:"forest",fa:"جنگلی",en:"Forest",ic:"🌲",v:["#0c2417","#123320","#163d27","#245c3a","#2f7a4c","#effaf1","#a7d3b5","#22c55e","#16a34a","#4ade80","#34d399","#86efac","#03130a","#a7d3b5","#d1fae5","#effaf1","#bbf7d0","#4ade80","#052e16"]},
+{id:"fire",fa:"آتشین",en:"Fire",ic:"🔥",v:["#2b0d0d","#3d1212","#471818","#6e2626","#943232","#fff1f1","#e3aaaa","#ef4444","#dc2626","#f87171","#f97316","#fca5a5","#170404","#e3aaaa","#fee2e2","#fff1f1","#fecaca","#f87171","#450a0a"]},
+{id:"neon",fa:"نئون سایبری",en:"Neon cyber",ic:"🕹️",v:["#07131f","#0a1f30","#0d2739","#155e75","#0e7490","#ecfeff","#93c5d8","#06b6d4","#0891b2","#22d3ee","#e879f9","#67e8f9","#020a12","#93c5d8","#a5f3fc","#ecfeff","#a5f3fc","#22d3ee","#083344"]},
+{id:"military",fa:"ارتشی",en:"Military",ic:"🪖",v:["#1c2113","#262d19","#2e3620","#4a5732","#647544","#f4f7e8","#c2cda3","#84cc16","#65a30d","#a3e635","#a3b86b","#bef264","#0d1006","#c2cda3","#e7f0c8","#f4f7e8","#d9f99d","#a3e635","#1a2e05"]},
+{id:"sunset",fa:"غروب",en:"Sunset",ic:"🌇",v:["#2b1230","#3a1840","#421e47","#63305e","#85407a","#fff2f7","#e0b3d6","#f472b6","#db2777","#fb923c","#f472b6","#f9a8d4","#170818","#e0b3d6","#fce7f3","#fff2f7","#fbcfe8","#fb923c","#500724"]}];
+function themeById(id){return THEMES.find(t=>t.id===id)||THEMES[0]}
+function themePref(){try{return themeById(localStorage.getItem("pubg-set-theme")).id}catch(e){return"white-orange"}}
+function themeName(t){return langPref()==="en"?t.en:t.fa}
+function applyTheme(id){const t=themeById(id||themePref()),r=document.documentElement.style;
+ THEME_KEYS.forEach((k,i)=>r.setProperty("--"+k,t.v[i]));
+ r.setProperty("--bg",t.v[0]);
+ r.setProperty("--rgb",`linear-gradient(90deg,${t.v[1]},${t.v[10]},${t.v[7]},${t.v[8]},${t.v[9]},${t.v[1]})`);
+ document.documentElement.dataset.theme=t.id;if(document.body)document.body.dataset.theme=t.id;
+ const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t.v[7]);
+ return t}
+function setTheme(id){const t=applyTheme(id);
+ try{localStorage.setItem("pubg-set-theme",t.id)}catch(e){}
+ document.querySelectorAll(".themeBtn").forEach(b=>{const sel=b.dataset.theme===t.id;
+  b.classList.toggle("sel",sel);b.setAttribute("aria-pressed",String(sel));
+  const ck=b.querySelector(".ck");if(ck)ck.textContent=sel?"✓":""});
+ const v=document.getElementById("setVal-theme");
+ if(v)v.innerHTML=`<span class="themePill" style="background:linear-gradient(135deg,${t.v[16]},${t.v[17]} 48%,${t.v[7]});color:${t.v[18]}">${t.ic} ${themeName(t)}</span>`;
+ toast("🎨 "+themeName(t)+" ✓")}
 function applyQuality(){const q=qualityPref();document.body.dataset.quality=q;document.body.classList.remove("q-high","q-medium","q-low");document.body.classList.add("q-"+q)}
 let setOpen="account";
 function toggleSet(k){setOpen=setOpen===k?"":k;
@@ -261,9 +303,9 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
  ${setItem("notif","🔔",t.notif,notifOn?t.on:t.off,
    `<div class="row between"><span>${t.notif}</span><button type="button" class="switch ${notifOn?"on":""}" aria-label="${t.notif}" aria-pressed="${notifOn}" onclick="setNotif(this)"></button></div>
     ${notifs().map(([a,b])=>`<div class="chRow"><span><b>${esc(a)}</b><br><span class="muted small">${esc(b)}</span></span></div>`).join("")}`)}
- ${setItem("theme","🎨",t.theme,`<span class="themePill">${t.themeName}</span>`,
-   `<div class="chips">${opt(`onclick="localStorage.setItem('pubg-set-theme','white-orange');toast('🎨 ${t.themeName} ✓')"`,`🤍🧡 ${t.themeName}`,true)}</div>
-    <p class="muted small">${en?"The site theme stays white and orange.":"تم سایت سفید و نارنجی می‌مونه."}</p>`)}
+ ${setItem("theme","🎨",t.theme,(()=>{const ct=themeById(themePref());return `<span class="themePill" style="background:linear-gradient(135deg,${ct.v[16]},${ct.v[17]} 48%,${ct.v[7]});color:${ct.v[18]}">${ct.ic} ${themeName(ct)}</span>`})(),
+   `<div class="themeGrid">${THEMES.map(th=>{const sel=themePref()===th.id;return `<button type="button" class="themeBtn ${sel?"sel":""}" data-theme="${th.id}" aria-pressed="${sel}" onclick="setTheme('${th.id}')"><span class="sw" style="background:linear-gradient(135deg,${th.v[1]} 0 45%,${th.v[7]} 45% 75%,${th.v[8]} 75%)"></span><span>${th.ic} ${themeName(th)}</span><span class="ck">${sel?"✓":""}</span></button>`}).join("")}</div>
+    <p class="muted small">${en?THEMES.length+" themes. Your choice is saved on this phone.":THEMES.length+" تم؛ انتخابت روی همین گوشی ذخیره می‌شه."}</p>`)}
  ${setItem("lang","🌐",t.lang,en?"English":"فارسی",
    `<div class="chips">${opt(`onclick="setLang('fa')"`,`🇮🇷 فارسی`,!en)}${opt(`onclick="setLang('en')"`,`🇬🇧 English`,en)}</div>
     <p class="muted small">${en?"Menu and settings language changes right away.":"زبان منو و تنظیمات همون لحظه عوض می‌شه."}</p>`)}
@@ -283,7 +325,7 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
  </section>`}
 function profile(){return settingsPage()}
 
-function render(){applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
+function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
   view==="friends"||view==="players"?friendsPage():view==="settings"?settingsPage():view==="profile"?profile():
