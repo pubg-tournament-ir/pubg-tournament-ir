@@ -3,10 +3,10 @@
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
 const NAV5=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["settings","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",players:"board",videos:"home",chat:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
  const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",settings:"Settings"};
  $("#nav").innerHTML=NAV5.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
-const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos()};
+const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
@@ -34,7 +34,10 @@ function home(){const left=3-dailyDoneCount();return `
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
- <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
+ <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>
+ <div class="secHead"><h2>💬 چت سراسری · Global Chat</h2><button type="button" onclick="go('chat')">ورود به چت ‹</button></div>
+ <section class="card chatEntry"><p class="muted">با همه پلیرهای کنسول و PC ایران یه جا حرف بزن؛ هم‌تیمی پیدا کن، برای کاستوم هماهنگ شو و از بازی بگو. 🪖</p>
+ <button type="button" class="goldBtn wide" onclick="go('chat')">💬 ورود به چت سراسری</button></section>`}
 
 function tour(){const s=db.settings||{},d=s.start?new Date(s.start):null;
  const cap=m=>m==="battle"?Number(s.battleCap||32):MODES[m].cap;
@@ -465,13 +468,101 @@ function videosPage(){const u=me();
    </section>`).join("")
   :'<section class="card"><p class="muted">هنوز ویدیویی نیست؛ اولین نفر تو باش 🎬</p></section>'}`}
 
+
+/* ===== Global chat (Supabase): everyone reads, signed-in players write.
+   Live via Realtime postgres_changes + 15s poll fallback while open.
+   List updates touch only #chatList so typing is never wiped. ===== */
+const CHAT_MAX=500;
+let chatMsgs=null,chatLoading=false,chatErr="",chatSending=false,chatDraft="",chatChannel=null,chatPoll=null,chatLastSent=0;
+function chatTime(ts){try{return new Date(ts).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
+function chatMsgHTML(m){const own=me()&&m.user_id===meId;
+ return `<div class="chatMsg ${own?"own":""}"><div class="chatBubble">
+  <div class="chatMeta"><b>${esc(m.display_name||"بازیکن")}</b><span>${esc(m.platform||"")}${m.created_at?" · "+chatTime(m.created_at):""}</span></div>
+  <p>${esc(m.message)}</p>
+  ${own?`<button type="button" class="chatDel" onclick="deleteChatMsg('${m.id}')" aria-label="حذف پیام من">🗑️ حذف</button>`:""}
+ </div></div>`}
+function chatListHTML(){
+ if(chatLoading&&!chatMsgs)return '<p class="muted chatEmpty">⏳ در حال آوردن پیام‌ها…</p>';
+ if(chatErr)return `<p class="muted chatEmpty">${esc(chatErr)}</p>`;
+ if(!chatMsgs||!chatMsgs.length)return '<p class="muted chatEmpty">هنوز پیامی نیست؛ اولین نفر تو باش و سلام کن 👋</p>';
+ return chatMsgs.map(chatMsgHTML).join("")}
+function paintChatList(){const el=document.getElementById("chatList");if(!el)return;
+ const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<140;
+ el.innerHTML=chatListHTML();if(nearBottom)el.scrollTop=el.scrollHeight}
+function scrollChatBottom(){requestAnimationFrame(()=>{const el=document.getElementById("chatList");if(el)el.scrollTop=el.scrollHeight})}
+function upsertChatMsg(m){if(!m||!m.id)return;if(m.approved===false&&m.user_id!==meId){chatMsgs=(chatMsgs||[]).filter(x=>x.id!==m.id)}
+ else{chatMsgs=chatMsgs||[];const i=chatMsgs.findIndex(x=>x.id===m.id);
+  if(i>=0)chatMsgs[i]={...chatMsgs[i],...m};else chatMsgs.push(m);
+  chatMsgs.sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  if(chatMsgs.length>120)chatMsgs=chatMsgs.slice(-120)}
+ if(view==="chat")paintChatList()}
+async function fetchChatMsgs(){const{data,error}=await sb.from("global_chat_messages")
+  .select("id,user_id,display_name,platform,message,approved,created_at")
+  .order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;return (data||[]).reverse()}
+async function loadGlobalChat(){
+ if(typeof sb==="undefined"||!sb){chatErr="بک‌اند وصل نیست؛ چت بعد از اتصال میاد.";chatMsgs=[];if(view==="chat")paintChatList();return}
+ if(chatLoading)return;chatLoading=true;
+ try{chatMsgs=await fetchChatMsgs();chatErr=""}
+ catch(e){chatMsgs=chatMsgs||[];chatErr="چت سراسری هنوز فعال نشده؛ مدیر باید یک بار فایل supabase-chat.sql رو اجرا کنه."}
+ chatLoading=false;if(view==="chat"){paintChatList();scrollChatBottom()}
+ subscribeGlobalChat();startChatPoll()}
+function subscribeGlobalChat(){if(chatChannel||typeof sb==="undefined"||!sb||!sb.channel)return;
+ try{chatChannel=sb.channel("global-chat")
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"global_chat_messages"},p=>upsertChatMsg(p.new))
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"global_chat_messages"},p=>upsertChatMsg(p.new))
+  .on("postgres_changes",{event:"DELETE",schema:"public",table:"global_chat_messages"},p=>{
+    chatMsgs=(chatMsgs||[]).filter(x=>x.id!==p.old?.id);if(view==="chat")paintChatList()})
+  .subscribe()}catch(e){chatChannel=null}}
+function startChatPoll(){if(chatPoll)return;
+ chatPoll=setInterval(async()=>{if(view!=="chat"||document.hidden||typeof sb==="undefined"||!sb)return;
+  try{const fresh=await fetchChatMsgs();
+   if(JSON.stringify(fresh.map(m=>m.id))!==JSON.stringify((chatMsgs||[]).map(m=>m.id))){chatMsgs=fresh;chatErr="";paintChatList()}}
+  catch(e){/* keep last good list; realtime may still deliver */}},15000)}
+async function sendChatMsg(){if(chatSending)return;
+ if(!me())return go("auth");
+ if(typeof sb==="undefined"||!sb)return toast("بک‌اند وصل نیست");
+ const input=document.getElementById("chatInput");
+ const msg=(input?.value||chatDraft||"").trim().slice(0,CHAT_MAX);
+ if(!msg)return toast("اول پیامت رو بنویس ✍️");
+ if(Date.now()-chatLastSent<2000)return toast("یه لحظه صبر کن، بعد دوباره بفرست ⏳");
+ chatSending=true;const btn=document.getElementById("chatSend");if(btn)btn.disabled=true;
+ try{const row={user_id:meId,display_name:me().displayName,platform:me().platform||"",message:msg};
+  const{data,error}=await sb.from("global_chat_messages").insert(row).select().single();
+  if(error)throw error;
+  chatLastSent=Date.now();chatDraft="";if(input)input.value="";
+  upsertChatMsg(data);scrollChatBottom()}
+ catch(e){toast(/relation|does not exist|not found/i.test(e.message||"")?
+   "چت هنوز فعال نشده؛ به مدیر بگو supabase-chat.sql رو اجرا کنه":
+   "پیام ارسال نشد: "+(e.message||"خطا"))}
+ chatSending=false;if(btn)btn.disabled=false;input?.focus()}
+async function deleteChatMsg(id){if(!confirm("پیامت حذف بشه؟"))return;
+ try{const{error}=await sb.from("global_chat_messages").delete().eq("id",id);if(error)throw error;
+  chatMsgs=(chatMsgs||[]).filter(x=>x.id!==id);paintChatList();toast("پیام حذف شد")}
+ catch(e){toast("حذف نشد: "+(e.message||"خطا"))}}
+function chatPage(){const u=me();
+ return `${head("چت سراسری")}
+ <section class="card chatCard">
+  <h3>💬 چت سراسری · Global Chat</h3>
+  <p class="muted small">همه پلیرهای کنسول و PC اینجان. مودب باش؛ اسپم و توهین حذف می‌شه.</p>
+  <div id="chatList" class="chatList" role="log" aria-label="پیام‌های چت سراسری">${chatListHTML()}</div>
+  ${u?`<form class="chatForm" onsubmit="event.preventDefault();sendChatMsg()">
+   <input id="chatInput" maxlength="${CHAT_MAX}" autocomplete="off" enterkeyhint="send"
+     placeholder="پیامت رو بنویس…" aria-label="متن پیام" value="${esc(chatDraft)}"
+     oninput="chatDraft=this.value">
+   <button type="submit" id="chatSend" class="goldBtn chatSendBtn" aria-label="ارسال پیام">ارسال ➤</button>
+  </form>`
+  :`<p class="muted">برای پیام دادن اول وارد شو؛ خوندن چت برای همه آزاده.</p><br>
+    <button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button>`}
+ </section>`}
+
 function profile(){return settingsPage()}
 
 function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
-  view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
+  view==="chat"?chatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
- if(view==="friends")renderFriendSearch()}
+ if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom()}
 render();flushSupport();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);

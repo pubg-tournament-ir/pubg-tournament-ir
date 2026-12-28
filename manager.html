@@ -17,6 +17,7 @@ Map/mode changes are code + Supabase settings; tournament map/capacity above. No
 <div id="mapVotes"></div></section>
 <section class="card"><h2>🎧 پیام‌های پشتیبانی</h2><p class="muted">پیام بازیکن‌ها از بخش پشتیبانی سایت اینجا می‌آید. اگر خالی بود، جدول support_messages را در Supabase Table Editor ببین (خواندن عمومی برای امنیت بسته است).</p><div id="supportMsgs"><p class="muted">در حال خواندن…</p></div><button onclick="pullSupport()">🔄 تازه‌سازی پیام‌ها</button></section>
 <section class="card"><h2>🎬 ویدیوهای بازیکن‌ها</h2><p class="muted">ویدیوهای آپلودشده (حداکثر ۱ دقیقه). برای مخفی/حذف یک ویدیو: در Supabase ← Table Editor ← player_videos مقدار approved را false کن یا ردیف را حذف کن و فایل را از Storage ← player-videos پاک کن.</p><div id="playerVideos"><p class="muted">در حال خواندن…</p></div><button onclick="pullVideos()">🔄 تازه‌سازی ویدیوها</button></section>
+<section class="card"><h2>💬 چت سراسری</h2><p class="muted">آخرین پیام‌های چت سراسری. برای مخفی/حذف پیام: در Supabase ← Table Editor ← global_chat_messages مقدار approved را false کن یا ردیف را حذف کن.</p><div id="chatMsgs"><p class="muted">در حال خواندن…</p></div><button onclick="pullChat()">🔄 تازه‌سازی چت</button></section>
 <section class="card"><h2>📊 Reports · گزارش‌ها</h2><div id="reports"></div></section><div id="data"></div><p><button onclick="backup()">دانلود فایل بک‌آپ سایت</button> <a class="btn" href="./">بازگشت به سایت</a></p></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script>
 const H="5c0d6c6c2f24a2a601c711d083041c1583990eeba336f097857dd1d035b43579";
@@ -77,7 +78,7 @@ async function pullSupport(){const el=document.getElementById("supportMsgs");if(
  if(error)throw error;
  el.innerHTML=data.length?data.map(m=>`<div class="voteRow"><span><b>${esc(m.name||"مهمان")}</b> <span class="muted">${esc(m.platform||"")} ${esc(m.pubg_id||"")} · ${esc((m.created_at||"").slice(0,16).replace("T"," "))}</span><br>${esc(m.message)}</span></div>`).join(""):'<p class="muted">هنوز پیامی نیامده.</p>'}
  catch(e){el.innerHTML='<p class="muted">خواندن مستقیم از این پنل بسته است؛ پیام‌ها در Supabase ← Table Editor ← support_messages دیده می‌شوند.</p>'}}
-pullShared();pullSupport();pullVideos();
+pullShared();pullSupport();pullVideos();pullChat();
 if(sessionStorage.getItem("mgr")==="1")show();
 document.getElementById("pw").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
 
@@ -87,4 +88,11 @@ async function pullVideos(){const el=document.getElementById("playerVideos");if(
  if(error)throw error;
  el.innerHTML=data.length?data.map(v=>`<div class="voteRow"><span><b>${esc(v.display_name||"بازیکن")}</b> <span class="muted">${esc(v.platform||"")} · ${esc(v.category)} · ${esc(String(v.duration_sec||0))}s · ${esc((v.created_at||"").slice(0,16).replace("T"," "))}</span><br>${esc(v.caption||"")}<br><a href="${esc(sb.storage.from("player-videos").getPublicUrl(v.storage_path).data.publicUrl)}" target="_blank" rel="noopener">▶️ دیدن ویدیو</a></span></div>`).join(""):'<p class="muted">هنوز ویدیویی آپلود نشده.</p>'}
  catch(e){el.innerHTML='<p class="muted">بخش ویدیو هنوز فعال نشده؛ supabase-videos.sql را یک بار در Supabase SQL Editor اجرا کن.</p>'}}
+
+async function pullChat(){const el=document.getElementById("chatMsgs");if(!el)return;
+ try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
+ const{data,error}=await sb.from("global_chat_messages").select("*").order("created_at",{ascending:false}).limit(50);
+ if(error)throw error;
+ el.innerHTML=data.length?data.map(m=>`<div class="voteRow"><span><b>${esc(m.display_name||"بازیکن")}</b> <span class="muted">${esc(m.platform||"")} · ${esc((m.created_at||"").slice(0,16).replace("T"," "))}</span><br>${esc(m.message)}</span></div>`).join(""):'<p class="muted">هنوز پیامی در چت نیست.</p>'}
+ catch(e){el.innerHTML='<p class="muted">چت سراسری هنوز فعال نشده؛ supabase-chat.sql را یک بار در Supabase SQL Editor اجرا کن.</p>'}}
 </script></body></html>
