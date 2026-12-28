@@ -877,7 +877,7 @@ function drawSection(){
   ${drawErr?`<p class="muted small">⚠️ ${esc(drawErr)}</p>`:""}
   <p class="small"><b>${entries.length}</b> اسکواد وارد قرعه‌کشی شدن${entries.length?": "+entries.map(e=>esc(e.squad_name)).join("، "):""}</p>
   ${entries.length>=2?`<div class="drawPairs">${pairs.map((p,i)=>`<div class="drawPair">
-    <span class="drawNo">بازی ${i+1}</span>
+    <span class="drawNo">بازی ${(i+1).toLocaleString("fa-IR")}</span>
     <b>${esc(p[0].squad_name)}</b><span class="drawVs">⚔️ در برابر</span>
     <b>${p[1]?esc(p[1].squad_name):"— استراحت (bye)"}</b></div>`).join("")}</div>`
    :'<p class="muted small">حداقل ۲ اسکواد لازم است تا قرعه‌کشی انجام شود.</p>'}

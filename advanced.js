@@ -26,7 +26,7 @@ function globalSearch(q){q=q.trim().toLowerCase();if(!q)return closePanel();
  const us=db.users.filter(u=>(u.displayName+" "+u.platform+" "+(u.pubgId||"")).toLowerCase().includes(q));
  const sq=db.squads.filter(s=>s.name.toLowerCase().includes(q));const mp=MAPDATA.filter(m=>m[0].toLowerCase().includes(q));
  showPanel(`<h2>🔎 نتایج جستجو</h2><h3>بازیکنان</h3>${us.map(u=>`<div class="match row"><img class="avatar" src="${u.photo||"bg.webp"}" alt=""><span><b>${esc(u.displayName)}</b><br><span class="muted">${esc(u.platform)} · ${scoreOf(u.id)} ⭐</span></span>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""}</div>`).join("")||'<p class="muted">بازیکنی نیست.</p>'}
- <h3>اسکوادها</h3>${sq.map(s=>`<div class="match"><b>${esc(s.name)}</b> · ${s.members.length}/4 عضو</div>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}
+ <h3>اسکوادها</h3>${sq.map(s=>`<div class="match"><b>${esc(s.name)}</b> · ${s.members.length}/6 عضو</div>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}
  <h3>مپ‌ها</h3>${mp.map(m=>`<div class="match"><b>${m[0]}</b> ${m[2]} — ${m[3]}</div>`).join("")||'<p class="muted">مپی نیست.</p>'}`)}
 function newsHTML(){return `<section class="card" aria-label="آخرین خبرهای پابجی"><div class="row between"><h2>📰 آخرین خبرهای پابجی</h2><span class="pill">Console / PC</span></div>
  <p class="muted small">خبرهای تازه پابجی کنسول و PC، به فارسی و خلاصه؛ منبع اصلی: <a href="https://t.me/pubg_battlegrounds_cis" target="_blank" rel="noopener noreferrer">کانال تلگرام PUBG: BATTLEGROUNDS ↗</a></p>
@@ -78,16 +78,16 @@ function showDaily(){showPanel(`<h2>🎯 چالش‌های روزانه پابج
 function dailyHTML(){return `<section class="card" aria-label="چالش‌های روزانه"><div class="row between"><h2>🎯 چالش‌های روزانه</h2><span class="pill">${dailyDoneCount()} از ۳ کامل · 🔥 ${dailyStreak()} روز پیاپی</span></div>${dailyRows()}<p class="muted small">بدون جایزه — فقط افتخار و رکورد شخصی.</p></section>`}
 function syncDaily(){const b=$("#dailyBadge");if(!b)return;const left=3-dailyDoneCount();b.textContent=left;b.style.display=left?"flex":"none"}
 const rankOf=s=>s>=500?["👑","Conqueror"]:s>=300?["💎","Ace"]:s>=180?["🏅","Crown"]:s>=100?["🥇","Diamond"]:s>=50?["🥈","Platinum"]:s>=20?["🥉","Gold"]:["🎖️","Silver"];
-function lobbyHTML(){const open=db.squads.filter(s=>s.members.length<4).length;
+function lobbyHTML(){const open=db.squads.filter(s=>s.members.length<6).length;
  const fills=Object.entries(MODES).map(([k,m])=>{const cap=k==="battle"?Number(db.settings.battleCap||32):m.cap;
   const people=db.regs.filter(r=>r.mode===k).reduce((a,r)=>a+r.size,0);
   return `<div class="pollOpt"><div class="row between"><span>${k==="deathmatch"?"💥":k==="instate"?"⚔️":"🪂"} <b>${m.name}</b></span><span class="muted">${people} / ${cap} نفر</span></div><div class="capBar"><div class="capFill" style="width:${Math.min(100,cap?people/cap*100:0)}%"></div></div></div>`}).join("");
  return `<section class="card" aria-label="وضعیت لابی"><h2>🪖 وضعیت لابی تورنمنت</h2>
  <div class="lobbyGrid"><div class="lobbyStat"><b>${db.users.length}</b><span>بازیکن</span></div><div class="lobbyStat"><b>${db.squads.length}</b><span>اسکواد</span></div><div class="lobbyStat"><b>${open}</b><span>اسکواد با جای خالی</span></div><div class="lobbyStat"><b>${db.regs.length}</b><span>ثبت‌نام</span></div></div>
  ${fills}<p class="muted small">🗺️ مپ انتخابی مدیر: <b>${esc(db.settings.map||"هنوز انتخاب نشده")}</b>${db.settings.start?" · 🕘 شروع: <b>"+new Date(db.settings.start).toLocaleString("fa-IR")+"</b>":""}</p></section>`}
-function recruitingHTML(){const open=db.squads.filter(s=>s.members.length<4);
+function recruitingHTML(){const open=db.squads.filter(s=>s.members.length<6);
  return `<section class="card" aria-label="اسکوادهای در حال عضوگیری"><h2>🛡️ اسکوادهای در حال عضوگیری</h2>
- ${open.map(s=>`<div class="boardRow"><span class="row"><img class="avatar" style="width:44px;height:44px" src="${s.logo||"bg.webp"}" alt=""><span><b>${esc(s.name)}</b><br><span class="muted small">${s.members.length}/4 عضو · ${4-s.members.length} جای خالی</span></span></span>
+ ${open.map(s=>`<div class="boardRow"><span class="row"><img class="avatar" style="width:44px;height:44px" src="${s.logo||"bg.webp"}" alt=""><span><b>${esc(s.name)}</b><br><span class="muted small">${s.members.length}/6 عضو · ${6-s.members.length} جای خالی</span></span></span>
  ${me()&&!s.members.includes(meId)?`<button class="btn2" onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:me()?"<span class='pill'>عضو هستی</span>":`<button class="btn2" onclick="go('auth')">ورود</button>`}</div>`).join("")||'<p class="muted">فعلاً اسکوادی جای خالی ندارد؛ اسکواد خودت را بساز.</p>'}
  <button class="btn2" onclick="go('squads')">همه اسکوادها</button></section>`}
 function fraggersHTML(){const agg={};db.scores.filter(s=>s.approved).forEach(s=>{const a=agg[s.userId]||(agg[s.userId]={k:0,a:0});a.k+=s.kills;a.a+=s.assists});

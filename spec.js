@@ -100,7 +100,7 @@ async function removeSquadMember(squadId,userId){if(sbReady&&sb){const{error}=aw
   if(!error)return pull();alert("حذف عضو از بک‌اند ممکن نشد؛ سیاست مدیر اسکواد در SQL لازم است.")}
  const s=db.squads.find(x=>x.id===squadId);if(s)s.members=s.members.filter(id=>id!==userId);save();render()}
 const _squadsSpec=squads;squads=function(){const mine=db.squads.filter(s=>me()&&s.members.includes(meId));
- const extra=mine.length?`<section class="card"><h2 class="en">🛡️ My Squad Status · وضعیت اسکواد من</h2>${mine.map(s=>`<h3>${esc(s.name)} <span class="pill">${s.members.length}/4 · ${s.members.length>=4?"Full · پر":"Recruiting · عضو می‌گیرد"}</span></h3>
+ const extra=mine.length?`<section class="card"><h2 class="en">🛡️ My Squad Status · وضعیت اسکواد من</h2>${mine.map(s=>`<h3>${esc(s.name)} <span class="pill">${s.members.length}/6 · ${s.members.length>=6?"Full · پر":"Recruiting · عضو می‌گیرد"}</span></h3>
  ${s.members.map(id=>{const x=db.users.find(y=>y.id===id);return x?`<div class="friendRow"><span><b>${esc(x.displayName)}</b> <span class="muted small">${esc(x.platform)}${s.leader===id?" · 👑 Leader":""}</span></span>${s.leader===meId&&id!==meId?`<button class="btn2" onclick="removeSquadMember('${s.id}','${id}')">Remove · حذف عضو</button>`:""}</div>`:""}).join("")}`).join("")}</section>`:"";
  return extra+_squadsSpec()};
 /* --- Profile: bio, stats, challenges, squad, friends --- */

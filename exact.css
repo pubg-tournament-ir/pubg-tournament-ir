@@ -459,3 +459,14 @@ body.q-low .mapCard img{filter:saturate(.75)}
 .secretList li:last-child{border-bottom:0}
 .secretList b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--sel1),var(--sel2) 45%,var(--accent));color:var(--onSel);font-size:13px}
 .secretSources a{color:var(--head);font-weight:900;line-height:2}
+
+/* Squad voice + deathmatch draw */
+.voiceCard h3{color:var(--head);margin-bottom:4px}
+.voiceBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.voiceLeave{color:#dc2626;border-color:#dc262655}
+.drawCard h3{color:var(--head);margin-bottom:4px}
+.drawPairs{display:grid;gap:8px;margin:10px 0}
+.drawPair{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card2,var(--card))}
+.drawNo{flex:none;font-size:12px;font-weight:900;color:var(--onSel);background:linear-gradient(135deg,var(--sel1),var(--sel2) 45%,var(--accent));padding:3px 9px;border-radius:999px}
+.drawVs{color:var(--muted);font-size:13px}
+.drawCard .miniBtn{margin:4px 4px 0 0}
