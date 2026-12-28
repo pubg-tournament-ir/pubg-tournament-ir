@@ -2727,6 +2727,6 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
 if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
- if(typeof syncTop==="function")syncTop()}
+ if(typeof syncTop==="function")syncTop();if(window.__bootAppReady)__bootAppReady()}
 render();flushSupport();if(view==="home")loadServerStatus();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);
