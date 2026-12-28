@@ -346,12 +346,18 @@ async function mapReq(mode,map){if(needAuth())return;if(!db.regs.some(r=>r.userI
  if(sbReady){const{error}=await sb.from("profiles").update({map_req:v}).eq("id",meId);if(!error)return pull()}me().mapReq=v;save();render()}
 async function timeReq(mode,time){if(needAuth())return;if(!db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===platformFilter))return alert("اول در تورنمنت ثبت‌نام کن؛ بعدش ساعت شروع را انتخاب کن");const v=(me().timeReq?.mode===mode&&me().timeReq?.group===platformFilter&&me().timeReq?.time===time)?null:{mode,group:platformFilter,time};
  if(sbReady){const{error}=await sb.from("profiles").update({time_req:v}).eq("id",meId);if(!error)return pull();console.warn("time_req column pending SQL",error.message)}me().timeReq=v;save();render()}
-async function registerMode(mode){if(needAuth())return;const size=Number($("#size-"+mode).value);
+async function registerMode(mode){if(typeof primeCustomEntrySound==="function")primeCustomEntrySound();if(needAuth())return;const size=Number($("#size-"+mode).value);
  if(groupOf(me())!==platformFilter)return alert("بخش کنسول و PC جداست؛ پلتفرم پروفایلت با این بخش یکی نیست");const capN=mode==="battle"?([32,64].includes(Number(db.settings.battleCap))?Number(db.settings.battleCap):32):MODES[mode].cap,peopleN=db.regs.filter(r=>r.mode===mode&&r.platformGroup===platformFilter).reduce((x,r)=>x+r.size,0);if(peopleN+size>capN)return alert("ظرفیت این مود پر شده");if(db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===platformFilter))return alert("قبلاً در این مود ثبت‌نام کردی");
  if(sbReady){const{error}=await sb.from("registrations").insert({user_id:meId,mode,platform_group:platformFilter,size});if(error)return alert("ثبت‌نام نشد: "+error.message);await pull()}
  else{db.regs.push({id:uid(),userId:meId,mode,platformGroup:platformFilter,size});save();render()}
- const plan=autoCustomPlan(mode);alert(customAutoAccepted(mode)?`✅ ثبت‌نام انجام شد و این کاستوم با ${customPeople(mode)} نفر خودکار تأیید شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${plan.map}، تاریخ ${autoPlanDateText(plan)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(plan.time)}. حالا جداگانه درخواست مپ و ساعت بده.`:`✅ ثبت‌نام تورنمنت انجام شد؛ ${CUSTOM_AUTO_ACCEPT_AT-customPeople(mode)} نفر دیگر تا تأیید خودکار کاستوم لازم است. حالا جداگانه درخواست مپ و ساعت بده؛ میوز مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ فردای رسیدن به ۸ نفر است.`);
- setTimeout(()=>document.getElementById("mapVote")?.scrollIntoView({behavior:"smooth"}),80)}
+ const plan=autoCustomPlan(mode),accepted=customAutoAccepted(mode);
+ const msg=accepted?`✅ ثبت‌نام انجام شد و این کاستوم با ${customPeople(mode)} نفر خودکار تأیید شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${plan.map}، تاریخ ${autoPlanDateText(plan)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(plan.time)}. حالا جداگانه درخواست مپ و ساعت بده.`:`✅ ثبت‌نام تورنمنت انجام شد؛ ${CUSTOM_AUTO_ACCEPT_AT-customPeople(mode)} نفر دیگر تا تأیید خودکار کاستوم لازم است. حالا جداگانه درخواست مپ و ساعت بده؛ میوز مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ فردای رسیدن به ۸ نفر است.`;
+ /* Entry sound first (fanfare if this registration reached 8);
+    the alert waits a moment so it does not cut the sound off. */
+ const played=typeof playCustomEntrySound==="function"&&playCustomEntrySound(accepted);
+ if(played&&typeof toast==="function")toast(accepted?"🏆 وارد کاستوم شدی و کاستوم خودکار تأیید شد!":"🔊 وارد کاستوم شدی!");
+ setTimeout(()=>alert(msg),played?(accepted?1050:750):0);
+ setTimeout(()=>document.getElementById("mapVote")?.scrollIntoView({behavior:"smooth"}),played?1200:80)}
 function submitScore(){const file=$("#shot")?.files[0];
  if(!file)return alert("📸 عکس نتیجه اجباری است؛ لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی باید بعد از کاستوم عکس نتیجه را بفرستد تا اسکور اضافه شود.");
  if(!file.type.startsWith("image/"))return alert("فایل عکس نتیجه باید عکس باشد.");

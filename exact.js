@@ -45,7 +45,7 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
  <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
- ${roomCodeHomeHTML()}${leagueMiniHTML()}${wallMiniHTML()}${teammateEntryHTML()}
+ ${roomCodeHomeHTML()}${leagueMiniHTML()}${wallMiniHTML()}${championsMiniHTML()}${chickenCongratsHTML()}${winningPlayerHTML(platformFilter)}${teammateEntryHTML()}
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
  <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
@@ -131,6 +131,18 @@ function auth(showHead=true,inSettings=false){const d=authDraft(),reg=authMode!=
  ${inSettings?"":'<button type="button" class="backLink" onclick="go(\'home\')">بازگشت به صفحه قبل ←</button>'}`}
 
 let lbTab="all",playerTab="all",playerQuery="";
+/* Winning-team score (owner 2026-12-28): on top of the individual
+   rank-1 +50, every approved win also gives the player's squad a
+   team bonus. +25 per winning member, so a full 4-player winning
+   team earns +100 team score for that match. Derived from approved
+   results only; no SQL, no prizes. */
+const WIN_TEAM_BONUS=25;
+function isWinResult(x){return !!x&&x.approved&&+x.rankPoints>=50}
+function squadWinRows(sq,rows){return (rows||db.scores).filter(x=>isWinResult(x)&&sq.members.includes(x.userId))}
+function squadWinBonus(sq,rows){return squadWinRows(sq,rows).length*WIN_TEAM_BONUS}
+function squadTeamScore(sq){return sq.members.reduce((a,id)=>a+scoreOf(id),0)+squadWinBonus(sq)}
+function squadScoreLine(sq){const wins=squadWinRows(sq).length,bonus=wins*WIN_TEAM_BONUS;
+ return `🏆 اسکور تیم: <b>${squadTeamScore(sq)} ⭐</b>${wins?` · 🍗 ${wins} برد تیمی (+${bonus} اسکور تیم برنده)`:" · هنوز برد تیمی نداره"}`}
 function statChips(st){return `<span class="lbStats"><span>🎮 ${st.matches} بازی</span><span>💀 ${st.kills} کیل</span><span>🤝 ${st.assists} اسیست</span><span>K/D ${st.kd}</span></span>`}
 function platformTabs(current,setter){return `<div class="seg" role="group" aria-label="PC، کنسول یا همه">${[["pc","🖥️ PC"],["console","🎮 کنسول"],["all","🌍 همه"]].map(([k,t])=>`<button type="button" class="${current===k?"on":""}" aria-pressed="${current===k}" onclick="${setter}='${k}';render()">${t}</button>`).join("")}</div>`}
 function rankedPlayers(tab){return db.users.filter(u=>tab==="all"||groupOf(u)===tab).map(u=>({u,st:playerStats(u.id)}))
@@ -158,29 +170,74 @@ function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const s
  <p class="muted small" style="margin-top:10px">امتیاز خودکار از نتایج تاییدشده حساب می‌شه: هر کیل ۱۰ امتیاز و هر اسیست ۴ امتیاز.</p>
  ${me()&&u.id!==meId?`<button type="button" class="miniBtn gold" onclick="friendReq('${u.id}')">درخواست دوستی</button> `:""}<button type="button" class="miniBtn" onclick="this.parentElement.remove()">بستن</button>`;
  document.body.appendChild(d)}
+/* --- Winning player score (owner 2026-12-28: «و پلیر برنده») ---
+   Latest approved rank-1 (chicken) player with full match-score
+   breakdown + total score, and top winning players by wins.
+   Approved results only; Console/PC respected; honor, no prize. */
+function winningPlayerRows(tab){
+ return db.scores.filter(x=>x.approved&&+x.rankPoints>=50)
+  .map(x=>({x,u:db.users.find(u=>u.id===x.userId)}))
+  .filter(r=>r.u&&(tab==="all"||groupOf(r.u)===tab))
+  .sort((a,b)=>(+b.x.at||0)-(+a.x.at||0)||scorePoints(b.x)-scorePoints(a.x))}
+function winningPlayerHTML(tab){
+ const wins=winningPlayerRows(tab||"all");
+ const headHTML=`<div class="winPlayerHead"><h3>🏆 اسکور پلیر برنده</h3><span>Winning Player Score</span></div>
+  <p class="muted small">آخرین پلیری که رتبه ۱ (چیکن 🍗) گرفته و نتیجه‌اش تایید شده؛ اسکور همون بازی و اسکور کلیش اینجاست. فقط افتخار، بدون جایزه.</p>`;
+ if(!wins.length)return `<section class="card winPlayerCard">${headHTML}
+  <p class="muted" style="text-align:center;padding:12px">هنوز پلیر برنده‌ای ثبت نشده؛ اولین چیکن تاییدشده با اسکورش اینجا میاد 🏆</p></section>`;
+ const {x,u}=wins[0],st=playerStats(u.id),matchScore=scorePoints(x);
+ const when=+x.at?new Date(+x.at).toLocaleDateString("fa-IR"):"";
+ const agg={};wins.forEach(r=>{const a=agg[r.u.id]||(agg[r.u.id]={u:r.u,wins:0,winScore:0,best:0});
+  a.wins++;a.winScore+=scorePoints(r.x);a.best=Math.max(a.best,scorePoints(r.x))});
+ const top=Object.values(agg).sort((a,b)=>b.wins-a.wins||b.winScore-a.winScore||b.best-a.best).slice(0,5);
+ return `<section class="card winPlayerCard">${headHTML}
+  <div class="winPlayerHero">
+   <img class="avatar winPlayerAvatar" src="${safeImg(u.photo)}" alt="">
+   <div class="winPlayerMain">
+    <b class="winPlayerName" onclick="showPlayer('${u.id}')">👑 ${esc(u.displayName)}</b>
+    <small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}${when?" · 📅 "+when:""}</small>
+    <span class="winPlayerBreak">💀 ${+x.kills||0} کیل (${(+x.kills||0)*10}) · 🤝 ${+x.assists||0} اسیست (${(+x.assists||0)*4}) · ☠️ ${+x.deaths||0} مرگ (${-(+x.deaths||0)*2}) · 🍗 رتبه ۱ (+${+x.rankPoints||0})</span>
+   </div>
+   <div class="winPlayerScores">
+    <span><b>${matchScore} ⭐</b><small>اسکور بازی برنده</small></span>
+    <span><b>${st.score} ⭐</b><small>اسکور کلی · ${st.wins} برد</small></span>
+   </div>
+  </div>
+  <div class="winPlayerList">${top.map((r,i)=>`<div class="winPlayerRow">
+    <span class="rank">${["🥇","🥈","🥉"][i]||i+1}</span>
+    <span class="person"><img class="avatar" src="${safeImg(r.u.photo)}" alt="">
+     <span class="personMain" onclick="showPlayer('${r.u.id}')"><b>${esc(r.u.displayName)}</b>
+     <small>${esc(r.u.platform)} · 🍗 ${r.wins} برد · بهترین بازی برنده ${r.best} ⭐</small></span></span>
+    <span class="score">${r.winScore} ⭐</span></div>`).join("")}</div>
+  <p class="muted small" style="margin-top:8px">اسکور بازی برنده = کیل×۱۰ + اسیست×۴ − مرگ×۲ + ۵۰ امتیاز رتبه ۱؛ جدول پایین جمع اسکور بازی‌های برنده هر پلیره.</p>
+ </section>`}
 function board(){const rows=rankedPlayers(lbTab);
  return `${head("لیدربورد")}
  ${platformTabs(lbTab,"lbTab")}
  <section class="card leaderboardCard">
-  <p class="muted small lbFormula">🏆 امتیاز لیدربورد خودکار حساب می‌شه: <b>هر کیل ۱۰</b>، <b>هر اسیست ۴</b>، هر مرگ ۲- و امتیاز رتبه نهایی؛ فقط از نتایج تاییدشده مدیر.</p>
+  <p class="muted small lbFormula">🏆 امتیاز لیدربورد خودکار حساب می‌شه: <b>هر کیل ۱۰</b>، <b>هر اسیست ۴</b>، هر مرگ ۲- و امتیاز رتبه نهایی؛ فقط از نتایج تاییدشده مدیر. 🏆 <b>تیم برنده هم اسکور می‌گیره:</b> هر عضو تیم برنده (رتبه ۱) +۲۵ اسکور تیمی برای اسکوادش میاره؛ تیم چهارنفره کامل = +۱۰۰.</p>
   <div class="lbHead"><span>امتیاز</span><span>نام پلیر · بازی، کیل و اسیست</span><span style="text-align:center">رتبه</span></div>
   ${rows.length?rows.map(({u,st},i)=>`<div class="lbRow"><span class="score">${st.score} ⭐</span>
    <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b> ${medalIcons(u.id)}<small>${esc(u.platform)}</small>${statChips(st)}</span></span>
    <span class="rank">${i===0&&st.score>0?"👑":i+1}</span></div>`).join(""):'<p class="muted" style="text-align:center;padding:22px">هنوز پلیری ثبت‌نام نکرده.</p>'}
  </section>
+ ${winningPlayerHTML(lbTab)}
+ ${killRecordHTML(lbTab)}
  ${leagueHTML()}
  ${wallOfHonorHTML()}
+ ${championsBoardHTML()}
+ ${chickenCongratsHTML(true)}
  ${playersSection()}
  ${me()?results():""}`}
-function results(){const rows=db.scores.filter(x=>x.approved);return `
- ${me()?`<section class="card" style="margin-top:14px"><h3>📊 ثبت نتیجه خودم</h3><p class="muted small">کیل و اسیست رو بنویس؛ عکس نتیجه <b>اجباریه</b> و باید لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی بعد از کاستوم بفرسته تا اسکور اضافه بشه. بدون عکس ارسال نمی‌شه.</p>
+function results(){const rows=db.scores.filter(x=>x.approved).slice().sort((a,b)=>(+b.at||0)-(+a.at||0));return `
+ ${me()?`<section class="card" style="margin-top:14px"><h3>📊 ثبت نتیجه خودم</h3><p class="muted small">کیل و اسیست رو بنویس؛ عکس نتیجه <b>اجباریه</b> و باید لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی بعد از کاستوم بفرسته تا اسکور اضافه بشه. بدون عکس ارسال نمی‌شه. 🏆 اگر تیمت برنده شده (رتبه ۱)، علاوه بر +۵۰ امتیاز خودت، +۲۵ اسکور تیمی هم برای اسکوادت ثبت می‌شه.</p>
  <label>کیل</label><input class="plain" id="kills" type="number" min="0" value="0">
  <label>اسیست</label><input class="plain" id="assists" type="number" min="0" value="0">
  <label>مرگ</label><input class="plain" id="deaths" type="number" min="0" value="0">
- <label>رتبه نهایی</label><select class="plain" id="rankPoints"><option value="50">رتبه ۱ (+۵۰)</option><option value="35">رتبه ۲ (+۳۵)</option><option value="25">رتبه ۳ (+۲۵)</option><option value="15">رتبه ۴ تا ۱۰ (+۱۵)</option><option value="5" selected>رتبه ۱۱ به بعد (+۵)</option></select>
+ <label>رتبه نهایی</label><select class="plain" id="rankPoints"><option value="50">رتبه ۱ — تیم برنده (+۵۰ فردی و +۲۵ اسکور تیمی)</option><option value="35">رتبه ۲ (+۳۵)</option><option value="25">رتبه ۳ (+۲۵)</option><option value="15">رتبه ۴ تا ۱۰ (+۱۵)</option><option value="5" selected>رتبه ۱۱ به بعد (+۵)</option></select>
  <label>نقش فرستنده عکس</label><select class="plain" id="shotRole"><option value="leader">👑 لیدر کاستوم هستم</option><option value="player">🎮 بازیکن حاضر در کاستوم هستم</option></select><label>📸 عکس نتیجه بازی (اجباری)</label><input class="plain" id="shot" type="file" accept="image/*" required>
  <button type="button" class="goldBtn wide" onclick="submitScore()">ارسال برای مدیر</button></section>`:""}
- <section class="card"><h3>نتایج تاییدشده</h3>${rows.length?rows.map(x=>`<div class="chRow"><span><b>${esc(db.users.find(u=>u.id===x.userId)?.displayName||"بازیکن")}</b><br><span class="muted small">کیل ${x.kills} · اسیست ${x.assists} · مرگ ${x.deaths}</span></span><b style="color:var(--gold)">${x.kills*10+x.assists*4-x.deaths*2+Number(x.rankPoints||0)}</b></div>`).join(""):'<p class="muted">هنوز نتیجه‌ای ثبت نشده.</p>'}</section>`}
+ <section class="card"><h3>نتایج تاییدشده</h3>${rows.length?rows.map(x=>`<div class="chRow"><span><b>${esc(db.users.find(u=>u.id===x.userId)?.displayName||"بازیکن")}</b><br><span class="muted small">کیل ${x.kills} · اسیست ${x.assists} · مرگ ${x.deaths}</span>${isWinResult(x)?'<span class="winTeamBadge">🍗 تیم برنده · +۲۵ اسکور تیمی</span>':""}${isWinResult(x)?`<br><button type="button" class="miniBtn gold chickenMiniBtn" onclick="showChickenCard(decodeURIComponent('${jsArg(x.id)}'))">🎉 کارت تبریک چیکن</button>`:""}</span><b style="color:var(--gold)">${x.kills*10+x.assists*4-x.deaths*2+Number(x.rankPoints||0)}</b></div>`).join(""):'<p class="muted">هنوز نتیجه‌ای ثبت نشده.</p>'}</section>`}
 
 let friendTab="mine";
 function friendsPage(){if(!me())return `${head("دوستان")}<section class="card" style="text-align:center"><p class="muted">برای دوستان اول وارد شو.</p><br><button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
@@ -211,7 +268,7 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
  <section class="emblem"><div class="wings">🦅</div><h2>${mine?esc(mine.name):"PUBG"}</h2><p class="clan">${mine?"Clan of Legends":"هنوز اسکوادی نداری"}</p>
   <div class="stat3"><div><b>${mine?mine.members.length+"/6":"—"}</b><span>اعضا</span></div>
   <div><b>${db.squads.length}</b><span>کل اسکوادها</span></div>
-  <div><b>${mine?"#"+(db.squads.indexOf(mine)+1):"—"}</b><span>رتبه کلن</span></div></div>
+  <div><b>${mine?squadTeamScore(mine)+" ⭐":"—"}</b><span>اسکور تیم</span></div></div>
   ${mine?`<button type="button" class="goldBtn wide" onclick="openSquadChat('${mine.id}')">💬 چت اسکواد · فقط اعضا</button>
   <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="toast('${mine.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}')">مشاهده اعضا</button>
   ${mine.leader===meId?`<button type="button" class="miniBtn danger" style="margin-top:9px" onclick="deleteSquad('${mine.id}')">🗑️ حذف اسکواد</button>`:""}
@@ -221,6 +278,7 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
  ${db.squads.map(s=>`<section class="card sqCard" data-name="${esc(s.name.toLowerCase())}">
   <div class="person"><img class="avatar" src="${safeImg(s.logo)}"><span><b>${esc(s.name)}</b><small>${s.members.length}/6 عضو · ${s.members.length>=6?"پر":"در حال جذب"}</small></span></div>
   <p class="muted small" style="margin:8px 0">${s.members.map(id=>esc(db.users.find(u=>u.id===id)?.displayName||"")).join("، ")}</p>
+  <p class="small squadScore">${squadScoreLine(s)}</p>
   ${me()&&s.members.includes(meId)?`<button type="button" class="miniBtn gold" onclick="openSquadChat('${s.id}')">💬 چت اسکواد</button>`
   :me()?`<button type="button" class="miniBtn gold" ${s.members.length>=6?"disabled":""} onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:""}
   ${me()&&s.leader===meId?`<button type="button" class="miniBtn danger" onclick="deleteSquad('${s.id}')">🗑️ حذف اسکواد</button>`:""}</section>`).join("")||'<p class="muted" style="text-align:center">هنوز اسکوادی ساخته نشده.</p>'}
@@ -417,6 +475,70 @@ function toggleSet(k){setOpen=setOpen===k?"":k;
 function setNotif(btn){const on=!btn.classList.contains("on");btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on));
  localStorage.setItem("pubg-set-notif",on?"1":"0");const v=document.getElementById("setVal-notif");if(v)v.textContent=on?T().on:T().off;
  toast(on?"🔔 "+T().notif+": "+T().on:"🔕 "+T().notif+": "+T().off)}
+/* 27) Custom entry sound: an original short military-style chime made
+   live with WebAudio (no audio file, no download, works offline).
+   Plays only after a SUCCESSFUL custom registration; a bigger
+   fanfare when that registration makes the custom auto-accepted
+   (reaches 8). Default on; switch lives in Settings -> Notifications. */
+function customSoundOn(){try{return localStorage.getItem("pubg-set-custom-sound")!=="0"}catch(e){return true}}
+let customAudioCtx=null;
+function ensureCustomAudio(force){
+ if(!force&&!customSoundOn())return null;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+ try{if(!customAudioCtx)customAudioCtx=new AC();
+  if(customAudioCtx.state==="suspended")customAudioCtx.resume();
+  return customAudioCtx}catch(e){return null}}
+/* Called on the register tap itself so the browser unlocks audio
+   before the async registration finishes. */
+function primeCustomEntrySound(){ensureCustomAudio(false)}
+function playCustomEntrySound(accepted,force){
+ const ctx=ensureCustomAudio(force);if(!ctx)return false;
+ try{
+  const t0=ctx.currentTime+0.02;
+  const master=ctx.createGain();master.gain.value=0.9;
+  const comp=ctx.createDynamicsCompressor();
+  master.connect(comp);comp.connect(ctx.destination);
+  const tone=(freq,at,dur,type,vol,slideTo)=>{
+   const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+   o.type=type;o.frequency.setValueAtTime(freq,t0+at);
+   if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t0+at+dur);
+   f.type="lowpass";f.frequency.value=type==="sawtooth"?1800:5200;
+   g.gain.setValueAtTime(0.0001,t0+at);
+   g.gain.exponentialRampToValueAtTime(vol,t0+at+0.018);
+   g.gain.exponentialRampToValueAtTime(0.0001,t0+at+dur);
+   o.connect(f);f.connect(g);g.connect(master);
+   o.start(t0+at);o.stop(t0+at+dur+0.05)};
+  const drum=(at,vol)=>tone(150,at,0.22,"sine",vol,52);
+  const click=at=>{ /* metallic bolt click */
+   const len=Math.floor(ctx.sampleRate*0.045),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+   const src=ctx.createBufferSource();src.buffer=buf;
+   const f=ctx.createBiquadFilter();f.type="highpass";f.frequency.value=2600;
+   const g=ctx.createGain();g.gain.value=0.16;
+   src.connect(f);f.connect(g);g.connect(master);src.start(t0+at)};
+  drum(0,0.5);click(0.02);
+  /* rising horn-like notes: entered the custom */
+  [[392,0.05],[523.25,0.17],[659.25,0.29]].forEach(([fr,at])=>{
+   tone(fr,at,0.34,"sawtooth",0.11);tone(fr*2,at,0.3,"triangle",0.055)});
+  if(accepted){ /* reached 8: full fanfare + drum roll */
+   drum(0.42,0.42);drum(0.54,0.42);click(0.55);
+   [[783.99,0.44],[1046.5,0.58]].forEach(([fr,at])=>{
+    tone(fr,at,0.55,"sawtooth",0.12);tone(fr*2,at,0.5,"triangle",0.06)});
+   drum(0.72,0.55)}
+  if(navigator.vibrate)navigator.vibrate(accepted?[55,45,55,45,90]:35);
+  return true}catch(e){return false}}
+function setCustomSound(btn){const on=!btn.classList.contains("on");
+ btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on));
+ try{localStorage.setItem("pubg-set-custom-sound",on?"1":"0")}catch(e){}
+ const en=langPref()==="en";
+ toast(on?(en?"🔊 Custom entry sound: on":"🔊 صدای ورود کاستوم: روشن")
+        :(en?"🔇 Custom entry sound: off":"🔇 صدای ورود کاستوم: خاموش"));
+ if(on)playCustomEntrySound(false,true)}
+function previewCustomSound(accepted){
+ const ok=playCustomEntrySound(!!accepted,true),en=langPref()==="en";
+ toast(ok?(accepted?(en?"🏆 Auto-accepted fanfare":"🏆 صدای تأیید خودکار کاستوم")
+                  :(en?"🔊 Custom entry sound":"🔊 صدای ورود کاستوم"))
+        :(en?"Sound is not available in this browser":"صدا روی این مرورگر در دسترس نیست"))}
 function setLang(l){localStorage.setItem("pubg-set-lang",l);render();toast(l==="en"?"🌐 Language: English":"🌐 زبان: فارسی")}
 function setQuality(q){localStorage.setItem("pubg-set-quality",q);applyQuality();
  document.querySelectorAll("[data-quality]").forEach(b=>{b.classList.toggle("sel",b.dataset.quality===q);b.setAttribute("aria-pressed",String(b.dataset.quality===q))});
@@ -486,6 +608,9 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
  ${u?setItem("requests","📩",t.requests,reqCount?String(reqCount):"—",requestsPanel()):""}
  ${setItem("notif","🔔",t.notif,notifOn?t.on:t.off,
    `<div class="row between"><span>${t.notif}</span><button type="button" class="switch ${notifOn?"on":""}" aria-label="${t.notif}" aria-pressed="${notifOn}" onclick="setNotif(this)"></button></div>
+    <div class="soundRow"><div class="row between"><span>🔊 ${en?"Custom entry sound":"صدای ورود کاستوم"}</span><button type="button" class="switch ${customSoundOn()?"on":""}" aria-label="${en?"Custom entry sound":"صدای ورود کاستوم"}" aria-pressed="${customSoundOn()}" onclick="setCustomSound(this)"></button></div>
+    <p class="muted small">${en?"Plays when you successfully join a custom; a bigger fanfare when it reaches 8 and is auto-accepted.":"وقتی با موفقیت وارد کاستوم بشی پخش می‌شه؛ وقتی کاستوم به ۸ نفر برسه و خودکار تأیید بشه، صدای بزرگ‌تری میاد."}</p>
+    <div class="chips"><button type="button" class="miniBtn gold" onclick="previewCustomSound(false)">▶️ ${en?"Test entry sound":"تست صدای ورود"}</button><button type="button" class="miniBtn" onclick="previewCustomSound(true)">🏆 ${en?"Test fanfare":"تست صدای تأیید"}</button></div></div>
     ${notifs().map(([a,b])=>`<div class="chRow"><span><b>${esc(a)}</b><br><span class="muted small">${esc(b)}</span></span></div>`).join("")}`)}
  ${setItem("theme","🎨",t.theme,(()=>{const ct=themeById(themePref());return `<span class="themePill" style="background:linear-gradient(135deg,${ct.v[16]},${ct.v[17]} 48%,${ct.v[7]});color:${ct.v[18]}">${ct.ic} ${themeName(ct)}</span>`})(),
    `<p class="muted small"><b>${THEMES.length} ${en?"themes":"تم"}</b> — ${en?"tap one:":"یکی رو بزن:"}</p><div class="themeGrid">${THEMES.map(th=>{const sel=themePref()===th.id;return `<button type="button" class="themeBtn ${sel?"sel":""}" data-theme="${th.id}" aria-pressed="${sel}" onclick="setTheme('${th.id}')"><span class="sw" style="background:linear-gradient(135deg,${th.v[1]} 0 45%,${th.v[7]} 45% 75%,${th.v[8]} 75%)"></span><span>${th.ic} ${themeName(th)}</span><span class="ck">${sel?"✓":""}</span></button>`}).join("")}</div>
@@ -1101,8 +1226,10 @@ function wallEntries(){
  const best=(fn)=>rows.slice().sort((a,b)=>fn(b)-fn(a))[0];
  const single=db.scores.filter(x=>x.approved).slice().sort((a,b)=>(+b.kills)-(+a.kills))[0];
  const singleUser=single?db.users.find(u=>u.id===single.userId):null;
- const squads=db.squads.map(s=>({s,score:s.members.reduce((a,id)=>a+scoreOf(id),0)}))
+ const squads=db.squads.map(s=>({s,score:squadTeamScore(s),wins:squadWinRows(s).length,bonus:squadWinBonus(s)}))
   .filter(x=>x.score>0).sort((a,b)=>b.score-a.score)[0];
+ const winTeam=db.squads.map(s=>({s,wins:squadWinRows(s).length,bonus:squadWinBonus(s)}))
+  .filter(x=>x.wins>0).sort((a,b)=>b.wins-a.wins||b.bonus-a.bonus)[0];
  const out=[];
  const add=(ic,title,r,val)=>{if(r&&val>0)out.push({ic,title,name:r.u.displayName,photo:r.u.photo,val})};
  add("👑","قهرمان دیوار افتخار",best(r=>r.st.score),best(r=>r.st.score)?.st.score);
@@ -1111,6 +1238,7 @@ function wallEntries(){
  add("🍗","بیشترین برد",best(r=>r.st.wins),best(r=>r.st.wins)?.st.wins);
  if(singleUser&&+single.kills>0)out.push({ic:"🎯",title:"بهترین تک‌مچ",name:singleUser.displayName,photo:singleUser.photo,val:+single.kills+" کیل در یک بازی"});
  add("🏟️","بیشترین بازی",best(r=>r.st.matches),best(r=>r.st.matches)?.st.matches);
+ if(winTeam)out.push({ic:"🏆",title:"تیم برنده",name:winTeam.s.name,photo:winTeam.s.logo,val:winTeam.wins+" برد · +"+winTeam.bonus+" اسکور تیمی"});
  if(squads)out.push({ic:"🛡️",title:"بهترین اسکواد",name:squads.s.name,photo:squads.s.logo,val:squads.score+" ⭐"});
  return out}
 function wallOfHonorHTML(){
@@ -1285,22 +1413,23 @@ function leagueRows(offset){
  const from=weekStart(offset).getTime(),to=from+7*864e5;
  const rows=db.scores.filter(x=>x.approved&&x.at>=from&&x.at<to);
  return db.squads.map(sq=>{const mine=rows.filter(x=>sq.members.includes(x.userId));
-  return{s:sq,score:mine.reduce((a,x)=>a+scorePoints(x),0),matches:mine.length,
+  const wins=mine.filter(x=>+x.rankPoints>=50).length,winBonus=wins*WIN_TEAM_BONUS;
+  return{s:sq,score:mine.reduce((a,x)=>a+scorePoints(x),0)+winBonus,matches:mine.length,
    kills:mine.reduce((a,x)=>a+(+x.kills||0),0),
    assists:mine.reduce((a,x)=>a+(+x.assists||0),0),
-   wins:mine.filter(x=>+x.rankPoints>=50).length}})
+   wins,winBonus}})
  .filter(r=>r.matches>0)
  .sort((a,b)=>b.score-a.score||b.kills-a.kills||b.wins-a.wins||b.assists-a.assists)}
 function leagueRowHTML(r,i){return `<div class="lbRow leagueRow"><span class="score">${r.score} ⭐</span>
  <span class="person"><img class="avatar" src="${safeImg(r.s.logo)}" alt=""><span class="personMain"><b>${esc(r.s.name)}</b>
- <small>${r.s.members.length}/6 عضو · 🎮 ${r.matches} بازی · 💀 ${r.kills} کیل · 🤝 ${r.assists} اسیست · 🍗 ${r.wins} برد</small></span></span>
+ <small>${r.s.members.length}/6 عضو · 🎮 ${r.matches} بازی · 💀 ${r.kills} کیل · 🤝 ${r.assists} اسیست · 🍗 ${r.wins} برد${r.winBonus?` · 🏆 +${r.winBonus} اسکور تیم برنده`:""}</small></span></span>
  <span class="rank">${i===0?"👑":["🥈","🥉"][i-1]||i+1}</span></div>`}
 function leagueHTML(){
  const rows=leagueRows(0),last=leagueRows(-1)[0];
  const from=weekStart(0),to=new Date(from.getTime()+6*864e5);
  const fmt=d=>d.toLocaleDateString("fa-IR",{day:"numeric",month:"long"});
  return `<section class="card leagueCard"><h3>🏟️ لیگ هفتگی اسکوادها · Weekly Squad League</h3>
- <p class="muted small">هفته جاری: <b>${fmt(from)} تا ${fmt(to)}</b> (شنبه تا جمعه). امتیاز هر اسکواد = جمع امتیاز اعضای آن از نتایج تاییدشده مدیر در همین هفته؛ هر هفته از صفر شروع می‌شود. فقط افتخار، بدون جایزه.</p>
+ <p class="muted small">هفته جاری: <b>${fmt(from)} تا ${fmt(to)}</b> (شنبه تا جمعه). امتیاز هر اسکواد = جمع امتیاز اعضای آن از نتایج تاییدشده مدیر در همین هفته + 🏆 اسکور تیم برنده (هر عضو برنده +۲۵، تیم چهارنفره کامل +۱۰۰)؛ هر هفته از صفر شروع می‌شود. فقط افتخار، بدون جایزه.</p>
  ${last?`<p class="leagueChamp">👑 قهرمان هفته قبل: <b>${esc(last.s.name)}</b> با ${last.score} ⭐</p>`:""}
  ${rows.length?rows.map(leagueRowHTML).join("")
   :'<p class="muted" style="text-align:center;padding:16px">این هفته هنوز نتیجه تاییدشده‌ای نیست؛ اولین اسکواد جدول این هفته شما باشید 🏟️</p>'}
@@ -1535,6 +1664,7 @@ function profile3DHTML(u){
  const got=medalsOf(u.id).filter(m=>m.got);
  const pos=rankedPlayers("all").findIndex(x=>x.u.id===u.id)+1;
  const bio=(u.bio||"").trim();
+ const chicken=chickenWins(u.id)[0];
  const stat=(v,t)=>`<span class="p3dStat"><b>${v}</b><small>${t}</small></span>`;
  return `<div class="p3dWrap"><div class="p3d p3d-${tier}" role="img" aria-label="پروفایل سه‌بعدی ${esc(u.displayName)}، رتبه ${rk[1]}، امتیاز ${st.score}"
    onpointermove="tilt3D(event,this)" onpointerleave="tilt3DReset(this)">
@@ -1561,7 +1691,8 @@ function profile3DHTML(u){
     <button type="button" class="p3dFlipBtn" onclick="flip3D(this)">🔄 برگردونش</button>
    </div>
   </div></div>
-  <p class="muted small" style="text-align:center;margin:6px 0 0">👆 انگشتت رو روش حرکت بده تا سه‌بعدی بچرخه</p></div>`}
+  <p class="muted small" style="text-align:center;margin:6px 0 0">👆 انگشتت رو روش حرکت بده تا سه‌بعدی بچرخه</p>
+  ${chicken?`<button type="button" class="goldBtn wide chickenProfileBtn" onclick="showChickenCard(decodeURIComponent('${jsArg(chicken.id)}'))">🍗 کارت تبریک چیکن این بازیکن</button>`:""}</div>`}
 function tilt3D(e,el){
  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  const r=el.getBoundingClientRect();if(!r.width||!r.height)return;
@@ -1571,6 +1702,306 @@ function tilt3D(e,el){
  el.style.setProperty("--my",(y*100).toFixed(1)+"%")}
 function tilt3DReset(el){el.style.transform="";el.style.removeProperty("--mx");el.style.removeProperty("--my")}
 function flip3D(btn){const card=btn.closest(".p3d");if(card)card.classList.toggle("flipped")}
+
+/* ===== 48) Chicken congrats card (owner picked 2026-12-28) =====
+   A shareable/downloadable Winner Winner card for the latest
+   manager-approved rank-1 result. Derived from approved scores
+   only; unapproved or non-win results never get a card. The PNG
+   is drawn on-device with Canvas: no SQL, no upload, no prize. */
+function chickenWins(id){
+ return db.scores.filter(x=>isWinResult(x)&&(!id||x.userId===id)).slice()
+  .sort((a,b)=>(+b.at||0)-(+a.at||0)||scorePoints(b)-scorePoints(a))}
+function chickenData(score){
+ const u=score&&db.users.find(x=>x.id===score.userId);
+ if(!isWinResult(score)||!u)return null;
+ const squad=db.squads.find(s=>s.members.includes(u.id))||null;
+ return{score,u,st:playerStats(u.id),points:scorePoints(score),squad,
+  teamBonus:squad?(typeof WIN_TEAM_BONUS==="number"?WIN_TEAM_BONUS:25):0,
+  date:+score.at?new Date(+score.at).toLocaleDateString("fa-IR"):""}}
+function chickenConfetti(){
+ const colors=["#fff7ed","#ffd166","#ff8a00","#f97316","#fde68a"];
+ return Array.from({length:22},(_,i)=>{
+  const x=(i*47+13)%100,y=(i*29+7)%100,r=(i*53)%160-80;
+  return `<span style="left:${x}%;top:${y}%;background:${colors[i%colors.length]};transform:rotate(${r}deg);animation-delay:${(i%7)*.18}s"></span>`}).join("")}
+function chickenCardHTML(score){
+ const d=chickenData(score);if(!d)return"";
+ const{x,u,st}= {x:d.score,u:d.u,st:d.st},id=jsArg(x.id);
+ return `<article class="chickenCard" aria-label="کارت تبریک چیکن ${esc(u.displayName)}">
+  <div class="chickenConfetti" aria-hidden="true">${chickenConfetti()}</div>
+  <div class="chickenTop"><span>🪖 Pubg console</span><span>🍗 چیکن تاییدشده</span></div>
+  <div class="chickenEmoji" aria-hidden="true">🏆🍗</div>
+  <p class="chickenEn" dir="ltr">WINNER WINNER<br>CHICKEN DINNER!</p>
+  <h3>🎉 تبریک قهرمان!</h3>
+  <img class="chickenAvatar" src="${safeImg(u.photo)}" alt="">
+  <button type="button" class="chickenName" onclick="showPlayer(decodeURIComponent('${jsArg(u.id)}'))">${esc(u.displayName)}</button>
+  <p class="chickenSub">${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}${d.squad?" · 🛡️ "+esc(d.squad.name):""}${d.date?" · 📅 "+d.date:""}</p>
+  <div class="chickenStats">
+   <span><b>${+x.kills||0}</b><small>💀 کیل</small></span>
+   <span><b>${+x.assists||0}</b><small>🤝 اسیست</small></span>
+   <span><b>${d.points} ⭐</b><small>اسکور این بازی</small></span>
+   <span><b>${st.wins} 🍗</b><small>مجموع بردها</small></span>
+  </div>
+  ${d.teamBonus?`<p class="chickenTeam">🏆 +${d.teamBonus} اسکور تیمی هم برای اسکواد «${esc(d.squad.name)}» ثبت شد.</p>`:""}
+  <p class="chickenNote">رقابت دوستانه کنسول و PC ایران؛ بدون جایزه، فقط افتخار 🧡</p>
+  <div class="chickenActions">
+   <button type="button" class="chickenAction primary" onclick="downloadChickenCard(decodeURIComponent('${id}'),this)">⬇️ دانلود کارت</button>
+   <button type="button" class="chickenAction" onclick="shareChickenCard(decodeURIComponent('${id}'),this)">📤 اشتراک‌گذاری</button>
+   <button type="button" class="chickenAction" onclick="copyChickenText(decodeURIComponent('${id}'))">📋 کپی متن تبریک</button>
+  </div>
+ </article>`}
+function chickenCongratsHTML(full){
+ const wins=chickenWins(),latest=wins[0];
+ const headHTML=`<div class="secHead"><h2>🍗 کارت تبریک چیکن</h2>${full?"":'<button type="button" onclick="go(\'board\')">مشاهده همه ‹</button>'}</div>`;
+ if(!latest)return `${headHTML}<section class="card chickenEmpty">
+  <div class="chickenEmoji" aria-hidden="true">🍗</div>
+  <h3>هنوز چیکن تاییدشده‌ای نیست</h3>
+  <p class="muted">هر بازیکنی رتبه ۱ بگیره و مدیر نتیجه‌اش رو تایید کنه، کارت تبریک چیکنش با اسم، آمار بازی و دکمه دانلود و اشتراک‌گذاری همینجا میاد. نتیجه تاییدنشده کارت نمی‌گیره.</p>
+ </section>`;
+ const previous=full?wins.slice(1,5):[];
+ return `${headHTML}${chickenCardHTML(latest)}
+ ${previous.length?`<section class="card chickenPrevious"><h3>🍗 چیکن‌های قبلی</h3>
+  <div class="chickenPrevList">${previous.map(x=>{const d=chickenData(x);return d?`<button type="button" onclick="showChickenCard(decodeURIComponent('${jsArg(x.id)}'))">
+   <img class="avatar" src="${safeImg(d.u.photo)}" alt=""><span><b>${esc(d.u.displayName)}</b><small>${esc(d.u.platform)}${d.date?" · "+d.date:""} · ${d.points} ⭐</small></span><span aria-hidden="true">‹</span></button>`:""}).join("")}</div></section>`:""}`}
+function showChickenCard(id){
+ const score=db.scores.find(x=>x.id===id),d=chickenData(score);
+ if(!d)return toast("🍗 این نتیجه چیکن تاییدشده نیست");
+ document.querySelectorAll(".panel.chickenPanel").forEach(x=>x.remove());
+ const p=document.createElement("div");p.className="panel chickenPanel";
+ p.innerHTML=`${chickenCardHTML(score)}
+  <button type="button" class="miniBtn chickenClose" onclick="this.parentElement.remove()">بستن</button>`;
+ document.body.appendChild(p);
+ p.scrollIntoView({behavior:"smooth",block:"center"})}
+function chickenText(d){
+ return `🍗🏆 WINNER WINNER CHICKEN DINNER!\n🎉 تبریک ${d.u.displayName}!\n`+
+  `رتبه ۱ کاستوم Pubg console (${d.u.platform}) با ${+d.score.kills||0} کیل، ${+d.score.assists||0} اسیست و ${d.points} امتیاز.`+
+  `${d.squad?`\n🛡️ اسکواد: ${d.squad.name} (+${d.teamBonus} اسکور تیمی)`:""}`+
+  `\nرقابت دوستانه کنسول و PC ایران؛ بدون جایزه، فقط افتخار 🧡\nhttps://pubg-tournament-ir.github.io/pubg-tournament-ir/`}
+async function copyChickenText(id){
+ const d=chickenData(db.scores.find(x=>x.id===id));
+ if(!d)return toast("🍗 این نتیجه چیکن تاییدشده نیست");
+ const text=chickenText(d);
+ try{
+  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
+  else{
+   const t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";
+   document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}
+  toast("📋 متن تبریک چیکن کپی شد")
+ }catch(e){toast(text)}}
+function chickenFileName(d){
+ const clean=String(d.u.displayName||"player").trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-+|-+$/g,"")||"player";
+ return `chicken-dinner-${clean}.png`}
+function chickenPhotoUrl(u){return safeImg(u?.photo,"").replace(/&amp;/g,"&")}
+function loadChickenAvatar(u){
+ const src=chickenPhotoUrl(u);if(!src)return Promise.resolve(null);
+ return new Promise(resolve=>{
+  const img=new Image();let done=false;
+  const finish=v=>{if(!done){done=true;resolve(v)}};
+  img.onload=()=>finish(img);img.onerror=()=>finish(null);
+  if(/^https:\/\//.test(src))img.crossOrigin="anonymous";
+  img.src=src;setTimeout(()=>finish(null),2500)})}
+function chickenRoundRect(ctx,x,y,w,h,r){
+ ctx.beginPath();
+ if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);return}
+ ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+ ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+async function makeChickenCardBlob(id){
+ const d=chickenData(db.scores.find(x=>x.id===id));if(!d)return null;
+ const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;
+ const ctx=canvas.getContext("2d");if(!ctx)return null;
+ const grad=ctx.createLinearGradient(0,0,1080,1350);
+ grad.addColorStop(0,"#431407");grad.addColorStop(.42,"#9a3412");
+ grad.addColorStop(.78,"#f97316");grad.addColorStop(1,"#fbbf24");
+ ctx.fillStyle=grad;ctx.fillRect(0,0,1080,1350);
+ const glow=ctx.createRadialGradient(540,500,40,540,500,620);
+ glow.addColorStop(0,"rgba(255,247,237,.48)");glow.addColorStop(1,"rgba(255,247,237,0)");
+ ctx.fillStyle=glow;ctx.fillRect(0,0,1080,1350);
+ let seed=1234567;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const colors=["#fff7ed","#ffd166","#ff8a00","#fde68a","#ffffff"];
+ for(let i=0;i<130;i++){
+  ctx.save();ctx.translate(rnd()*1080,rnd()*1350);ctx.rotate(rnd()*Math.PI);
+  ctx.fillStyle=colors[i%colors.length];ctx.globalAlpha=.35+rnd()*.55;
+  ctx.fillRect(-14,-4,28,8);ctx.restore()}
+ ctx.globalAlpha=1;ctx.strokeStyle="rgba(255,247,237,.85)";ctx.lineWidth=5;
+ chickenRoundRect(ctx,38,38,1004,1274,48);ctx.stroke();
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ const fit=(text,max,size,weight="900")=>{
+  let s=size;ctx.font=`${weight} ${s}px Vazirmatn, Arial, sans-serif`;
+  while(ctx.measureText(text).width>max&&s>24){s-=3;ctx.font=`${weight} ${s}px Vazirmatn, Arial, sans-serif`}
+  return s};
+ ctx.direction="ltr";ctx.fillStyle="#fff7ed";
+ fit("🪖 Pubg console · Console / PC",880,38,"800");ctx.fillText("🪖 Pubg console · Console / PC",540,96);
+ ctx.font="118px Arial, sans-serif";ctx.fillText("🏆🍗",540,218);
+ ctx.fillStyle="#ffffff";fit("WINNER WINNER",920,82);ctx.fillText("WINNER WINNER",540,330);
+ ctx.fillStyle="#ffd166";fit("CHICKEN DINNER!",920,82);ctx.fillText("CHICKEN DINNER!",540,420);
+ ctx.direction="rtl";ctx.fillStyle="#fff7ed";fit("🎉 تبریک قهرمان!",880,54);ctx.fillText("🎉 تبریک قهرمان!",540,500);
+ const avatar=await loadChickenAvatar(d.u),cx=540,cy=650,r=104;
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.clip();
+ if(avatar){
+  const scale=Math.max((r*2)/avatar.width,(r*2)/avatar.height);
+  const w=avatar.width*scale,h=avatar.height*scale;
+  ctx.drawImage(avatar,cx-w/2,cy-h/2,w,h);
+ }else{
+  ctx.fillStyle="rgba(255,247,237,.92)";ctx.fillRect(cx-r,cy-r,r*2,r*2);
+  ctx.font="104px Arial, sans-serif";ctx.fillText("🪖",cx,cy+4)}
+ ctx.restore();ctx.strokeStyle="#fff7ed";ctx.lineWidth=8;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+ ctx.direction="rtl";ctx.fillStyle="#ffffff";
+ fit(d.u.displayName,900,72);ctx.fillText(d.u.displayName,540,812);
+ const sub=`${d.u.platform}${d.u.pubgId?" · PUBG ID: "+d.u.pubgId:""}${d.squad?" · 🛡️ "+d.squad.name:""}${d.date?" · 📅 "+d.date:""}`;
+ ctx.fillStyle="#ffedd5";fit(sub,920,34,"700");ctx.fillText(sub,540,872);
+ const stats=[[String(+d.score.kills||0),"💀 کیل"],[String(+d.score.assists||0),"🤝 اسیست"],
+  [d.points+" ⭐","اسکور بازی"],[d.st.wins+" 🍗","مجموع بردها"]];
+ stats.forEach(([v,t],i)=>{
+  const x=72+i*240,y=930,w=216,h=132;
+  ctx.fillStyle="rgba(67,20,7,.42)";chickenRoundRect(ctx,x,y,w,h,28);ctx.fill();
+  ctx.strokeStyle="rgba(255,247,237,.55)";ctx.lineWidth=2;ctx.stroke();
+  ctx.direction="ltr";ctx.fillStyle="#ffffff";fit(v,w-24,48);ctx.fillText(v,x+w/2,y+45);
+  ctx.direction="rtl";ctx.fillStyle="#ffedd5";fit(t,w-24,30,"700");ctx.fillText(t,x+w/2,y+94)});
+ ctx.fillStyle="#fff7ed";ctx.direction="rtl";
+ const note=d.teamBonus?`🏆 +${d.teamBonus} اسکور تیمی برای اسکواد ${d.squad.name} · بدون جایزه، فقط افتخار 🧡`
+  :"رقابت دوستانه کنسول و PC ایران؛ بدون جایزه، فقط افتخار 🧡";
+ fit(note,920,34,"800");ctx.fillText(note,540,1142);
+ ctx.direction="ltr";ctx.fillStyle="#ffffff";
+ fit("pubg-tournament-ir.github.io/pubg-tournament-ir",920,31,"800");
+ ctx.fillText("pubg-tournament-ir.github.io/pubg-tournament-ir",540,1218);
+ return new Promise(resolve=>{
+  if(canvas.toBlob)canvas.toBlob(resolve,"image/png");
+  else resolve(null)})}
+async function withChickenButton(btn,fn){
+ const old=btn?.textContent;
+ if(btn){btn.disabled=true;btn.textContent="⏳ در حال ساخت کارت…"}
+ try{return await fn()}
+ finally{if(btn){btn.disabled=false;btn.textContent=old}}}
+function saveChickenBlob(blob,name){
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),4000)}
+async function downloadChickenCard(id,btn){
+ return withChickenButton(btn,async()=>{
+  const d=chickenData(db.scores.find(x=>x.id===id));
+  const blob=d&&await makeChickenCardBlob(id);
+  if(!blob)return toast("❌ کارت ساخته نشد؛ یک بار دیگر امتحان کن");
+  saveChickenBlob(blob,chickenFileName(d));
+  toast("⬇️ کارت تبریک چیکن دانلود شد 🍗")})}
+async function shareChickenCard(id,btn){
+ return withChickenButton(btn,async()=>{
+  const d=chickenData(db.scores.find(x=>x.id===id));
+  const blob=d&&await makeChickenCardBlob(id);
+  if(!blob)return toast("❌ کارت ساخته نشد؛ یک بار دیگر امتحان کن");
+  const file=new File([blob],chickenFileName(d),{type:"image/png"});
+  const payload={title:"🍗 کارت تبریک چیکن",text:chickenText(d),files:[file]};
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+   try{await navigator.share(payload);toast("📤 کارت تبریک چیکن اشتراک‌گذاری شد");return}
+   catch(e){if(e?.name==="AbortError")return}
+  }
+  saveChickenBlob(blob,file.name);
+  toast("📤 اشتراک مستقیم فایل روی این مرورگر نیست؛ کارت دانلود شد تا خودت بفرستی")})}
+
+
+/* ===== 51) Single-match kill record + 54) Champions board =====
+   Owner picked ideas 51/54 on 2026-12-28. Both are derived only
+   from manager-approved results; honor only, no prizes, no SQL. */
+function killRecordRows(tab){
+ return db.scores.filter(x=>x.approved&&(+x.kills||0)>0)
+  .map(x=>({x,u:db.users.find(u=>u.id===x.userId)}))
+  .filter(r=>r.u&&(!tab||tab==="all"||groupOf(r.u)===tab))
+  .map(r=>({...r,kills:+r.x.kills||0,assists:+r.x.assists||0,
+    deaths:+r.x.deaths||0,points:scorePoints(r.x)}))
+  .sort((a,b)=>b.kills-a.kills||b.assists-a.assists||b.points-a.points||
+    (+a.x.at||0)-(+b.x.at||0))}
+function resultRankLabel(x){
+ const p=+x.rankPoints||0;
+ return p>=50?"رتبه ۱ 🍗":p>=35?"رتبه ۲":p>=25?"رتبه ۳":p>=15?"رتبه ۴ تا ۱۰":"رتبه ۱۱ به بعد"}
+function resultDateLabel(x){
+ return x.at?new Date(x.at).toLocaleDateString("fa-IR",
+  {day:"numeric",month:"long",year:"numeric"}):""}
+function killRecordHTML(tab){
+ const rows=killRecordRows(tab||"all"),top=rows[0];
+ const scope=tab==="pc"?"PC":tab==="console"?"کنسول":"همه بازیکن‌ها";
+ const headHTML=`<div class="recordHead"><h3>💀 رکورد کیل یک مچ</h3><span>Kill Record · ${scope}</span></div>`;
+ if(!top)return `<section class="card killRecordCard">${headHTML}
+  <p class="muted" style="text-align:center;padding:12px">هنوز رکورد کیلی ثبت نشده؛ اولین نتیجه تاییدشده مدیر رکورددار رو مشخص می‌کنه 💀</p></section>`;
+ const u=top.u,squad=db.squads.find(s=>s.members.includes(u.id));
+ const date=resultDateLabel(top.x);
+ return `<section class="card killRecordCard">${headHTML}
+  <p class="muted small">بیشترین کیل در <b>یک بازی</b>، فقط از نتایج تاییدشده مدیر. اگر کیل برابر شود، اسیست بیشتر و بعد اسکور بالاتر رکورد را می‌گیرد.</p>
+  <div class="killRecordHero">
+   <img class="avatar killRecordAvatar" src="${safeImg(u.photo)}" alt="">
+   <div class="killRecordMain">
+    <b class="killRecordName" onclick="showPlayer(decodeURIComponent('${jsArg(u.id)}'))">👑 ${esc(u.displayName)}</b>
+    <small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}${squad?" · 🛡️ "+esc(squad.name):""}</small>
+    <span class="killRecordBreak">🤝 ${top.assists} اسیست · ☠️ ${top.deaths} مرگ · ${resultRankLabel(top.x)}${date?" · 📅 "+date:""}</span>
+   </div>
+   <div class="killRecordScore"><b>${top.kills}</b><small>کیل در یک مچ</small><span>${top.points} ⭐ اسکور مچ</span></div>
+  </div>
+  <h4 class="recordSubTitle">🔥 بهترین عملکردهای تک‌مچ</h4>
+  <div class="killRecordList">${rows.slice(0,5).map((r,i)=>`<div class="killRecordRow">
+    <span class="rank">${["🥇","🥈","🥉"][i]||i+1}</span>
+    <span class="person"><img class="avatar" src="${safeImg(r.u.photo)}" alt="">
+     <span class="personMain" onclick="showPlayer(decodeURIComponent('${jsArg(r.u.id)}'))"><b>${esc(r.u.displayName)}</b>
+     <small>${esc(r.u.platform)} · 🤝 ${r.assists} اسیست · ${resultRankLabel(r.x)}${resultDateLabel(r.x)?" · "+resultDateLabel(r.x):""}</small></span></span>
+    <span class="killRecordKills">${r.kills} 💀</span></div>`).join("")}</div>
+ </section>`}
+function championPlayer(tab){
+ return rankedPlayers(tab).filter(r=>r.st.matches>0)[0]||null}
+function championsEntries(){
+ const out=[];
+ const addPlayer=(ic,title,r,val)=>{if(r)out.push({ic,title,
+   name:r.u.displayName,photo:r.u.photo,id:r.u.id,val,
+   sub:esc(r.u.platform)+" · 🎮 "+r.st.matches+" بازی · 💀 "+r.st.kills+" کیل"})};
+ addPlayer("👑","قهرمان کلی",championPlayer("all"),
+   championPlayer("all")?championPlayer("all").st.score+" ⭐":"");
+ const record=killRecordRows("all")[0];
+ if(record)out.push({ic:"💀",title:"رکورددار کیل یک مچ",
+   name:record.u.displayName,photo:record.u.photo,id:record.u.id,
+   val:record.kills+" کیل",sub:esc(record.u.platform)+" · "+resultRankLabel(record.x)});
+ const league=leagueRows(0)[0],lastLeague=leagueRows(-1)[0];
+ if(league?.s)out.push({ic:"🏟️",title:"قهرمان لیگ این هفته",
+   name:league.s.name,photo:league.s.logo,val:league.score+" ⭐",
+   sub:"🍗 "+league.wins+" برد · 💀 "+league.kills+" کیل"});
+ else if(lastLeague?.s)out.push({ic:"🏟️",title:"قهرمان لیگ هفته قبل",
+   name:lastLeague.s.name,photo:lastLeague.s.logo,val:lastLeague.score+" ⭐",
+   sub:"🍗 "+lastLeague.wins+" برد · 💀 "+lastLeague.kills+" کیل"});
+ addPlayer("🎮","قهرمان کنسول",championPlayer("console"),
+   championPlayer("console")?championPlayer("console").st.score+" ⭐":"");
+ addPlayer("🖥️","قهرمان PC",championPlayer("pc"),
+   championPlayer("pc")?championPlayer("pc").st.score+" ⭐":"");
+ const squad=db.squads.map(s=>({s,score:squadTeamScore(s),
+    wins:squadWinRows(s).length,
+    matches:db.scores.filter(x=>x.approved&&s.members.includes(x.userId)).length}))
+  .filter(x=>x.matches>0)
+  .sort((a,b)=>b.score-a.score||b.wins-a.wins)[0];
+ if(squad)out.push({ic:"🛡️",title:"بهترین اسکواد",name:squad.s.name,
+   photo:squad.s.logo,val:squad.score+" ⭐",
+   sub:"🍗 "+squad.wins+" برد تیمی · "+squad.s.members.length+"/6 عضو"});
+ const chicken=rankedPlayers("all").filter(r=>r.st.wins>0)
+  .sort((a,b)=>b.st.wins-a.st.wins||b.st.score-a.st.score)[0];
+ if(chicken)out.push({ic:"🍗",title:"سلطان چیکن",name:chicken.u.displayName,
+   photo:chicken.u.photo,id:chicken.u.id,val:chicken.st.wins+" برد",
+   sub:esc(chicken.u.platform)+" · "+chicken.st.score+" ⭐"});
+ return out}
+function championTileHTML(e){
+ return `<div class="champTile"><span class="champIc">${e.ic}</span>
+  <img class="avatar" src="${safeImg(e.photo)}" alt="">
+  ${e.id?`<b class="champName" onclick="showPlayer(decodeURIComponent('${jsArg(e.id)}'))">${esc(e.name)}</b>`
+        :`<b class="champName">${esc(e.name)}</b>`}
+  <small>${esc(e.title)}</small><span class="champVal">${esc(String(e.val))}</span>
+  <span class="champSub">${e.sub||""}</span></div>`}
+function championsBoardHTML(){
+ const entries=championsEntries();
+ return `<section class="card championsCard">
+  <div class="recordHead"><h3>🏆 تابلوی قهرمان‌ها</h3><span>Champions Board</span></div>
+  <p class="muted small">قهرمان‌های فعلی جامعه پابجی کنسول و PC ایران: کلی، کنسول، PC، لیگ هفته، بهترین اسکواد و رکورد کیل. فقط از نتایج تاییدشده مدیر؛ افتخار، بدون جایزه.</p>
+  ${entries.length?`<div class="champGrid">${entries.map(championTileHTML).join("")}</div>`
+   :'<p class="muted" style="text-align:center;padding:14px">هنوز قهرمانی ثبت نشده؛ اولین نتیجه تاییدشده مدیر تابلوی قهرمان‌ها را روشن می‌کند 🏆</p>'}
+ </section>`}
+function championsMiniHTML(){
+ const entries=championsEntries().slice(0,3);
+ return `<div class="secHead"><h2>🏆 تابلوی قهرمان‌ها</h2><button type="button" onclick="go('board')">مشاهده همه ‹</button></div>
+ <section class="card championsCard">${entries.length
+   ?`<div class="champGrid">${entries.map(championTileHTML).join("")}</div>`
+   :'<p class="muted">هنوز قهرمانی ثبت نشده؛ با اولین نتیجه تاییدشده اینجا قهرمان‌ها میان 🏆</p>'}</section>`}
+
 
 function profile(){return settingsPage()}
 
