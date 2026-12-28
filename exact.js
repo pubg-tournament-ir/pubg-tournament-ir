@@ -122,7 +122,8 @@ function auth(showHead=true,inSettings=false){const d=authDraft(),reg=authMode!=
  <form id="authForm" onsubmit="event.preventDefault();authSubmit()">
   ${F("👤",`<input id="authUser" autocomplete="username" placeholder="یوزرنیم (خصوصی)" value="${esc(d.authUser||d.suUser||d.liUser||"")}">`)}
   ${F("🔑",`<input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" minlength="8" maxlength="128" placeholder="رمز عبور">`)}
-  ${reg?`${F("🆔",`<input id="suPubg" placeholder="آیدی بازی (PUBG ID)" value="${esc(d.suPubg||"")}">`)}
+  ${reg?`${F("🔐",`<input id="authPassConfirm" type="password" autocomplete="new-password" maxlength="128" placeholder="تأیید رمز عبور" aria-label="تأیید رمز عبور">`)}
+  ${F("🆔",`<input id="suPubg" placeholder="آیدی بازی (PUBG ID)" value="${esc(d.suPubg||"")}">`)}
   ${F("🎮",`<input id="suName" placeholder="اسم نمایشی / اسم بازی" value="${esc(d.suName||"")}">`)}
   ${F("🕹️",`<select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select>`)}
   ${F("📷",`<input id="suPhoto" type="file" accept="image/*" aria-label="عکس پروفایل" onchange="previewPhoto(this,'suPhotoPrev','suPhotoStatus')">`)}

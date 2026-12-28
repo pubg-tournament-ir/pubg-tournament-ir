@@ -108,15 +108,18 @@ document.addEventListener("change",saveAuthDraft);
 document.addEventListener("submit",e=>e.preventDefault(),true);
 function formBusy(){const a=document.activeElement;
  if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest&&a.closest("#app"))return true;
- if(["authUser","authPass","suUser","suPass","suName","suPubg","liUser","liPass","sqName","joinCode"].some(id=>document.getElementById(id)?.value))return true;
+ if(["authUser","authPass","authPassConfirm","suUser","suPass","suName","suPubg","liUser","liPass","sqName","joinCode"].some(id=>document.getElementById(id)?.value))return true;
  return ["suPhoto","shot","sqLogo","pPhoto"].some(id=>document.getElementById(id)?.files?.length)}
 /* One username/password form only: register/login are two modes of the
    SAME form, switched by a toggle. Typed username/password survive the
    toggle (password only in memory, never stored). */
-let authMode="register";
-function setAuthMode(m){const u=$("#authUser")?.value,p=$("#authPass")?.value;authMode=m==="login"?"login":"register";render();
+let authMode="register",authConfirmMemory="";
+function setAuthMode(m){const u=$("#authUser")?.value,p=$("#authPass")?.value,c=$("#authPassConfirm")?.value;
+ if(c!==undefined)authConfirmMemory=c;
+ authMode=m==="login"?"login":"register";render();
  if(u!==undefined&&$("#authUser"))$("#authUser").value=u;
- if(p!==undefined&&$("#authPass"))$("#authPass").value=p}
+ if(p!==undefined&&$("#authPass"))$("#authPass").value=p;
+ if(authMode==="register"&&$("#authPassConfirm"))$("#authPassConfirm").value=authConfirmMemory}
 function authSubmit(){return authMode==="login"?login():signup()}
 function go(v){if(v==="register")authMode="register";if(v==="auth")authMode="login";if(v==="profile")clearAuthDraft();view=v;render();const a=$("#app");a.classList.remove("pageIn");void a.offsetWidth;a.classList.add("pageIn");scrollTo({top:0,behavior:"smooth"})}
 function pollHTML(){const opts=["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"],icons={"Deathmatch":"💥","Instate Battle Royale":"⚔️","Battle Royale":"🪂","Sniper":"🔭"},vals=Object.values(db.votes),total=vals.length;return `<section class="card"><h2>نظرسنجی: کاستوم بعدی چی باشه؟</h2>${opts.map(o=>{const n=vals.filter(x=>x===o).length,p=total?Math.round(n/total*100):0;return `<div class="pollOpt"><div class="row between"><button class="btn2 ${me()&&db.votes[meId]===o?"sel":""}" onclick="vote('${o}')">${icons[o]} ${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span><b>${n}</b> رأی · <b>${p}%</b>${n>=CUSTOM_AUTO_ACCEPT_AT?' · <b style="color:#15803d">✅ خودکار تأیید شد</b>':""}</span></div><div class="pollBar"><div class="pollFill" style="width:${p}%"></div></div></div>`}).join("")}<p class="muted">مجموع رأی‌ها: ${total} · برای رأی دادن وارد حسابت شو. هر کاستومی به ۸ درخواست برسد، خودکار تأیید می‌شود و مدیر لازم نیست تأییدش کند.</p></section>`}
@@ -163,7 +166,7 @@ function joinByCode(){const s=db.squads.find(x=>x.code===$("#joinCode").value.tr
 function teamFind(){const s=db.squads.find(x=>x.members.length<6&&!x.members.includes(meId));db.teamFinder.push({id:uid(),userId:meId,status:s?"پیشنهاد تیم: "+s.name+" — منتظر تأیید":"در صف انتظار",squadId:s?.id||""});save();render()}
 function auth(){const d=authDraft(),reg=authMode!=="login";return `<section class="card"><h2>${reg?"ثبت‌نام":"ورود"}</h2><p class="muted">بدون جیمیل و شماره؛ فقط یک یوزرنیم و یک رمز. یوزرنیم خصوصی و فقط برای ورود است؛ اسم نمایشی جدا و برای نمایش و جستجوست.</p>
 <div class="seg" role="group" aria-label="ثبت‌نام یا ورود"><button type="button" class="${reg?"btn":"btn2"}" onclick="setAuthMode('register')">ثبت‌نام</button><button type="button" class="${reg?"btn2":"btn"}" onclick="setAuthMode('login')">ورود</button></div>
-<form id="authForm" onsubmit="event.preventDefault();authSubmit()"><label>یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}">${reg?`<label>اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*">`:""}<button type="submit" class="btn">${reg?"ساخت حساب":"ورود"}</button></form><p id="authErr" class="err"></p></section>`}
+<form id="authForm" onsubmit="event.preventDefault();authSubmit()"><label>یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" minlength="8" maxlength="128">${reg?`<label>تأیید رمز عبور</label><input id="authPassConfirm" type="password" autocomplete="new-password" maxlength="128" aria-label="تأیید رمز عبور"><label>اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*">`:""}<button type="submit" class="btn">${reg?"ساخت حساب":"ورود"}</button></form><p id="authErr" class="err"></p></section>`}
 function profile(){const u=me();if(!u)return auth();const incoming=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending"),sqIncoming=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
 return `<section class="card"><div class="row"><img class="avatar" src="${safeImg(u.photo)}"><span><h2>${esc(u.displayName)}</h2><p class="muted">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · امتیاز ${scoreOf(u.id)}</p></span></div>
 <label>یوزرنیم ورود جدید (اختیاری)</label><input id="pUser" placeholder="فقط اگر می‌خوای عوضش کنی"><label>اسم نمایشی</label><input id="pName" value="${esc(u.displayName)}"><label>پلتفرم</label><select id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="pPubg" value="${esc(u.pubgId||"")}"><label>عکس جدید</label><input id="pPhoto" type="file" accept="image/*"><button class="btn" onclick="saveProfile()">ذخیره پروفایل</button> <button class="btn2" onclick="logout()">خروج</button></section>
@@ -732,10 +735,13 @@ function lockClear(username){try{localStorage.removeItem("pubgLock:"+username)}c
 async function signup(){const username=normUser(($("#authUser")||$("#suUser"))?.value),
  displayName=($("#suName")?.value||"").trim().slice(0,60),
  pass=($("#authPass")||$("#suPass"))?.value||"",
+ passConfirm=$("#authPassConfirm")?.value||"",
  platform=$("#suPlatform")?.value||"Xbox",pubgId=($("#suPubg")?.value||"").trim().slice(0,80);
  if(!username||!displayName||!pass)return authError("همه فیلدهای اصلی را کامل کن");
  if(!validUsername(username))return authError("یوزرنیم باید ۲ تا ۶۴ حرف و بدون فاصله باشد");
  if(!validNewPassword(pass))return authError("رمز عبور باید حداقل ۸ حرف باشد؛ یک رمز قوی‌تر بزن");
+ if(!passConfirm){$("#authPassConfirm")?.focus();return authError("تأیید رمز عبور را هم بزن؛ رمزت رو دوباره وارد کن")}
+ if(pass!==passConfirm){const c=$("#authPassConfirm");c?.focus();c?.select();return authError("رمز عبور و تأییدش یکی نیستن؛ دوباره چک کن")}
  if(!sb)return authError("اتصال به سرور حساب‌ها برقرار نیست؛ اینترنت را چک کن و دوباره تلاش کن. حساب محلی ساخته نمی‌شود.");
  readPhoto($("#suPhoto")?.files[0],async(photo,photoErr)=>{
   try{const pw=await sha(username+":"+pass);
@@ -749,7 +755,7 @@ async function signup(){const username=normUser(($("#authUser")||$("#suUser"))?.
     pe=await saveOwnProfile({id:user.id,username,display_name:displayName,platform,pubg_id:pubgId,photo_url:""});
     if(!pe)photoErr="عکس پروفایل ذخیره نشد؛ از تنظیمات دوباره بذارش."}
    if(pe)throw pe;
-   meId=user.id;rememberMe();lockClear(username);clearAuthDraft();
+   meId=user.id;rememberMe();lockClear(username);clearAuthDraft();authConfirmMemory="";
    await pull();go("profile");
    if(photoErr)setTimeout(()=>alert("حسابت ساخته شد ✅ ولی "+photoErr),300);
   }catch(e){console.warn("signup",e);
