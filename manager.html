@@ -95,7 +95,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <a href="#sec-visitors">👁️ لاگ بازدید</a><a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-chat">💬 چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
 </nav>
 <section class="card" id="sec-visitors"><div class="head"><div class="ic">👁️</div><div><span class="en">Visitor Log · Site Opens</span><h2>لاگ بازدید — کی سایت رو باز کرد؟</h2></div></div>
-<p class="muted desc">هر بار کسی سایت را باز کند — <b>حتی بدون ورود و ثبت‌نام</b> — اینجا ثبت می‌شود: مهمان یا بازیکن واردشده، گوشی یا PC، ساعت و از کجا آمده. رفرش داخل همان نشست دوباره ثبت نمی‌شود؛ بستن و باز کردن دوباره ثبت می‌شود. این لیست فقط برای مدیر است و بازیکن‌ها نمی‌بینندش؛ برای دیدنش باید روی همین دستگاه یک بار در خود سایت با حساب مدیر وارد شده باشی. هر ۳۰ ثانیه خودش تازه می‌شود.</p>
+<p class="muted desc">هر بار کسی سایت را باز کند — <b>حتی بدون ورود و ثبت‌نام</b> — اینجا ثبت می‌شود: مهمان یا بازیکن واردشده، <b>اسم/مدل دستگاهش</b> (مثلاً مدل گوشی اندرویدی، iPhone یا Windows PC)، ساعت و از کجا آمده. رفرش داخل همان نشست دوباره ثبت نمی‌شود؛ بستن و باز کردن دوباره ثبت می‌شود. این لیست فقط برای مدیر است و بازیکن‌ها نمی‌بینندش؛ برای دیدنش باید روی همین دستگاه یک بار در خود سایت با حساب مدیر وارد شده باشی. هر ۳۰ ثانیه خودش تازه می‌شود.</p>
 <div id="visitorStats"><p class="muted">در حال خواندن…</p></div>
 <div id="visitorLogs"><p class="muted">در حال خواندن…</p></div>
 <div class="actions"><button class="ghost" onclick="pullVisitors()">🔄 تازه‌سازی لاگ بازدید</button></div></section>
@@ -257,6 +257,24 @@ function visitorBrowser(ua){ua=String(ua||"");
  const os=/Android/i.test(ua)?"Android":/iPhone|iPad/i.test(ua)?"iPhone/iPad":/Windows/i.test(ua)?"Windows":/Mac OS/i.test(ua)?"Mac":/Linux/i.test(ua)?"Linux":"";
  const br=/Edg\//i.test(ua)?"Edge":/SamsungBrowser/i.test(ua)?"Samsung Browser":/Firefox\//i.test(ua)?"Firefox":/Chrome\//i.test(ua)?"Chrome":/Safari\//i.test(ua)?"Safari":"";
  return[os,br].filter(Boolean).join(" · ")}
+function visitorDeviceName(v){
+ /* New rows carry device_name; older rows are named from their
+    stored user agent so the manager still sees the model. */
+ const stored=String(v?.device_name||"").trim();if(stored)return stored;
+ const ua=String(v?.user_agent||"");
+ const android=ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|\))/i);
+ if(android){const m=android[1].replace(/\s+/g," ").trim().slice(0,80);
+  if(m&&!/^(wv|mobile)$/i.test(m))return /^SM-|^GT-|^SCH-|^SGH-/i.test(m)?"Samsung "+m:m}
+ if(/iPhone/i.test(ua))return"iPhone";
+ if(/iPad/i.test(ua))return"iPad";
+ if(/iPod/i.test(ua))return"iPod";
+ if(/Xbox/i.test(ua))return"Xbox";
+ if(/PlayStation/i.test(ua))return"PlayStation";
+ if(/CrOS/i.test(ua))return"Chromebook";
+ if(/Windows/i.test(ua))return"Windows PC";
+ if(/Macintosh|Mac OS/i.test(ua))return"Mac";
+ if(/Linux/i.test(ua))return"Linux PC";
+ return v?.device==="pc"?"PC":"گوشی"}
 async function pullVisitors(){const el=document.getElementById("visitorLogs"),st=document.getElementById("visitorStats");
  if(!el)return;
  const note=m=>{el.innerHTML='<p class="muted">'+m+'</p>';if(st)st.innerHTML=""};
@@ -284,9 +302,10 @@ async function pullVisitors(){const el=document.getElementById("visitorLogs"),st
    const who=v.user_id?(p?esc(p.display_name)+(p.platform?" · "+esc(p.platform):""):"بازیکن واردشده"):"👤 مهمان (بدون ورود)";
    const when=new Date(v.visited_at||v.created_at).toLocaleString("fa-IR",{timeZone:"Asia/Tehran",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
    let from="مستقیم";try{if(v.referrer)from=new URL(v.referrer).hostname}catch(e){from=String(v.referrer).slice(0,40)}
-   const dev=(v.device==="pc"?"🖥️ PC":"📱 گوشی")+(v.standalone?" · 📲 برنامه نصب‌شده":"");
+   const devIcon=v.device==="pc"?"🖥️":"📱";
+   const devName=visitorDeviceName(v);
    const extra=[visitorBrowser(v.user_agent),v.language,v.timezone,v.screen].filter(Boolean).join(" · ");
-   return `<div class="voteRow"><span><b>${who}</b> <span class="muted">${esc(when)} · ${dev} · از: ${esc(from)}</span><br><span class="muted">${esc(extra)} · دستگاه: ${esc(String(v.visitor_id||"").slice(0,8))}</span></span></div>`}).join("");
+   return `<div class="voteRow"><span><b>${who}</b> <span class="muted">${esc(when)} · از: ${esc(from)}</span><br>${devIcon} دستگاه: <b dir="ltr">${esc(devName)}</b>${v.standalone?' <span class="muted">· 📲 برنامه نصب‌شده</span>':""}<br><span class="muted">${esc(extra)} · کد دستگاه: ${esc(String(v.visitor_id||"").slice(0,8))}</span></span></div>`}).join("");
  }catch(e){console.warn("pullVisitors",e);
   note("لاگ بازدید هنوز فعال نشده؛ supabase-visitor-log.sql را یک بار در Supabase SQL Editor اجرا کن، بعد حساب مدیر را در visitor_log_admins اضافه کن.")}}
 setInterval(()=>{if(document.getElementById("panel")?.style.display!=="none")pullVisitors()},30000);

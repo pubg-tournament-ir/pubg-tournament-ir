@@ -196,14 +196,46 @@ function readPhoto(file,cb){if(!file)return cb("");const img=new Image(),url=URL
    the same session do not spam the log; closing and reopening does
    log again). Guests are logged as guests; a signed-in player is
    logged with their account id only (the manager panel resolves the
-   display name). No password, no IP address and no exact location
-   are collected. Rows queue on the device if offline or if the SQL
+   display name). The device name/model is collected too (owner
+   instruction 2026-12-28: write their device name in the log) --
+   from User-Agent Client Hints when the browser offers the model,
+   otherwise parsed from the user agent (Android model, iPhone/iPad,
+   Windows PC, Mac...). Apple hides the exact iPhone model and PCs
+   have no model name, so those stay generic. No password, no IP
+   address and no exact location are collected. Rows queue on the device if offline or if the SQL
    has not been run yet, and flush on the next open / back online.
    Reading the log is manager-only (see supabase-visitor-log.sql). */
 function newUuid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}
  return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})}
 function visitorId(){try{let id=localStorage.getItem("pubgVisitorId");
  if(!id){id=newUuid();localStorage.setItem("pubgVisitorId",id)}return id}catch(e){return"guest"}}
+function deviceNameFromUA(ua){ua=String(ua||"");
+ const clean=m=>String(m||"").replace(/\s+/g," ").trim().slice(0,80);
+ const android=ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|\))/i);
+ if(android){let m=clean(android[1]);
+  if(m&&!/^(wv|mobile)$/i.test(m))return /^SM-|^GT-|^SCH-|^SGH-/i.test(m)?"Samsung "+m:m}
+ if(/iPhone/i.test(ua))return"iPhone";
+ if(/iPad/i.test(ua))return"iPad";
+ if(/iPod/i.test(ua))return"iPod";
+ if(/Xbox/i.test(ua))return"Xbox";
+ if(/PlayStation/i.test(ua))return"PlayStation";
+ if(/CrOS/i.test(ua))return"Chromebook";
+ if(/Windows/i.test(ua))return"Windows PC";
+ if(/Macintosh|Mac OS/i.test(ua))return"Mac";
+ if(/Linux/i.test(ua))return"Linux PC";
+ return deviceKind()==="pc"?"PC":"گوشی"}
+async function deviceName(){
+ /* Client Hints give the real model on Android Chrome (e.g.
+    "SM-A155F"); desktop/Apple return an empty model, so fall back
+    to the user-agent name. Never block opening the site on it. */
+ try{const uad=navigator.userAgentData;
+  if(uad&&uad.getHighEntropyValues){
+   const h=await Promise.race([uad.getHighEntropyValues(["model","platform"]),
+    new Promise(r=>setTimeout(()=>r(null),800))]);
+   const model=String(h?.model||"").trim();
+   if(model)return(/^SM-|^GT-|^SCH-|^SGH-/i.test(model)?"Samsung "+model:model).slice(0,80);
+   if(h?.platform&&deviceKind()==="pc")return(h.platform==="Windows"?"Windows PC":h.platform).slice(0,80)}}catch(e){}
+ return deviceNameFromUA(navigator.userAgent)}
 function visitQueue(){try{const q=JSON.parse(localStorage.getItem("pubgVisitQueue")||"[]");return Array.isArray(q)?q:[]}catch(e){return[]}}
 function saveVisitQueue(q){try{localStorage.setItem("pubgVisitQueue",JSON.stringify(q.slice(-20)))}catch(e){}}
 let flushingVisits=false;
@@ -215,7 +247,12 @@ async function flushVisits(){if(!sb||flushingVisits)return;flushingVisits=true;
    /* A queued row may only carry an account id while that same
       account is still signed in (RLS); otherwise log it as guest. */
    const send=row.user_id&&row.user_id!==currentId?{...row,user_id:null}:row;
-   try{const{error}=await sb.from("visitor_logs").insert(send);
+   try{let{error}=await sb.from("visitor_logs").insert(send);
+    /* If the device_name column is not added yet (SQL not re-run),
+       log the visit without it instead of losing/queueing it. */
+    if(error&&send.device_name&&(error.code==="PGRST204"||error.code==="42703"||/device_name/i.test(error.message||""))){
+     const{device_name,...rest}=send;
+     ({error}=await sb.from("visitor_logs").insert(rest))}
     if(error&&error.code!=="23505")keep.push(row)}catch(e){keep.push(row)}}
   saveVisitQueue(keep)}finally{flushingVisits=false}}
 async function logVisit(){
@@ -225,7 +262,7 @@ async function logVisit(){
  try{if(sb){const{data}=await sb.auth.getSession();userId=data?.session?.user?.id||null}}catch(e){}
  let tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
  const row={id:newUuid(),visitor_id:visitorId(),user_id:userId,
-  device:deviceKind(),standalone:!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),
+  device:deviceKind(),device_name:await deviceName(),standalone:!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),
   language:(navigator.language||"").slice(0,20),timezone:tz.slice(0,60),
   referrer:(document.referrer||"").slice(0,300),page:(location.pathname||"/").slice(0,200),
   screen:((screen.width||0)+"x"+(screen.height||0)).slice(0,20),
