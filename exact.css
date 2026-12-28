@@ -896,3 +896,4 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .welcomeCard h2{margin:0 0 12px;font-size:1.35rem;line-height:1.5}
 .welcomeCard p{line-height:1.9;margin:0 0 12px}
 .welcomeClose{width:100%;margin-top:6px;padding:13px;font-size:1rem}
+.welcomeCard .welcomeCreator{margin:12px 0 0;text-align:center;direction:ltr;unicode-bidi:isolate;font-size:.85rem;font-weight:700;letter-spacing:.02em;color:var(--acc,#f97316)}
