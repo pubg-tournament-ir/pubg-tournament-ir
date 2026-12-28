@@ -590,6 +590,44 @@ function chatTabs(active){return `<div class="seg chatTabs" role="tablist" aria-
    List updates touch only #chatList so typing is never wiped. ===== */
 const CHAT_MAX=500;
 let chatMsgs=null,chatLoading=false,chatErr="",chatSending=false,chatDraft="",chatChannel=null,chatPoll=null,chatLastSent=0;
+let chatBan=null,chatBanKnown=false,chatBanErr="";
+/* Profanity auto-ban: keep these lists in sync with
+   supabase-chat-ban.sql. The server repeats the check in an RPC and
+   a trigger, so editing/bypassing this client code cannot post a
+   swear word or dodge the ban. A ban lasts until the manager unbans
+   the player in manager.html. */
+const CHAT_BAD_EXACT=["کس","کون","گه","گوه","خری","خره","احمق","ابله","نفهم","بیشعور","کثافت","اشغال","لعنتی","بیادب","بیتربیت","عوضی","نامرد","بیوجدان","رذل","حقیر","fuck","fucking","fucker","shit","bulshit","bitch","ashole","bastard","dick","pusy","cunt","whore","slut","damn","goddamn","retard","niger","fagot","moron","idiot","stupid","kir","kos","kon","kuni","koni","jende","qahbe","faheshe","haromzade","binamos","bishour","ahmagh","koskesh","koskhol","madarjende","pedarsag","kasafat","ashghal","lanati","biadab","avazi"];
+const CHAT_BAD_STRONG=["کیر","کونی","جنده","قحبه","فاحشه","حرومزاده","بیناموس","بیغیرت","بیشرف","بیعرضه","بیلیاقت","بیشعور","پفیوز","دیوث","چاقال","کسکش","کسخل","مادرجنده","خواهرجنده","پدرسگ","مادرسگ","کثافت","بیوجدان","jende","qahbe","faheshe","haromzade","binamos","koskesh","koskhol","madarjende","pedarsag","kasafat"];
+const CHAT_BAD_PREFIX=["fuck","bitch","ashole","bastard","motherfucker","whore","slut","pusy","dickhead","bulshit","fagot","niger","cunt"];
+function chatNormalize(v){return String(v||"").toLowerCase()
+ .replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/ة/g,"ه").replace(/ؤ/g,"و")
+ .replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ی")
+ .replace(/[ً-ٰٟـ‌‍]/g,"")
+ .replace(/0/g,"o").replace(/1/g,"i").replace(/3/g,"e").replace(/4/g,"a")
+ .replace(/5/g,"s").replace(/7/g,"t").replace(/@/g,"a").replace(/\$/g,"s")
+ .replace(/[^a-z0-9ء-ی]+/g," ").trim().replace(/(.)\1+/g,"$1")}
+function chatHasProfanity(v){const n=chatNormalize(v);if(!n)return false;
+ const toks=n.split(" ").filter(Boolean),compact=toks.join("");
+ if(toks.some(t=>CHAT_BAD_EXACT.includes(t)))return true;
+ if(toks.some(t=>CHAT_BAD_PREFIX.some(x=>t.startsWith(x))))return true;
+ if(CHAT_BAD_STRONG.some(x=>compact.includes(x)))return true;
+ /* Spaced-out evasions: f u c k / ک ی ر */
+ let run="";for(const t of [...toks,""]){if(t.length===1)run+=t;
+  else{if(run&&[...CHAT_BAD_STRONG,...CHAT_BAD_EXACT].some(x=>run.includes(x)))return true;run=""}}
+ return false}
+async function loadChatBan(){chatBanErr="";
+ if(!me()){chatBan=null;chatBanKnown=true;return}
+ if(typeof sb==="undefined"||!sb){chatBanKnown=false;chatBanErr="بک‌اند وصل نیست";return}
+ try{const{data,error}=await sb.from("global_chat_bans")
+   .select("user_id,display_name,platform,reason,message,active,banned_at")
+   .eq("user_id",meId).eq("active",true).maybeSingle();
+  if(error)throw error;chatBan=data||null;chatBanKnown=true}
+ catch(e){chatBan=null;chatBanKnown=false;
+  chatBanErr="بن چت هنوز فعال نشده؛ مدیر باید supabase-chat-ban.sql را اجرا کند."}}
+function chatBanNoticeHTML(){return `<div class="chatBanNotice" role="alert">
+  <b>🚫 از چت سراسری بن شدی</b>
+  <p>به‌خاطر فحش دادن نمی‌تونی پیام بفرستی. این بن خودکار برداشته نمی‌شه و فقط وقتی مدیر از پنل مدیریت آزادت کنه، دوباره می‌تونی چت کنی.</p>
+ </div>`}
 function chatTime(ts){try{return new Date(ts).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
 function chatMsgHTML(m){const own=me()&&m.user_id===meId;
  return `<div class="chatMsg ${own?"own":""}"><div class="chatBubble">
@@ -619,9 +657,10 @@ async function fetchChatMsgs(){const{data,error}=await sb.from("global_chat_mess
 async function loadGlobalChat(){
  if(typeof sb==="undefined"||!sb){chatErr="بک‌اند وصل نیست؛ چت بعد از اتصال میاد.";chatMsgs=[];if(view==="chat")paintChatList();return}
  if(chatLoading)return;chatLoading=true;
- try{chatMsgs=await fetchChatMsgs();chatErr=""}
+ try{const[msgs]=await Promise.all([fetchChatMsgs(),loadChatBan()]);chatMsgs=msgs;chatErr=""}
  catch(e){chatMsgs=chatMsgs||[];chatErr="چت سراسری هنوز فعال نشده؛ مدیر باید یک بار فایل supabase-chat.sql رو اجرا کنه."}
- chatLoading=false;if(view==="chat"){paintChatList();scrollChatBottom()}
+ chatLoading=false;
+ if(view==="chat"){render();scrollChatBottom()}
  subscribeGlobalChat();startChatPoll()}
 function subscribeGlobalChat(){if(chatChannel||typeof sb==="undefined"||!sb||!sb.channel)return;
  try{chatChannel=sb.channel("global-chat")
@@ -632,26 +671,44 @@ function subscribeGlobalChat(){if(chatChannel||typeof sb==="undefined"||!sb||!sb
   .subscribe()}catch(e){chatChannel=null}}
 function startChatPoll(){if(chatPoll)return;
  chatPoll=setInterval(async()=>{if(view!=="chat"||document.hidden||typeof sb==="undefined"||!sb)return;
-  try{const fresh=await fetchChatMsgs();
-   if(JSON.stringify(fresh.map(m=>m.id))!==JSON.stringify((chatMsgs||[]).map(m=>m.id))){chatMsgs=fresh;chatErr="";paintChatList()}}
+  try{const wasBanned=!!chatBan,wasKnown=chatBanKnown;
+   const[fresh]=await Promise.all([fetchChatMsgs(),loadChatBan()]);
+   if(JSON.stringify(fresh.map(m=>m.id))!==JSON.stringify((chatMsgs||[]).map(m=>m.id))){chatMsgs=fresh;chatErr="";paintChatList()}
+   /* Manager unban (or a new ban) appears without a manual refresh;
+      re-render only on a real status change so typing is preserved. */
+   if(wasBanned!==!!chatBan||wasKnown!==chatBanKnown)render()}
   catch(e){/* keep last good list; realtime may still deliver */}},15000)}
 async function sendChatMsg(){if(chatSending)return;
  if(!me())return go("auth");
+ if(chatBan)return toast("🚫 از چت سراسری بن شدی؛ فقط مدیر می‌تونه آزادت کنه");
+ if(!chatBanKnown)return toast(chatBanErr||"اول وضعیت بن چت باید مشخص بشه");
  if(typeof sb==="undefined"||!sb)return toast("بک‌اند وصل نیست");
  const input=document.getElementById("chatInput");
  const msg=(input?.value||chatDraft||"").trim().slice(0,CHAT_MAX);
  if(!msg)return toast("اول پیامت رو بنویس ✍️");
  if(Date.now()-chatLastSent<2000)return toast("یه لحظه صبر کن، بعد دوباره بفرست ⏳");
  chatSending=true;const btn=document.getElementById("chatSend");if(btn)btn.disabled=true;
- try{const row={user_id:meId,display_name:me().displayName,platform:me().platform||"",message:msg};
-  const{data,error}=await sb.from("global_chat_messages").insert(row).select().single();
+ try{
+  /* Always go through the server RPC, even when the local filter
+     already spotted profanity: the RPC hides the message and records
+     the ban in the database. There is deliberately NO direct-insert
+     fallback, so a missing ban SQL fails closed instead of posting. */
+  const{data,error}=await sb.rpc("send_global_chat_message",{p_message:msg});
   if(error)throw error;
   chatLastSent=Date.now();chatDraft="";if(input)input.value="";
-  upsertChatMsg(data);scrollChatBottom()}
- catch(e){toast(/relation|does not exist|not found/i.test(e.message||"")?
-   "چت هنوز فعال نشده؛ به مدیر بگو supabase-chat.sql رو اجرا کنه":
+  if(data?.status==="banned"){
+   chatBan={user_id:meId,active:true,reason:data.reason||"profanity",banned_at:data.banned_at||null};
+   chatBanKnown=true;render();
+   toast(data.profanity?"🚫 فحش دادی و از چت سراسری بن شدی؛ فقط مدیر می‌تونه آزادت کنه":
+    "🚫 از چت سراسری بن شدی؛ فقط مدیر می‌تونه آزادت کنه");
+  }else if(data?.message){upsertChatMsg(data.message);scrollChatBottom()}
+  else throw new Error("پاسخ چت نامشخص بود");
+ }
+ catch(e){toast(/send_global_chat_message|global_chat_bans|function|relation|does not exist|not found|schema cache/i.test(e.message||"")?
+   "بن چت هنوز فعال نشده؛ به مدیر بگو supabase-chat-ban.sql رو اجرا کنه":
    "پیام ارسال نشد: "+(e.message||"خطا"))}
- chatSending=false;if(btn)btn.disabled=false;input?.focus()}
+ chatSending=false;const b2=document.getElementById("chatSend");if(b2)b2.disabled=false;
+ document.getElementById("chatInput")?.focus()}
 async function deleteChatMsg(id){if(!confirm("پیامت حذف بشه؟"))return;
  try{const{error}=await sb.from("global_chat_messages").delete().eq("id",id);if(error)throw error;
   chatMsgs=(chatMsgs||[]).filter(x=>x.id!==id);paintChatList();toast("پیام حذف شد")}
@@ -660,9 +717,9 @@ function chatPage(){const u=me();
  return `${head("چت")}${chatTabs("global")}
  <section class="card chatCard">
   <h3>💬 چت سراسری · Global Chat</h3>
-  <p class="muted small">همه پلیرهای کنسول و PC اینجان. مودب باش؛ اسپم و توهین حذف می‌شه.</p>
+  <p class="muted small">همه پلیرهای کنسول و PC اینجان. مودب باش؛ <b>هرکی فحش بده خودکار از چت سراسری بن می‌شه و فقط مدیر می‌تونه آزادش کنه.</b></p>
   <div id="chatList" class="chatList" role="log" aria-label="پیام‌های چت سراسری">${chatListHTML()}</div>
-  ${u?`<form class="chatForm" onsubmit="event.preventDefault();sendChatMsg()">
+  ${u&&chatBan?chatBanNoticeHTML():u&&!chatBanKnown?`<div class="chatBanNotice" role="alert"><b>⏳ وضعیت چت در حال بررسیه</b><p>${esc(chatBanErr||"یه لحظه صبر کن…")}</p></div>`:u?`<form class="chatForm" onsubmit="event.preventDefault();sendChatMsg()">
    <input id="chatInput" maxlength="${CHAT_MAX}" autocomplete="off" enterkeyhint="send"
      placeholder="پیامت رو بنویس…" aria-label="متن پیام" value="${esc(chatDraft)}"
      oninput="chatDraft=this.value">
