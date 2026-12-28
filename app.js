@@ -55,17 +55,17 @@ const save=()=>{try{const safe=JSON.parse(JSON.stringify(db));
  safe.squads.forEach(s=>{if(!(s.members||[]).includes(meId))delete s.code});
  localStorage.setItem("pubgTournamentDB",JSON.stringify(safe))}catch(e){}};
 /* Auto-accept rule (owner instruction 2026-12-28): a custom is accepted
-   automatically as soon as requests/registrations REACH 8 people,
+   automatically as soon as requests/registrations REACH 6 people,
    separately per mode and Console/PC. No manager approval needed.
-   The same reach-8 rule is shown for the next-custom poll. */
-const CUSTOM_AUTO_ACCEPT_AT=8;
+   The same reach-6 rule is shown for the next-custom poll. */
+const CUSTOM_AUTO_ACCEPT_AT=6;
 function customPeople(mode,group=platformFilter){return db.regs.filter(r=>r.mode===mode&&r.platformGroup===group).reduce((a,r)=>a+(Number(r.size)||0),0)}
 function customAutoAccepted(mode,group=platformFilter){return customPeople(mode,group)>=CUSTOM_AUTO_ACCEPT_AT}
 function customStatusHTML(mode,group=platformFilter){const n=customPeople(mode,group),ok=n>=CUSTOM_AUTO_ACCEPT_AT;
- return `<p class="small" style="font-weight:800;color:${ok?"#15803d":"#c2410c"}">${ok?`✅ این کاستوم خودکار تأیید شد (${n} نفر؛ به ۸ نفر رسید) — نیاز به تأیید مدیر نیست.`:`⏳ تأیید خودکار کاستوم وقتی به ۸ نفر برسد انجام می‌شود؛ الان ${n} نفر، ${CUSTOM_AUTO_ACCEPT_AT-n} نفر دیگر لازم است.`}</p>${customPlanHTML(mode,group)}`}
+ return `<p class="small" style="font-weight:800;color:${ok?"#15803d":"#c2410c"}">${ok?`✅ این کاستوم خودکار تأیید شد (${n} نفر؛ به ۶ نفر رسید) — نیاز به تأیید مدیر نیست.`:`⏳ تأیید خودکار کاستوم وقتی به ۶ نفر برسد انجام می‌شود؛ الان ${n} نفر، ${CUSTOM_AUTO_ACCEPT_AT-n} نفر دیگر لازم است.`}</p>${customPlanHTML(mode,group)}`}
 function pollAutoAccepted(choice){return Object.values(db.votes||{}).filter(x=>x===choice).length>=CUSTOM_AUTO_ACCEPT_AT}
 /* Auto schedule (owner instruction 2026-12-28): once a custom reaches
-   8 people, Muse accepts it with NO manager permission, sets the date
+   6 people, Muse accepts it with NO manager permission, sets the date
    to the next day, and chooses map + one of 5 start times by player
    vote; tied top options (or no votes yet) are settled by a stable
    draw, so every phone shows the same map and time. */
@@ -83,10 +83,10 @@ function autoCustomPlan(mode,group=platformFilter){const people=customPeople(mod
  let date=null;if(accepted){const base=new Date(customThresholdAt(mode,group)||Date.now());date=new Date(base.getFullYear(),base.getMonth(),base.getDate()+1,...time.value.split(":").map(Number));
   if(date<=new Date()){const t=new Date();date=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1,...time.value.split(":").map(Number))}}
  return{mode,group,people,accepted,map:map.value,mapVotes:map.votes,mapDraw:map.draw,time:time.value,timeVotes:time.votes,timeDraw:time.draw,date}}
-function autoPlanDateText(p){return p.date?p.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای روزی که به ۸ نفر برسد"}
+function autoPlanDateText(p){return p.date?p.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای روزی که به ۶ نفر برسد"}
 function customPlanHTML(mode,group=platformFilter){const p=autoCustomPlan(mode,group);
  return p.accepted?`<p class="small" style="font-weight:800;color:#15803d">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(p.map)}</b> (${p.mapVotes} رأی${p.mapDraw?" · 🎲 قرعه‌کشی":""}) · 📅 <b>${autoPlanDateText(p)}</b> · 🕘 ساعت <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی":""}) — خودکار، بدون تأیید مدیر.</p>`
- :`<p class="small muted">🗺️ مپ پیشتاز رأی‌گیری/قرعه‌کشی: <b>${esc(p.map)}</b> (${p.mapVotes} رأی${p.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت پیشتاز: <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 تاریخ: فردای روزی که به ۸ نفر برسد؛ میوز مپ و ساعت را با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}
+ :`<p class="small muted">🗺️ مپ پیشتاز رأی‌گیری/قرعه‌کشی: <b>${esc(p.map)}</b> (${p.mapVotes} رأی${p.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت پیشتاز: <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 تاریخ: فردای روزی که به ۶ نفر برسد؛ میوز مپ و ساعت را با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}
 function nextAutoCustom(group){const plans=Object.keys(MODES).flatMap(mode=>(group?[group]:["console","pc"]).map(g=>autoCustomPlan(mode,g))).filter(p=>p.accepted&&p.date&&p.date>new Date()).sort((a,b)=>a.date-b.date);return plans[0]||null}
 
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -122,13 +122,13 @@ function setAuthMode(m){const u=$("#authUser")?.value,p=$("#authPass")?.value,c=
  if(authMode==="register"&&$("#authPassConfirm"))$("#authPassConfirm").value=authConfirmMemory}
 function authSubmit(){return authMode==="login"?login():signup()}
 function go(v){if(v==="register")authMode="register";if(v==="auth")authMode="login";if(v==="profile")clearAuthDraft();view=v;render();const a=$("#app");a.classList.remove("pageIn");void a.offsetWidth;a.classList.add("pageIn");scrollTo({top:0,behavior:"smooth"})}
-function pollHTML(){const opts=["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"],icons={"Deathmatch":"💥","Instate Battle Royale":"⚔️","Battle Royale":"🪂","Sniper":"🔭"},vals=Object.values(db.votes),total=vals.length;return `<section class="card"><h2>نظرسنجی: کاستوم بعدی چی باشه؟</h2>${opts.map(o=>{const n=vals.filter(x=>x===o).length,p=total?Math.round(n/total*100):0;return `<div class="pollOpt"><div class="row between"><button class="btn2 ${me()&&db.votes[meId]===o?"sel":""}" onclick="vote('${o}')">${icons[o]} ${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span><b>${n}</b> رأی · <b>${p}%</b>${n>=CUSTOM_AUTO_ACCEPT_AT?' · <b style="color:#15803d">✅ خودکار تأیید شد</b>':""}</span></div><div class="pollBar"><div class="pollFill" style="width:${p}%"></div></div></div>`}).join("")}<p class="muted">مجموع رأی‌ها: ${total} · برای رأی دادن وارد حسابت شو. هر کاستومی به ۸ درخواست برسد، خودکار تأیید می‌شود و مدیر لازم نیست تأییدش کند.</p></section>`}
+function pollHTML(){const opts=["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"],icons={"Deathmatch":"💥","Instate Battle Royale":"⚔️","Battle Royale":"🪂","Sniper":"🔭"},vals=Object.values(db.votes),total=vals.length;return `<section class="card"><h2>نظرسنجی: کاستوم بعدی چی باشه؟</h2>${opts.map(o=>{const n=vals.filter(x=>x===o).length,p=total?Math.round(n/total*100):0;return `<div class="pollOpt"><div class="row between"><button class="btn2 ${me()&&db.votes[meId]===o?"sel":""}" onclick="vote('${o}')">${icons[o]} ${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span><b>${n}</b> رأی · <b>${p}%</b>${n>=CUSTOM_AUTO_ACCEPT_AT?' · <b style="color:#15803d">✅ خودکار تأیید شد</b>':""}</span></div><div class="pollBar"><div class="pollFill" style="width:${p}%"></div></div></div>`}).join("")}<p class="muted">مجموع رأی‌ها: ${total} · برای رأی دادن وارد حسابت شو. هر کاستومی به ۶ درخواست برسد، خودکار تأیید می‌شود و مدیر لازم نیست تأییدش کند.</p></section>`}
 function vote(o){if(!me())return go("auth");db.votes[meId]=o;save();render()}
 function countdown(){const next=nextAutoCustom();const start=next?next.date:db.settings.start;if(!start)return [["--","روز"],["--","ساعت"],["--","دقیقه"],["--","ثانیه"]];let d=new Date(start)-Date.now();if(d<0)return [["🎮","شروع شده"]];let s=Math.floor(d/1000);return [[Math.floor(s/86400),"روز"],[Math.floor(s%86400/3600),"ساعت"],[Math.floor(s%3600/60),"دقیقه"],[s%60,"ثانیه"]]}
 function countdownHTML(){return `<div class="cdGrid">${countdown().map(([n,t])=>`<div class="cdBox"><b>${n}</b><span>${t}</span></div>`).join("")}</div>`}
 function home(){return `${pollHTML()}
 <section class="card"><h2>کنسول یا PC؟</h2><div class="seg" style="margin:0"><button class="${platformFilter==="console"?"btn":"btn2"}" onclick="platformFilter='console';render()">🎮 کنسول</button><button class="${platformFilter==="pc"?"btn":"btn2"}" onclick="platformFilter='pc';render()">🖥️ PC</button></div><p class="muted small">بخش کنسول و PC کاملاً جدا هستن؛ لیدربورد و ثبت‌نام هر کدوم جدا حساب می‌شه.</p></section>
-<section class="card"><h2>شمارش معکوس شروع تورنمنت</h2><div id="cd">${countdownHTML()}</div><p class="muted">🗺️ مپ و ساعت کاستوم را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۸ نفر برسد.</p><button class="btn" onclick="go('tour')">ثبت‌نام در تورنمنت</button></section>
+<section class="card"><h2>شمارش معکوس شروع تورنمنت</h2><div id="cd">${countdownHTML()}</div><p class="muted">🗺️ مپ و ساعت کاستوم را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۶ نفر برسد.</p><button class="btn" onclick="go('tour')">ثبت‌نام در تورنمنت</button></section>
 <section class="card"><h2>مودهای مسابقه</h2><div class="grid">${Object.entries(MODES).map(([k,m])=>`<div class="card modeCard" style="margin:0"><div class="modeHead" style="background-image:linear-gradient(180deg,#0000,#000d),url(${MODEIMG[k]})"><h2>${k==="deathmatch"?"💥":k==="instate"?"⚔️":"🪂"} ${m.name}</h2><span class="cap">${m.desc}</span></div><div class="modeBody"><p class="muted">${m.maps.length} مپ قابل درخواست · سولو، دوئو یا اسکواد</p>${customStatusHTML(k)}<div id="cd-${k}">${countdownHTML()}</div><p style="margin:12px 0 0"><button class="btn" onclick="go('tour')">شرکت در ${m.name}</button></p></div></div>`).join("")}</div></section>
 <section class="card"><h2>مپ‌ها</h2><div class="mapGrid">${MAPDATA.map(([n,img,size,desc,famous])=>`<div class="card mapCard"><img src="${img}" alt="${n}" loading="lazy" onclick="showMap('${n}')" style="cursor:zoom-in" title="نمایش بزرگ"><div class="mapBody"><h3>${n} <span class="sizeTag">${size}</span></h3><p class="muted small" style="margin:4px 0">${desc}</p><p class="small" style="margin:4px 0">📍 ${famous}</p><div class="mapBtns"><button class="btn2" onclick="quickReg(1)">سولو</button><button class="btn2" onclick="quickReg(2)">دو نفره</button><button class="btn2" onclick="quickReg(4)">اسکواد</button></div></div></div>`).join("")}</div></section>
 <section class="card"><h2>چطور شرکت کنم؟</h2><p class="row"><span class="stepNum">۱</span><b>حساب بساز</b></p>${me()?"":'<button class="btn" onclick="go(\'auth\')">ثبت‌نام / ورود</button>'}
@@ -407,6 +407,44 @@ async function logVisit(){
   user_agent:(navigator.userAgent||"").slice(0,300),
   visited_at:new Date().toISOString()};
  const q=visitQueue();q.push(row);saveVisitQueue(q);return flushVisits()}
+/* ---- Online presence (fix 2026-12-28: «دوستان آنلاین درست کار نمیکنه») ----
+   Root cause: last_seen was written ONLY inside login(). With persistent
+   login nobody logs in again, so 5 minutes after that one login every
+   friend showed offline forever, even while using the site. Now a
+   heartbeat refreshes last_seen every 60s while signed in (isOnline
+   window is 5 min), on session restore, on returning to the tab and on
+   reconnecting. Server time via touch_presence() RPC (see
+   supabase-presence.sql) so a phone with a wrong clock cannot look
+   offline/online forever; direct update is the pre-SQL fallback. */
+let presenceBusy=false,presenceAt=0;
+async function touchPresence(force){
+ if(!sb||!meId||presenceBusy)return false;
+ if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(meId))return false;
+ if(typeof navigator!=="undefined"&&navigator.onLine===false)return false;
+ const now=Date.now();
+ if(!force&&now-presenceAt<45000)return false;
+ presenceBusy=true;
+ try{
+  /* Only a real session may write presence (RLS: own row only). */
+  const{data:sess}=await sb.auth.getSession();
+  if(!sess?.session||sess.session.user?.id!==meId)return false;
+  let stamp=null;
+  const{data,error}=await sb.rpc("touch_presence",{p_online:true});
+  if(!error&&data)stamp=typeof data==="string"?data:(data.last_seen||data.now||null);
+  else{const at=new Date().toISOString();
+   const{error:e2}=await sb.from("profiles").update({last_seen:at}).eq("id",meId);
+   if(e2)return false;stamp=at}
+  presenceAt=Date.now();
+  const u=db.users.find(x=>x.id===meId);if(u&&stamp)u.lastSeen=stamp;
+  return true;
+ }catch(e){return false}finally{presenceBusy=false}}
+async function goOffline(){
+ if(!sb||!meId)return;
+ try{const{error}=await sb.rpc("touch_presence",{p_online:false});
+  if(error)await sb.from("profiles")
+   .update({last_seen:new Date(Date.now()-10*60*1000).toISOString()})
+   .eq("id",meId)}catch(e){}
+ presenceAt=0}
 async function pull(){if(!sb)return false;
  try{const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
  const settled=await Promise.allSettled([
@@ -448,12 +486,18 @@ async function refreshSessionIfNeeded(){if(!sb)return;
 async function sbInit(){if(!sb){badge(false);logVisit();return}
  try{sb.auth.onAuthStateChange((event,session)=>{
    if(session?.user?.id&&(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="USER_UPDATED")){
-    if(meId!==session.user.id){meId=session.user.id;rememberMe();if(!formBusy())render()}else rememberMe()}
+    if(meId!==session.user.id){meId=session.user.id;rememberMe();if(!formBusy())render()}else rememberMe();
+    touchPresence(event!=="TOKEN_REFRESHED")}
    else if(event==="SIGNED_OUT"&&meId){forgetMe();if(!formBusy())render()}})}catch(e){}
  await refreshSessionIfNeeded();
- logVisit();addEventListener("online",()=>flushVisits());
- await pull();setInterval(()=>{if(!document.hidden)pull()},20000);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSessionIfNeeded()});
+ logVisit();addEventListener("online",()=>{flushVisits();touchPresence(true);if(!document.hidden)pull()});
+ await pull();touchPresence(true);
+ setInterval(()=>{if(!document.hidden)pull()},20000);
+ /* Heartbeat even in a background tab (timers are suspended when the
+    phone locks, so last_seen then ages out and friends see offline). */
+ setInterval(()=>touchPresence(false),60000);
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden){refreshSessionIfNeeded();touchPresence(true);pull()}});
  /* Same device, another tab: signing in/out there applies here too. */
  addEventListener("storage",e=>{if(e.key==="pubgMe"||e.key==="pubg-console-auth"){
    const id=rememberedMe();if(id!==meId){meId=id;if(!formBusy())render()}}})}
@@ -476,8 +520,8 @@ async function registerMode(mode){if(typeof primeCustomEntrySound==="function")p
  if(sbReady){const{error}=await sb.from("registrations").insert({user_id:meId,mode,platform_group:platformFilter,size});if(error)return alert("ثبت‌نام نشد: "+error.message);await pull()}
  else{db.regs.push({id:uid(),userId:meId,mode,platformGroup:platformFilter,size});save();render()}
  const plan=autoCustomPlan(mode),accepted=customAutoAccepted(mode);
- const msg=accepted?`✅ ثبت‌نام انجام شد و این کاستوم با ${customPeople(mode)} نفر خودکار تأیید شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${plan.map}، تاریخ ${autoPlanDateText(plan)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(plan.time)}. حالا جداگانه درخواست مپ و ساعت بده.`:`✅ ثبت‌نام تورنمنت انجام شد؛ ${CUSTOM_AUTO_ACCEPT_AT-customPeople(mode)} نفر دیگر تا تأیید خودکار کاستوم لازم است. حالا جداگانه درخواست مپ و ساعت بده؛ میوز مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ فردای رسیدن به ۸ نفر است.`;
- /* Entry sound first (fanfare if this registration reached 8);
+ const msg=accepted?`✅ ثبت‌نام انجام شد و این کاستوم با ${customPeople(mode)} نفر خودکار تأیید شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${plan.map}، تاریخ ${autoPlanDateText(plan)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(plan.time)}. حالا جداگانه درخواست مپ و ساعت بده.`:`✅ ثبت‌نام تورنمنت انجام شد؛ ${CUSTOM_AUTO_ACCEPT_AT-customPeople(mode)} نفر دیگر تا تأیید خودکار کاستوم لازم است. حالا جداگانه درخواست مپ و ساعت بده؛ میوز مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ فردای رسیدن به ۶ نفر است.`;
+ /* Entry sound first (fanfare if this registration reached 6);
     the alert waits a moment so it does not cut the sound off. */
  const played=typeof playCustomEntrySound==="function"&&playCustomEntrySound(accepted);
  if(played&&typeof toast==="function")toast(accepted?"🏆 وارد کاستوم شدی و کاستوم خودکار تأیید شد!":"🔊 وارد کاستوم شدی!");
@@ -756,7 +800,7 @@ async function signup(){const username=normUser(($("#authUser")||$("#suUser"))?.
     if(!pe)photoErr="عکس پروفایل ذخیره نشد؛ از تنظیمات دوباره بذارش."}
    if(pe)throw pe;
    meId=user.id;rememberMe();lockClear(username);clearAuthDraft();authConfirmMemory="";
-   await pull();go("profile");
+   await pull();await touchPresence(true);go("profile");
    if(photoErr)setTimeout(()=>alert("حسابت ساخته شد ✅ ولی "+photoErr),300);
   }catch(e){console.warn("signup",e);
    authError(/fetch|network/i.test(e?.message||"")
@@ -775,8 +819,7 @@ async function login(){const username=normUser(($("#authUser")||$("#liUser"))?.v
   lockClear(username);meId=data.user.id;rememberMe();clearAuthDraft();
   if(await pull()){
    if(!me()){await saveOwnProfile({id:meId,username,display_name:username.slice(0,60),platform:"Xbox"});await pull()}
-   /* last_seen for Online/Offline (spec SQL); harmless before it runs. */
-   try{await sb.from("profiles").update({last_seen:new Date().toISOString()}).eq("id",meId)}catch(e){}
+   await touchPresence(true);
    go("profile");return}
   authError("وارد شدی ولی اطلاعات سایت لود نشد؛ صفحه را تازه کن.");
  }catch(e){console.warn("login",e);
@@ -859,6 +902,7 @@ async function teamAnswer(id,ok){const t=db.teamFinder.find(x=>x.id===id),s=db.s
    await sb.from("team_finder").update({status:ok&&s?"عضو تیم "+s.name+" شدی":"رد شد"}).eq("id",id);
    if(ok&&s)await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});error=null}
   if(error)return alert("پاسخ تیم ثبت نشد؛ دوباره تلاش کن.");return pull()}if(t){if(ok&&s){if(!s.members.includes(meId))s.members.push(meId);t.status="عضو تیم "+s.name+" شدی"}else t.status="رد شد";save();render()}}
-async function logout(){try{await sb?.auth.signOut()}catch(e){}
+async function logout(){await goOffline();
+ try{await sb?.auth.signOut()}catch(e){}
  forgetMe();clearAuthDraft();go("home")}
 sbInit();

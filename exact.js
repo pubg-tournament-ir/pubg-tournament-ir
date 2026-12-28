@@ -59,8 +59,8 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
   <div><small>ساعت شروع</small><b>${d?d.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"—"}</b></div>
   <div><small>تاریخ برگزاری</small><b>${d?d.toLocaleDateString("fa-IR"):"به‌زودی"}</b></div></div>
  <section class="card"><h3 style="color:var(--gold)">🏆 قوانین مسابقه</h3>
-  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم به ۸ نفر درخواست برسد، میوز خودش خودکار قبولش می‌کند؛ از مدیر دسترسی نمی‌گیرد</li><li>میوز مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی قرعه‌کشی می‌کند، تاریخ را روز بعد می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود؛ هنگام ثبت‌نام ساعتت را انتخاب کن</li><li>📸 ارسال عکس اسکور فقط برای Amirooo91 و لیدرهای اسکواد باز است؛ بقیه بازیکن‌ها عکس نتیجه را به لیدر اسکوادشان بدهند. بدون عکس نتیجه ثبت نمی‌شود</li></ul>
-  <p class="muted small">${plan?`✅ کاستوم خودکار تأییدشده: <b>${esc(MODES[plan.mode].name)}</b> · مپ <b>${esc(plan.map)}</b> · 📅 ${autoPlanDateText(plan)} · 🕘 ${customTimeLabel(plan.time)}`:"🗺️ مپ و ساعت را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۸ نفر برسد."}</p></section>
+  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم به ۶ نفر درخواست برسد، میوز خودش خودکار قبولش می‌کند؛ از مدیر دسترسی نمی‌گیرد</li><li>میوز مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی قرعه‌کشی می‌کند، تاریخ را روز بعد می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود؛ هنگام ثبت‌نام ساعتت را انتخاب کن</li><li>📸 ارسال عکس اسکور فقط برای Amirooo91 و لیدرهای اسکواد باز است؛ بقیه بازیکن‌ها عکس نتیجه را به لیدر اسکوادشان بدهند. بدون عکس نتیجه ثبت نمی‌شود</li></ul>
+  <p class="muted small">${plan?`✅ کاستوم خودکار تأییدشده: <b>${esc(MODES[plan.mode].name)}</b> · مپ <b>${esc(plan.map)}</b> · 📅 ${autoPlanDateText(plan)} · 🕘 ${customTimeLabel(plan.time)}`:"🗺️ مپ و ساعت را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۶ نفر برسد."}</p></section>
  ${platToggle()}
  ${Object.entries(MODES).map(([k,m])=>{const regs=db.regs.filter(r=>r.mode===k&&r.platformGroup===platformFilter),people=regs.reduce((a,r)=>a+r.size,0);
   return `<section class="modeCard"><div class="mh" style="background-image:url(${MODEIMG[k]})"><h3>${m.name}</h3></div><div class="mb">
@@ -99,7 +99,7 @@ function mapVoteSection(){const lead=mapVoteTally()[0];
 
 /* Step 3: 5 start-time options. Registered players vote while
    registering; Muse picks the most-voted time automatically. */
-function timeVoteSection(){const leadHTML=myModes=>myModes.map(k=>{const p=autoCustomPlan(k,platformFilter);return `<p class="leadMap">🕘 ${esc(MODES[k].name)}: ساعت پیشتاز <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی) · 📅 ${p.accepted?autoPlanDateText(p):"فردای روزی که به ۸ نفر برسد"} — میوز ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}).join("");
+function timeVoteSection(){const leadHTML=myModes=>myModes.map(k=>{const p=autoCustomPlan(k,platformFilter);return `<p class="leadMap">🕘 ${esc(MODES[k].name)}: ساعت پیشتاز <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی) · 📅 ${p.accepted?autoPlanDateText(p):"فردای روزی که به ۶ نفر برسد"} — میوز ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}).join("");
  if(!me())return `<section class="card mapVote" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
   <p class="muted small">اول وارد شو و در تورنمنت ثبت‌نام کن؛ بعدش از ۵ ساعت، ساعتی که می‌تونی آنلاین باشی را انتخاب کن: ${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}.</p>
   <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
@@ -107,7 +107,7 @@ function timeVoteSection(){const leadHTML=myModes=>myModes.map(k=>{const p=autoC
  if(!myModes.length)return `<section class="card mapVote locked" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
   <p class="muted small">🔒 اول بالا در تورنمنت ثبت‌نام کن؛ بعدش اینجا از ۵ ساعت (${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}) یکی را انتخاب می‌کنی تا همه بتونن آنلاین باشن.</p></section>`;
  return `<section class="card mapVote" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
-  <p class="muted small">از این <b>۵ ساعت</b> یکی را بزن که می‌تونی آنلاین باشی. هر بازیکن فقط یک رأی داره؛ روی ساعت دیگه بزنی رأیت عوض می‌شه، روی همون ساعت دوباره بزنی پس گرفته می‌شه. وقتی کاستوم به ۸ نفر رسید، میوز بدون تأیید مدیر قبولش می‌کند، مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ را <b>روز بعد</b> می‌گذارد.</p>
+  <p class="muted small">از این <b>۵ ساعت</b> یکی را بزن که می‌تونی آنلاین باشی. هر بازیکن فقط یک رأی داره؛ روی ساعت دیگه بزنی رأیت عوض می‌شه، روی همون ساعت دوباره بزنی پس گرفته می‌شه. وقتی کاستوم به ۶ نفر رسید، میوز بدون تأیید مدیر قبولش می‌کند، مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ را <b>روز بعد</b> می‌گذارد.</p>
   ${me().timeReq?`<p class="leadMap">ساعت فعلی تو: <b>${customTimeLabel(me().timeReq.time)}</b> (${esc(MODES[me().timeReq.mode]?.name||me().timeReq.mode)}) ✓</p>`:""}
   ${myModes.map(k=>{const counts=timeVoteCounts(k,platformFilter);return `<h4 class="mapVoteMode">${esc(MODES[k].name)}</h4><div class="chips">${CUSTOM_TIMES.map(([t,label])=>{const n=counts[t]||0,sel=me().timeReq?.mode===k&&me().timeReq?.group===platformFilter&&me().timeReq?.time===t;
    return `<button type="button" class="chip ${sel?"sel":""}" aria-pressed="${sel}" onclick="timeReq('${k}','${t}')">🕘 ${label}${sel?" ✓":""}${n?` <span class="voteN">${n} رأی</span>`:""}</button>`}).join("")}</div>`}).join("")}
@@ -587,7 +587,7 @@ function setNotif(btn){const on=!btn.classList.contains("on");btn.classList.togg
    live with WebAudio (no audio file, no download, works offline).
    Plays only after a SUCCESSFUL custom registration; a bigger
    fanfare when that registration makes the custom auto-accepted
-   (reaches 8). Default on; switch lives in Settings -> Notifications. */
+   (reaches 6). Default on; switch lives in Settings -> Notifications. */
 function customSoundOn(){try{return localStorage.getItem("pubg-set-custom-sound")!=="0"}catch(e){return true}}
 let customAudioCtx=null;
 function ensureCustomAudio(force){
@@ -628,7 +628,7 @@ function playCustomEntrySound(accepted,force){
   /* rising horn-like notes: entered the custom */
   [[392,0.05],[523.25,0.17],[659.25,0.29]].forEach(([fr,at])=>{
    tone(fr,at,0.34,"sawtooth",0.11);tone(fr*2,at,0.3,"triangle",0.055)});
-  if(accepted){ /* reached 8: full fanfare + drum roll */
+  if(accepted){ /* reached 6: full fanfare + drum roll */
    drum(0.42,0.42);drum(0.54,0.42);click(0.55);
    [[783.99,0.44],[1046.5,0.58]].forEach(([fr,at])=>{
     tone(fr,at,0.55,"sawtooth",0.12);tone(fr*2,at,0.5,"triangle",0.06)});
@@ -733,7 +733,7 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
  ${setItem("notif","🔔",t.notif,notifOn?t.on:t.off,
    `<div class="row between"><span>${t.notif}</span><button type="button" class="switch ${notifOn?"on":""}" aria-label="${t.notif}" aria-pressed="${notifOn}" onclick="setNotif(this)"></button></div>
     <div class="soundRow"><div class="row between"><span>🔊 ${en?"Custom entry sound":"صدای ورود کاستوم"}</span><button type="button" class="switch ${customSoundOn()?"on":""}" aria-label="${en?"Custom entry sound":"صدای ورود کاستوم"}" aria-pressed="${customSoundOn()}" onclick="setCustomSound(this)"></button></div>
-    <p class="muted small">${en?"Plays when you successfully join a custom; a bigger fanfare when it reaches 8 and is auto-accepted.":"وقتی با موفقیت وارد کاستوم بشی پخش می‌شه؛ وقتی کاستوم به ۸ نفر برسه و خودکار تأیید بشه، صدای بزرگ‌تری میاد."}</p>
+    <p class="muted small">${en?"Plays when you successfully join a custom; a bigger fanfare when it reaches 6 and is auto-accepted.":"وقتی با موفقیت وارد کاستوم بشی پخش می‌شه؛ وقتی کاستوم به ۶ نفر برسه و خودکار تأیید بشه، صدای بزرگ‌تری میاد."}</p>
     <div class="chips"><button type="button" class="miniBtn gold" onclick="previewCustomSound(false)">▶️ ${en?"Test entry sound":"تست صدای ورود"}</button><button type="button" class="miniBtn" onclick="previewCustomSound(true)">🏆 ${en?"Test fanfare":"تست صدای تأیید"}</button></div></div>
     ${notifs().map(([a,b])=>`<div class="chRow"><span><b>${esc(a)}</b><br><span class="muted small">${esc(b)}</span></span></div>`).join("")}`)}
  ${setItem("theme","🎨",t.theme,(()=>{const ct=themeById(themePref());return `<span class="themePill" style="background:linear-gradient(135deg,${ct.v[16]},${ct.v[17]} 48%,${ct.v[7]});color:${ct.v[18]}">${ct.ic} ${themeName(ct)}</span>`})(),
@@ -1425,7 +1425,7 @@ function roomCodeSection(){
  const cards=Object.keys(MODES).map(k=>roomCodeCardHTML(k,platformFilter)).filter(Boolean);
  if(cards.length)return cards.join("");
  return `<section class="card roomCard"><h3>🔑 روم کد خودکار</h3>
- <p class="muted small">وقتی یک کاستوم به ۸ نفر برسه و خودکار تایید بشه، روم کدش هم خودکار ساخته می‌شه و فقط بازیکن‌های ثبت‌نام‌کرده همون کاستوم اینجا می‌بیننش.</p></section>`}
+ <p class="muted small">وقتی یک کاستوم به ۶ نفر برسه و خودکار تایید بشه، روم کدش هم خودکار ساخته می‌شه و فقط بازیکن‌های ثبت‌نام‌کرده همون کاستوم اینجا می‌بیننش.</p></section>`}
 function roomCodeHomeHTML(){
  if(!me())return"";
  if(roomCodes===null)loadRoomCodes();
@@ -2321,7 +2321,7 @@ function championsMiniHTML(){
 /* ===== 104) Custom invite card (owner pick 2026-12-28) =====
    A shareable/downloadable invitation for the next custom: the
    accepted auto custom if one exists, otherwise the mode closest
-   to the 8-player auto-accept line. Real registration data only;
+   to the 6-player auto-accept line. Real registration data only;
    PNG drawn on-device with Canvas. No SQL, no prize. */
 function invitePlan(group){
  const g=group||platformFilter;
@@ -2333,9 +2333,9 @@ function inviteData(group){
  const p=invitePlan(group);if(!p)return null;
  return{p,modeName:MODES[p.mode].name,groupLabel:p.group==="pc"?"PC":"کنسول",
   when:p.accepted?autoPlanDateText(p)+" · ساعت "+customTimeLabel(p.time)
-   :"فردای روزی که به ۸ نفر برسد · ساعت با رأی‌گیری/قرعه‌کشی",
+   :"فردای روزی که به ۶ نفر برسد · ساعت با رأی‌گیری/قرعه‌کشی",
   status:p.accepted?"✅ کاستوم خودکار تأیید شده"
-   :"⏳ "+p.people+" از ۸ نفر — "+(8-p.people)+" نفر دیگر تا تأیید خودکار"}}
+   :"⏳ "+p.people+" از ۶ نفر — "+(CUSTOM_AUTO_ACCEPT_AT-p.people)+" نفر دیگر تا تأیید خودکار"}}
 function inviteText(d){
  return "🎮 دعوت به کاستوم Pubg console!\n"+
   "🏆 "+d.modeName+" · "+d.groupLabel+" (کنسول و PC جدا)\n"+
@@ -2351,9 +2351,9 @@ function customInviteHTML(){
   <h3 class="inviteTitle">🎮 ${esc(d.modeName)}</h3>
   <p class="inviteSub">${d.groupLabel} · کنسول و PC جدا · 🗺️ مپ <b>${esc(d.p.map)}</b></p>
   <div class="inviteStats">
-   <span><b>${d.p.people}/8</b><small>👥 نفر ثبت‌نام‌کرده</small></span>
+   <span><b>${d.p.people}/${CUSTOM_AUTO_ACCEPT_AT}</b><small>👥 نفر ثبت‌نام‌کرده</small></span>
    <span><b>${esc(customTimeLabel(d.p.time))}</b><small>🕘 ساعت پیشتاز/انتخابی</small></span>
-   <span><b>${d.p.accepted?"✅ تأیید شده":"⏳ در انتظار ۸ نفر"}</b><small>وضعیت کاستوم</small></span>
+   <span><b>${d.p.accepted?"✅ تأیید شده":"⏳ در انتظار ۶ نفر"}</b><small>وضعیت کاستوم</small></span>
   </div>
   <p class="inviteWhen">📅 ${esc(d.when)}</p>
   <p class="muted small">${esc(d.status)} · این کارت رو دانلود کن یا اشتراک بذار تا دوستات بیان ثبت‌نام کنن. بدون جایزه، فقط افتخار 🧡</p>
@@ -2402,9 +2402,9 @@ async function makeInviteCardBlob(){
  ctx.direction="rtl";ctx.fillStyle="#fff7ed";
  const sub=d.groupLabel+" · کنسول و PC جدا · 🗺️ مپ "+d.p.map;
  fit(sub,920,44,"800");ctx.fillText(sub,540,560);
- const stats=[[d.p.people+"/8","👥 نفر ثبت‌نام‌کرده"],
+ const stats=[[d.p.people+"/"+CUSTOM_AUTO_ACCEPT_AT,"👥 نفر ثبت‌نام‌کرده"],
   [customTimeLabel(d.p.time),"🕘 ساعت کاستوم"],
-  [d.p.accepted?"✅ تأیید شده":"⏳ "+(8-d.p.people)+" نفر دیگر","وضعیت کاستوم"]];
+  [d.p.accepted?"✅ تأیید شده":"⏳ "+(CUSTOM_AUTO_ACCEPT_AT-d.p.people)+" نفر دیگر","وضعیت کاستوم"]];
  stats.forEach(([v,t],i)=>{
   const x=72+i*320,y=640,w=296,h=150;
   ctx.fillStyle="rgba(67,20,7,.42)";chickenRoundRect(ctx,x,y,w,h,28);ctx.fill();

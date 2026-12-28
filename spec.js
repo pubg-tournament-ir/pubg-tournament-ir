@@ -73,7 +73,12 @@ function board(){const rows=db.users.filter(u=>boardFilter==="all"||groupOf(u)==
  <p class="muted small">Real approved results only · فقط نتایج واقعی تاییدشده، بدون آمار آزمایشی.</p></section>
  ${me()?results():""}`}
 /* --- Friends --- */
-const isOnline=u=>u.id===meId||(u.lastSeen&&Date.now()-Date.parse(u.lastSeen)<5*60*1000);
+/* Online = heartbeat (every 60s, app.js touchPresence) seen within
+   5 min. Future stamps (viewer clock behind server) count only up to
+   5 min ahead, so a wrong clock cannot pin someone online forever. */
+const isOnline=u=>{if(u.id===meId)return true;
+ const t=u.lastSeen?Date.parse(u.lastSeen):NaN;if(!isFinite(t))return false;
+ const age=Date.now()-t;return age<5*60*1000&&age>-5*60*1000};
 async function removeFriend(id){if(sbReady&&sb){const r=db.friendReqs.find(x=>x.status==="accepted"&&((x.from===meId&&x.to===id)||(x.from===id&&x.to===meId)));
   if(r){const{error}=await sb.from("friend_requests").delete().eq("id",r.id);
    if(!error)return pull();alert("حذف دوست انجام نشد؛ دوباره تلاش کن.");return}}
