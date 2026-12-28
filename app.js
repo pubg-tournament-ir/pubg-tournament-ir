@@ -82,7 +82,7 @@ function friendAnswer(id,ok){const r=db.friendReqs.find(x=>x.id===id);r.status=o
 function squadAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r.squadId);r.status=ok?"accepted":"rejected";if(ok&&s.members.length<4&&!s.members.includes(r.userId))s.members.push(r.userId);save();render()}
 
 const HEROES={
- home:{t:"تورنمنت پابجی",s:"جامعه پابجی ایران؛ کنسول و PC جدا، رقابت دوستانه و بدون جایزه.",c:"🎮 رقابت دوستانه، بدون جایزه",k:"Xbox · PlayStation · PC",img:"art/hero.jpg",b2:["دیدن لیدربورد","board"],stats:1},
+ home:{t:"Pubg console",s:"تورنمنت پابجی ایران؛ کنسول و PC جدا، رقابت دوستانه و بدون جایزه.",c:"🎮 رقابت دوستانه، بدون جایزه",k:"Xbox · PlayStation · PC",img:"art/hero.jpg",b2:["دیدن لیدربورد","board"],stats:1},
  tour:{t:"تورنمنت‌ها",s:"مودت رو انتخاب کن، مپ درخواست بده و سولو، دوئو یا اسکواد ثبت‌نام کن.",c:"🏆 Deathmatch · Instate · Battle Royale",k:"TOURNAMENTS",img:"art/mode-battle.jpg",b2:["دیدن نتایج","results"],stats:0},
  register:{t:"ثبت‌نام",s:"بدون جیمیل و شماره؛ فقط یوزرنیم و رمز بساز و وارد شو.",c:"📝 ساخت حساب بازیکن",k:"REGISTER",img:"art/mode-instate.jpg",b2:["ورود به حساب","auth"],stats:0},
  board:{t:"لیدربورد",s:"برترین بازیکن‌های جامعه؛ امتیاز از کیل، اسیست و رتبه میاد.",c:"🥇 جدول برترین‌ها",k:"LEADERBOARD",img:"art/mode-deathmatch.jpg",b2:["بازیکنان","players"],stats:0},
@@ -92,7 +92,7 @@ const HEROES={
  auth:{t:"ورود",s:"خوش برگشتی؛ با یوزرنیم و رمزت وارد حساب شو.",c:"🔐 ورود بازیکن",k:"LOGIN",img:"maps/vikendi.jpg",b2:["ساخت حساب","register"],stats:0},
  profile:{t:"پروفایل من",s:"مشخصات، پلتفرم و آیدی پابجیت رو اینجا مدیریت کن.",c:"👤 حساب من",k:"MY PROFILE",img:"maps/taego.jpg",b2:["تورنمنت‌ها","tour"],stats:0}
 };
-function heroFor(v){const H=HEROES[v]||HEROES.home,hero=$("#hero");if(!hero)return;hero.classList.toggle("sub",v!=="home");hero.style.backgroundImage=`linear-gradient(180deg,#070b1033 20%,#070b10aa 68%,#070b10 100%),url(${H.img})`;$("#heroTitle").textContent=H.t;$("#heroSub").textContent=H.s;$("#heroChip").textContent=H.c;$("#heroKicker").textContent=H.k;const b2=$("#heroBtn2");if(b2){b2.textContent=H.b2[0];b2.onclick=()=>go(H.b2[1])}const hs=$("#heroStats");if(hs)hs.style.display=H.stats?"":"none";document.title=H.t+" | Pubg Tournament"}
+function heroFor(v){const H=HEROES[v]||HEROES.home,hero=$("#hero");if(!hero)return;hero.classList.toggle("sub",v!=="home");hero.style.backgroundImage=`linear-gradient(180deg,#070b1033 20%,#070b10aa 68%,#070b10 100%),url(${H.img})`;const ht=$("#heroTitle");ht.textContent=H.t;ht.dir=/^[A-Za-z]/.test(H.t)?"ltr":"rtl";$("#heroSub").textContent=H.s;$("#heroChip").textContent=H.c;$("#heroKicker").textContent=H.k;const b2=$("#heroBtn2");if(b2){b2.textContent=H.b2[0];b2.onclick=()=>go(H.b2[1])}const hs=$("#heroStats");if(hs)hs.style.display=H.stats?"":"none";document.title=(v==="home"?"Pubg console | تورنمنت پابجی ایران":H.t+" | Pubg console")}
 function render(){nav();heroFor(view==="register"&&me()?"tour":view);const hj=$("#heroJoinBtn");if(hj)hj.style.display=(view==="home"||view==="tour")?"":"none";$("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="players"?players():view==="squads"?squads():view==="board"?board():view==="profile"?profile():view==="register"?(me()?tour():auth()):view==="results"?results():auth();if(view==="players")renderPlayers()}
 render();setInterval(()=>{const e=$("#cd");if(e&&!document.hidden)e.innerHTML=countdownHTML()},1000);
 
