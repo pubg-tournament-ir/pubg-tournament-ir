@@ -16,6 +16,8 @@ function notifs(){const n=welcomeNotifs();
  if(!me()){n.push(["🪖 هنوز حساب نداری؟","یه حساب بساز تا توی کاستوم‌ها ثبت‌نام کنی، درخواست مپ بدی و اسکواد و دوست پیدا کنی."]);return n}
  db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن"]));
  db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).forEach(r=>n.push(["درخواست عضویت اسکواد",db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن"]));
+ Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{if(customAutoAccepted(mode,g))n.push(["✅ کاستوم خودکار تأیید شد",`${MODES[mode].name} (${g==="pc"?"PC":"کنسول"}) با ${customPeople(mode,g)} نفر بیشتر از ۱۲ درخواست گرفت و بدون تأیید مدیر قبول شد. بعد از بازی، لیدر یا یکی از بازیکن‌های حاضر حتماً عکس نتیجه را بفرستد تا اسکور اضافه شود.`])}));
+ Object.entries(db.votes||{}).reduce((a,[,c])=>(a[c]=(a[c]||0)+1,a),{});["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].forEach(c=>{if(pollAutoAccepted(c))n.push(["✅ درخواست کاستوم خودکار تأیید شد",`${c} بیشتر از ۱۲ درخواست گرفت و خودکار قبول شد؛ مدیر لازم نیست تأییدش کند.`])});
  if(db.settings.map)n.push(["مپ تورنمنت انتخاب شد",db.settings.map]);if(db.settings.start)n.push(["زمان تورنمنت",new Date(db.settings.start).toLocaleString("fa-IR")]);
  return n}
 function toast(t){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}

@@ -49,12 +49,12 @@ function tour(){const s=db.settings||{},d=s.start?new Date(s.start):null;
   <div><small>ساعت شروع</small><b>${d?d.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"—"}</b></div>
   <div><small>تاریخ برگزاری</small><b>${d?d.toLocaleDateString("fa-IR"):"به‌زودی"}</b></div></div>
  <section class="card"><h3 style="color:var(--gold)">🏆 قوانین مسابقه</h3>
-  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li></ul>
+  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم بیشتر از ۱۲ نفر درخواست بگیرد، خودکار تأیید می‌شود؛ مدیر لازم نیست تأییدش کند</li><li>📸 بعد از کاستوم، لیدر یا یکی از بازیکن‌های حاضر حتماً عکس نتیجه را بفرستد تا اسکور اضافه شود؛ بدون عکس نتیجه ثبت نمی‌شود</li></ul>
   <p class="muted small">🗺️ مپ انتخابی مدیر: <b>${esc(s.map||"هنوز انتخاب نشده")}</b></p></section>
  ${platToggle()}
  ${Object.entries(MODES).map(([k,m])=>{const regs=db.regs.filter(r=>r.mode===k&&r.platformGroup===platformFilter),people=regs.reduce((a,r)=>a+r.size,0);
   return `<section class="modeCard"><div class="mh" style="background-image:url(${MODEIMG[k]})"><h3>${m.name}</h3></div><div class="mb">
-  <p class="muted small">${m.desc} · ثبت‌شده ${people} از ${cap(k)} نفر</p>
+  <p class="muted small">${m.desc} · ثبت‌شده ${people} از ${cap(k)} نفر</p>${customStatusHTML(k)}
   <div class="bar"><i style="width:${Math.min(100,people/cap(k)*100)}%"></i></div>
   <label>تعداد نفر</label><select class="plain" id="size-${k}"><option value="1">سولو</option><option value="2">دوئو</option><option value="4">اسکواد</option></select>
   ${me()&&regs.some(r=>r.userId===meId)?`<button type="button" class="goldBtn wide" onclick="document.getElementById('mapVote')?.scrollIntoView({behavior:'smooth'})">✅ ثبت‌نام شدی — حالا جداگانه درخواست مپ بده 🗺️</button>`
@@ -144,12 +144,12 @@ function board(){const rows=rankedPlayers(lbTab);
  ${playersSection()}
  ${me()?results():""}`}
 function results(){const rows=db.scores.filter(x=>x.approved);return `
- ${me()?`<section class="card" style="margin-top:14px"><h3>📊 ثبت نتیجه خودم</h3><p class="muted small">کیل و اسیست رو خودت بنویس؛ عکس نتیجه اختیاریه ولی حتماً بفرست.</p>
+ ${me()?`<section class="card" style="margin-top:14px"><h3>📊 ثبت نتیجه خودم</h3><p class="muted small">کیل و اسیست رو بنویس؛ عکس نتیجه <b>اجباریه</b> و باید لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی بعد از کاستوم بفرسته تا اسکور اضافه بشه. بدون عکس ارسال نمی‌شه.</p>
  <label>کیل</label><input class="plain" id="kills" type="number" min="0" value="0">
  <label>اسیست</label><input class="plain" id="assists" type="number" min="0" value="0">
  <label>مرگ</label><input class="plain" id="deaths" type="number" min="0" value="0">
  <label>رتبه نهایی</label><select class="plain" id="rankPoints"><option value="50">رتبه ۱ (+۵۰)</option><option value="35">رتبه ۲ (+۳۵)</option><option value="25">رتبه ۳ (+۲۵)</option><option value="15">رتبه ۴ تا ۱۰ (+۱۵)</option><option value="5" selected>رتبه ۱۱ به بعد (+۵)</option></select>
- <label>عکس نتیجه (اختیاری، ولی حتماً بفرستید)</label><input class="plain" id="shot" type="file" accept="image/*">
+ <label>نقش فرستنده عکس</label><select class="plain" id="shotRole"><option value="leader">👑 لیدر کاستوم هستم</option><option value="player">🎮 بازیکن حاضر در کاستوم هستم</option></select><label>📸 عکس نتیجه بازی (اجباری)</label><input class="plain" id="shot" type="file" accept="image/*" required>
  <button type="button" class="goldBtn wide" onclick="submitScore()">ارسال برای مدیر</button></section>`:""}
  <section class="card"><h3>نتایج تاییدشده</h3>${rows.length?rows.map(x=>`<div class="chRow"><span><b>${esc(db.users.find(u=>u.id===x.userId)?.displayName||"بازیکن")}</b><br><span class="muted small">کیل ${x.kills} · اسیست ${x.assists} · مرگ ${x.deaths}</span></span><b style="color:var(--gold)">${x.kills*10+x.assists*4-x.deaths*2+Number(x.rankPoints||0)}</b></div>`).join(""):'<p class="muted">هنوز نتیجه‌ای ثبت نشده.</p>'}</section>`}
 
@@ -320,7 +320,7 @@ function modesPage(){const pref=me()?localStorage.getItem("pubgModePref:"+meId)|
  return `<div class="modeNeon" style="margin-bottom:13px">${[["solo","👤","Solo"],["duo","👥","Duo"],["squad","🛡️","Squad"]].map(([k,i,t],j)=>`<button type="button" class="c${j+1}" onclick="pickModePref('${k}')"><span class="ic">${i}</span>${t}${pref===k?" ✓":""}</button>`).join("")}</div>
  <div class="chips">${["tpp","fpp","ranked","casual"].map(k=>`<button type="button" class="chip ${pref===k?"sel":""}" onclick="pickModePref('${k}')">${k.toUpperCase()}${pref===k?" ✓":""}</button>`).join("")}</div>
  ${Object.entries(MODES).map(([k,m])=>`<section class="modeCard"><div class="mh" style="background-image:url(${MODEIMG[k]})"><h3>${m.name}</h3></div>
- <div class="mb"><p class="muted small">${m.desc} · ${m.maps.length} مپ</p>
+ <div class="mb"><p class="muted small">${m.desc} · ${m.maps.length} مپ</p>${customStatusHTML(k)}
  <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}${drawSection()}`}
 
 /* ===== Settings: ONE page. Every row is a button that opens its panel

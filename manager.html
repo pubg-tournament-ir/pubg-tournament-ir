@@ -18,6 +18,7 @@ Map/mode changes are code + Supabase settings; tournament map/capacity above. No
 <section class="card"><h2>🎧 پیام‌های پشتیبانی</h2><p class="muted">پیام بازیکن‌ها از بخش پشتیبانی سایت اینجا می‌آید. اگر خالی بود، جدول support_messages را در Supabase Table Editor ببین (خواندن عمومی برای امنیت بسته است).</p><div id="supportMsgs"><p class="muted">در حال خواندن…</p></div><button onclick="pullSupport()">🔄 تازه‌سازی پیام‌ها</button></section>
 <section class="card"><h2>🎬 ویدیوهای بازیکن‌ها</h2><p class="muted">ویدیوهای آپلودشده (حداکثر ۱ دقیقه). برای مخفی/حذف یک ویدیو: در Supabase ← Table Editor ← player_videos مقدار approved را false کن یا ردیف را حذف کن و فایل را از Storage ← player-videos پاک کن.</p><div id="playerVideos"><p class="muted">در حال خواندن…</p></div><button onclick="pullVideos()">🔄 تازه‌سازی ویدیوها</button></section>
 <section class="card"><h2>💬 چت سراسری</h2><p class="muted">آخرین پیام‌های چت سراسری. برای مخفی/حذف پیام: در Supabase ← Table Editor ← global_chat_messages مقدار approved را false کن یا ردیف را حذف کن.</p><div id="chatMsgs"><p class="muted">در حال خواندن…</p></div><button onclick="pullChat()">🔄 تازه‌سازی چت</button></section>
+<section class="card"><h2>✅ تأیید خودکار کاستوم و 📸 عکس نتیجه</h2><p class="muted">هر کاستوم (هر مود، کنسول و PC جدا) که <b>بیشتر از ۱۲ نفر</b> درخواست/ثبت‌نام بگیرد، در سایت <b>خودکار تأیید</b> می‌شود و مدیر لازم نیست قبولش کند. بعد از کاستوم، <b>لیدر کاستوم یا یکی از بازیکن‌های حاضر در بازی حتماً باید عکس نتیجه را بفرستد</b> تا اسکور اضافه شود؛ نتیجه بدون عکس در سایت ارسال نمی‌شود و نباید تأیید شود.</p><div id="autoCustoms"></div></section>
 <section class="card"><h2>🎲 قرعه‌کشی دثمچ و 🔭 کاستوم اسنایپر</h2><p class="muted">اسکوادهای واردشده به قرعه‌کشی دثمچ در Supabase ← Table Editor ← deathmatch_draw_entries هستن؛ برای حذف یک اسکواد ردیفش را پاک کن و برای ریست قرعه، seed در deathmatch_draw_state را عوض کن. ثبت‌نام کاستوم Sniper مثل بقیه مودها در registrations با mode=sniper می‌آید. چت صوتی اسکواد ضبط نمی‌شود و از پنل قابل شنیدن نیست.</p></section>
 <section class="card"><h2>🛡️ چت اسکوادها (خصوصی)</h2><p class="muted">چت هر اسکواد خصوصیه و فقط اعضای همان اسکواد می‌بیننش؛ از این پنل خوانده نمی‌شه. برای مخفی/حذف پیام: در Supabase ← Table Editor ← squad_chat_messages مقدار approved را false کن یا ردیف را حذف کن. رهبر هر اسکواد هم می‌تونه پیام‌های اسکواد خودش رو حذف کنه.</p></section>
 <section class="card"><h2>📊 Reports · گزارش‌ها</h2><div id="reports"></div></section><div id="data"></div><p><button onclick="backup()">دانلود فایل بک‌آپ سایت</button> <a class="btn" href="./">بازگشت به سایت</a></p></section></main>
@@ -28,12 +29,12 @@ let db=JSON.parse(localStorage.getItem("pubgTournamentDB")||"null")||{users:[],r
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function check(){if(await sha(document.getElementById("pw").value)===H){sessionStorage.setItem("mgr","1");show()}else document.getElementById("err").textContent="رمز اشتباهه"}
 function save(){localStorage.setItem("pubgTournamentDB",JSON.stringify(db))}
-function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderMapVotes();renderReports()}
+function show(){document.getElementById("gate").style.display="none";document.getElementById("panel").style.display="block";document.getElementById("start").value=db.settings.start||"";document.getElementById("map").value=db.settings.map||"";document.getElementById("battleCap").value=db.settings.battleCap||32;renderData();renderMapVotes();renderReports();renderAutoCustoms()}
 function saveSettings(){db.settings={start:document.getElementById("start").value,map:document.getElementById("map").value,battleCap:+document.getElementById("battleCap").value};save();alert("ذخیره شد")}
 function nameOf(id){return esc(db.users.find(u=>u.id===id)?.displayName||"بازیکن")}
 function renderData(){document.getElementById("data").innerHTML=`<h2>ثبت‌نام‌کنندگان</h2>${db.users.map(u=>`<p>${esc(u.displayName)} · ${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · درخواست مپ: ${esc(u.mapReq?u.mapReq.mode+" / "+u.mapReq.map:"-")}</p>`).join("")||'<p class="muted">کسی نیست.</p>'}
 <h2>ثبت‌نام تورنمنت‌ها</h2>${db.regs.map(r=>`<p>${nameOf(r.userId)} · ${esc(r.mode)} · ${esc(r.platformGroup)} · ${r.size} نفر</p>`).join("")||'<p class="muted">ثبت‌نامی نیست.</p>'}
-<h2>نتایج منتظر تأیید</h2>${db.scores.map((s,i)=>`<div class="card"><p>${nameOf(s.userId)} · کیل ${s.kills} · اسیست ${s.assists} · مرگ ${s.deaths} · رتبه ${s.rankPoints} · ${s.approved?"تأیید شده":"منتظر"}</p>${s.photo?`<img src="${s.photo}">`:""}<p><button onclick="approve(${i},true)">تأیید</button> <button onclick="approve(${i},false)">رد</button></p></div>`).join("")||'<p class="muted">نتیجه‌ای نیست.</p>'}
+<h2>نتایج منتظر تأیید</h2>${db.scores.map((s,i)=>`<div class="card"><p>${nameOf(s.userId)} · کیل ${s.kills} · اسیست ${s.assists} · مرگ ${s.deaths} · رتبه ${s.rankPoints} · ${s.approved?"تأیید شده":"منتظر"} · ${s.photoRole==="leader"?"👑 فرستنده: لیدر کاستوم":s.photoRole==="player"?"🎮 فرستنده: بازیکن حاضر در کاستوم":"فرستنده عکس مشخص نیست"} · ${s.photo?"📸 عکس نتیجه دارد":"⚠️ بدون عکس نتیجه — قابل تأیید نیست"}</p>${s.photo?`<img src="${s.photo}">`:""}<p><button ${s.photo?"":"disabled"} onclick="approve(${i},true)">تأیید</button> <button onclick="approve(${i},false)">رد</button></p></div>`).join("")||'<p class="muted">نتیجه‌ای نیست.</p>'}
 <h2>اسکوادها</h2>${db.squads.map(s=>`<p>${esc(s.name)} · ${s.members.length}/4 · کد ${esc(s.code)}</p>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}`}
 async function saveChallenge(){const title=document.getElementById("chTitle").value.trim(),desc=document.getElementById("chDesc").value.trim(),date=document.getElementById("chDate").value||new Date().toISOString().slice(0,10);
  if(!title)return alert("عنوان چالش را بنویس");
@@ -43,7 +44,7 @@ async function saveChallenge(){const title=document.getElementById("chTitle").va
   const{error}=await sb.from("daily_challenges").insert({challenge_date:date,title,description:desc});
   if(!error)msg="✅ در Supabase ذخیره و منتشر شد."}}catch(e){}
  document.getElementById("chMsg").textContent=msg;renderReports()}
-const MODE_NAMES={deathmatch:"Deathmatch",instate:"Instate Battle Royale",battle:"Battle Royale"};
+const MODE_NAMES={deathmatch:"Deathmatch",instate:"Instate Battle Royale",battle:"Battle Royale",sniper:"Sniper"};
 function mapVoteTally(){const t={};db.users.forEach(u=>{const r=u.mapReq;if(!r?.map||!r?.mode)return;
  if(!db.regs.some(x=>x.userId===u.id&&x.mode===r.mode))return;
  const k=r.mode+"|"+r.map;t[k]=(t[k]||0)+1});
@@ -56,13 +57,16 @@ function renderMapVotes(){const el=document.getElementById("mapVotes");if(!el)re
   <span>${i===0?"👑 ":""}<b>${esc(x.map)}</b> <span class="muted">· ${esc(MODE_NAMES[x.mode]||x.mode)}</span>${i===0?' <b style="color:#c2410c">— بیشترین درخواست، خودکار انتخاب شد</b>':""}</span>
   <span><span class="n">${x.n} رأی</span> <button onclick="pickMap('${esc(x.map)}')">${input.value===x.map?"✓ انتخاب شده":"انتخاب این مپ"}</button></span></div>`).join("")
   :'<p class="muted">هنوز درخواست مپی از بازیکن‌های ثبت‌نام‌کرده نرسیده.</p>'}
+function renderAutoCustoms(){const el=document.getElementById("autoCustoms");if(!el)return;
+ const rows=Object.keys(MODE_NAMES).flatMap(mode=>["console","pc"].map(g=>{const n=db.regs.filter(r=>r.mode===mode&&r.platformGroup===g).reduce((a,r)=>a+(Number(r.size)||0),0);return{mode,g,n,ok:n>12}}));
+ el.innerHTML=rows.map(x=>`<div class="voteRow ${x.ok?"top":""}"><span>${x.ok?"✅":"⏳"} <b>${esc(MODE_NAMES[x.mode])}</b> <span class="muted">· ${x.g==="pc"?"PC":"کنسول"}</span></span><span class="n">${x.n} نفر${x.ok?" — خودکار تأیید شد":" — "+(13-x.n)+" نفر تا تأیید خودکار"}</span></div>`).join("")}
 function renderReports(){const el=document.getElementById("reports");if(!el)return;
  const approved=db.scores.filter(s=>s.approved).length,pending=db.scores.length-approved;
  el.innerHTML=`<p>Users · کاربران: <b>${db.users.length}</b> · Squads: <b>${db.squads.length}</b> · Registrations: <b>${db.regs.length}</b><br>
  Results approved · نتایج تاییدشده: <b>${approved}</b> · Pending · منتظر: <b>${pending}</b><br>
  Top map · مپ پررأی: <b>${esc(mapVoteTally()[0]?.map||"-")}</b> (${mapVoteTally()[0]?.n||0} رأی)<br>
  Console players: <b>${db.users.filter(u=>u.platform!=="PC").length}</b> · PC players: <b>${db.users.filter(u=>u.platform==="PC").length}</b></p>`}
-function approve(i,ok){db.scores[i].approved=ok;save();renderData()}
+function approve(i,ok){if(ok&&!db.scores[i].photo)return alert("بدون عکس نتیجه اسکور اضافه نمی‌شود؛ لیدر کاستوم یا یکی از بازیکن‌های حاضر باید عکس نتیجه را بفرستد.");db.scores[i].approved=ok;save();renderData()}
 function backup(){const safe=JSON.parse(JSON.stringify(db));safe.users.forEach(u=>{delete u.username;delete u.passHash});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}));a.download="pubg-tournament-backup.json";a.click()}
 async function pullShared(){try{if(!window.supabase||!window.PUBG_CONFIG?.supabaseUrl)return;const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
 const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
@@ -71,7 +75,7 @@ const[profiles,regs,squads,members,scores,settings]=settled.map(r=>r.status==="f
 db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id,mapReq:p.map_req})),
 regs:regs.map(r=>({userId:r.user_id,mode:r.mode,platformGroup:r.platform_group,size:r.size})),
 squads:squads.map(x=>({name:x.name,code:x.code,members:members.filter(m=>m.squad_id===x.id)})),
-scores:scores.map(x=>({userId:x.user_id,kills:x.kills,assists:x.assists,deaths:x.deaths,rankPoints:x.rank_points,photo:x.photo_url,approved:x.approved})),
+scores:scores.map(x=>({userId:x.user_id,kills:x.kills,assists:x.assists,deaths:x.deaths,rankPoints:x.rank_points,photo:x.photo_url,photoRole:x.submitted_by_role||"",approved:x.approved})),
 settings:settings[0]?{start:(settings[0].start_at||"").slice(0,16),map:settings[0].map||"",battleCap:settings[0].battle_cap}:{}};
 if(document.getElementById("panel").style.display!=="none")show()}catch(e){console.warn(e)}}
 async function pullSupport(){const el=document.getElementById("supportMsgs");if(!el)return;
