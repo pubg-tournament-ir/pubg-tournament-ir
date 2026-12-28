@@ -1,0 +1,123 @@
+/* Screens layer — exactly the user's reference sheet: phone screens, black,
+   gold + RGB neon (blue/purple/pink/green), rounded cards, yellow pills. */
+:root{--gold:#ffc400;--gold2:#ffdf6b;--ink:#05060a;--panel:#0a0f1e;--panel2:#0d1428;
+--rgb:linear-gradient(90deg,#00c2ff,#7c4dff,#ff2e88,#ffc400,#00e676,#00c2ff)}
+html{background:#000}
+body{max-width:560px;margin:0 auto!important;background:
+ radial-gradient(420px 260px at 100% 0,#7c4dff33,transparent 65%),
+ radial-gradient(420px 300px at 0 30%,#00c2ff26,transparent 65%),
+ radial-gradient(420px 300px at 100% 75%,#ff2e8822,transparent 65%),var(--ink)!important;
+ padding-bottom:96px;box-shadow:0 0 0 1px #ffffff14,0 0 44px #7c4dff33}
+body:before{content:"";position:fixed;inset:0;max-width:560px;margin:auto;pointer-events:none;z-index:90;
+ border:2px solid transparent;border-radius:0;
+ background:linear-gradient(#0000,#0000) padding-box,var(--rgb) border-box;
+ -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.85}
+.wrap,.topbar,.tabbar,.platToggle,.searchRow{max-width:560px!important}
+.wrap{padding:0 12px!important}
+/* top bar like sheet: daily pill + PUBG brand + bell */
+.topbar{position:sticky;top:0;z-index:60;background:#05060ae8!important;backdrop-filter:blur(14px);
+ border-bottom:1px solid #ffffff14;padding:10px 12px!important}
+.brandEn{color:#fff!important;font-weight:900;letter-spacing:.5px}
+.brandEn small{color:var(--gold)!important;letter-spacing:2px}
+.dailyBtn{border:1.5px solid transparent!important;border-radius:12px!important;color:#ffd36b!important;
+ background:linear-gradient(#141021,#141021) padding-box,var(--rgb) border-box!important;box-shadow:0 0 16px #ff2e8844}
+.bellBtn{border-radius:12px!important;background:#10162a!important;border:1px solid #ffffff26!important}
+/* Console / PC toggle: gold active pill */
+.platToggle{background:#0a0f1e!important;border:1px solid #ffffff1f;border-radius:16px;margin:10px 12px 0;padding:5px}
+.platToggle button{border-radius:12px!important;color:#cfe0f5}
+.platToggle button.on{background:linear-gradient(180deg,var(--gold2),var(--gold))!important;color:#111!important;
+ box-shadow:0 6px 22px #ffc40055;font-weight:900}
+.searchRow{padding:10px 12px 0}
+.searchRow input,.card input,.card select,.card textarea{border-radius:14px!important;background:#0a101f!important;
+ border:1px solid #ffffff2a!important;color:#fff;padding:14px 16px!important}
+.searchRow input:focus,.card input:focus,.card select:focus{border-color:#00c2ff!important;box-shadow:0 0 0 2px #00c2ff44,0 0 18px #7c4dff55;outline:none}
+/* hero = rounded banner card inside the phone screen */
+.hero{margin:12px;border-radius:22px;overflow:hidden;min-height:400px!important;
+ border:1.5px solid transparent;background-clip:padding-box;box-shadow:0 18px 44px #000c,0 0 26px #7c4dff33}
+.hero.sub{min-height:210px!important}
+.hero .wrap{padding:18px!important}
+.hero h1{font-size:38px!important;color:#fff;text-shadow:0 3px 18px #000,0 0 26px #ffc40066}
+.hero h1 .goldLine{color:var(--gold);display:block}
+.heroSub{color:#e8eefc!important;text-shadow:0 2px 10px #000}
+.chip{border-radius:999px!important;clip-path:none!important;background:#000a!important;border:1px solid var(--gold)!important;color:var(--gold2)!important}
+.platforms{color:var(--gold2)!important}
+.heroCd{background:#00000088;border:1px solid #ffffff2a;border-radius:16px;padding:10px 14px;backdrop-filter:blur(6px)}
+.heroCd b{color:#fff;font-size:26px;letter-spacing:2px}
+.btn{background:linear-gradient(180deg,var(--gold2),var(--gold))!important;color:#111!important;border-radius:999px!important;
+ clip-path:none!important;font-weight:900;box-shadow:0 10px 26px #ffc4004d;padding:14px 26px!important}
+.btn2{border-radius:999px!important;clip-path:none!important;background:#0d1428e6!important;border:1px solid #00c2ff66!important;color:#fff!important}
+.btn2.sel{background:linear-gradient(180deg,var(--gold2),var(--gold))!important;color:#111!important;border-color:var(--gold)!important}
+/* sticky RGB tab menu under banner */
+.tabbar{top:64px!important;margin:0 12px;border-radius:16px;padding:6px;
+ border:1.5px solid transparent;background:linear-gradient(#070a16f2,#070a16f2) padding-box,var(--rgb) border-box!important;
+ box-shadow:0 12px 30px #000a,0 0 20px #00c2ff33}
+.tabBtn{border-radius:12px!important;color:#dbe7ff!important;min-width:86px!important}
+.tabBtn.on{background:linear-gradient(180deg,var(--gold2),var(--gold))!important;color:#111!important;font-weight:900;box-shadow:0 6px 18px #ffc40055}
+.stats{border-radius:18px!important;clip-path:none!important;background:var(--panel)!important;border:1px solid #ffffff1f!important;margin:12px!important}
+.stat b{color:var(--gold)!important}
+/* cards: dark navy, neon edge, rounded like every screen in sheet */
+.card,.specCard,.mockSec,.newsCard,.lobbyCard{border-radius:20px!important;clip-path:none!important;
+ background:linear-gradient(165deg,var(--panel2),#070b16)!important;border:1px solid #ffffff1e!important;
+ box-shadow:0 14px 34px #0009,inset 0 1px 0 #ffffff14;position:relative}
+.card:before,.specCard:before{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:20px 20px 0 0;background:var(--rgb);opacity:.9}
+.card h2,.mockHead h2{color:#fff}
+.grid,.specGrid{grid-template-columns:1fr!important}
+@media(min-width:480px){.specGrid{grid-template-columns:1fr 1fr!important}}
+/* screen title bar (inner screens) */
+.screenHead{display:flex;align-items:center;gap:12px;margin:14px 2px 4px}
+.screenHead .back{width:40px;height:40px;border-radius:12px;border:1px solid #ffffff2a;background:#0d1428;color:#fff;font-size:18px;cursor:pointer}
+.screenHead h2{margin:0;font-size:24px;font-weight:900;color:#fff}
+.screenHead .sp{flex:1}
+/* segmented pills (leaderboard عمومی/هفتگی/ماهانه, friends tabs, maps/modes) */
+.segTabs{display:flex;gap:8px;background:#0a0f1e;border:1px solid #ffffff1c;border-radius:16px;padding:5px;margin:12px 0}
+.segTabs button{flex:1;border:0;border-radius:12px;padding:11px 6px;background:transparent;color:#cfe0f5;font-weight:800;cursor:pointer}
+.segTabs button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#111;box-shadow:0 6px 18px #ffc4004d}
+/* leaderboard rows like sheet */
+.lbWrap{border-radius:18px!important;border:1px solid #ffffff22!important}
+table.lb{background:#070b16!important;min-width:0!important}
+table.lb th{color:var(--gold)!important;background:#0d1428!important}
+table.lb td{border-bottom:1px solid #ffffff12!important;color:#eef3ff}
+table.lb tr:nth-child(2) td{color:var(--gold2);font-weight:900}
+.boardRow,.friendRow{border-radius:16px!important;background:#0a101f!important;border:1px solid #ffffff1a!important}
+/* friends / players */
+.friendRow .avatar,.avatar{border:2px solid transparent;border-radius:50%;
+ background:linear-gradient(#0a101f,#0a101f) padding-box,var(--rgb) border-box}
+/* squad emblem + profile rings */
+.emblem{text-align:center;padding:26px 16px;background:
+ radial-gradient(300px 180px at 50% 0,#ffc40033,transparent 70%),linear-gradient(165deg,#131a33,#070b16)!important}
+.emblem .wings{font-size:54px;filter:drop-shadow(0 0 18px #ffc40088)}
+.emblem h2{letter-spacing:2px}
+.ringStats{display:flex;justify-content:center;gap:18px;margin:14px 0}
+.ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;text-align:center;
+ border:3px solid transparent;background:linear-gradient(#0a101f,#0a101f) padding-box,var(--rgb) border-box}
+.ring b{font-size:20px;color:#fff}.ring span{display:block;font-size:11px;color:#9fb0c3}
+/* settings rows like sheet */
+.setRow{display:flex;align-items:center;gap:12px;padding:15px 4px;border-bottom:1px solid #ffffff12;color:#eef3ff}
+.setRow .sp{flex:1}.setRow .ic{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#101a33;border:1px solid #ffffff1f}
+.switch{width:52px;height:30px;border-radius:999px;border:1px solid #ffffff33;background:#1a2340;position:relative;cursor:pointer;flex:none}
+.switch:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.25s}
+.switch.on{background:linear-gradient(90deg,#00c2ff,#7c4dff)}
+.switch.on:after{transform:translateX(-22px)}
+.logoutBtn{width:100%;margin-top:16px;padding:15px;border-radius:14px;border:1px solid #ff2e8866;
+ background:linear-gradient(180deg,#3a0d1e,#22060f);color:#ff8fab;font-weight:900;cursor:pointer}
+/* daily challenge cards + map cards */
+.dailyCards{grid-template-columns:repeat(3,1fr)!important;gap:9px!important}
+.dailyCard{border-radius:16px!important;background:linear-gradient(165deg,#101a33,#070b16)!important;border:1px solid #ffffff20!important}
+.mapMini,.mapCard{border-radius:16px!important;overflow:hidden;border:1px solid #ffffff22}
+.mapMini:first-child{border-color:var(--gold);box-shadow:0 0 18px #ffc40055}
+.modeMini{border-radius:16px!important}
+.noPrize{border-radius:16px!important;border:1px solid #ffc40055!important;background:linear-gradient(160deg,#1c1507,#0d0a04)!important}
+.trophyBig{text-align:center;font-size:74px;filter:drop-shadow(0 0 26px #ffc400aa);margin:6px 0}
+.rules li{margin:8px 0;color:#dbe7ff}.rules{list-style:none;padding:0}
+.rules li:before{content:"✓ ";color:#00e676;font-weight:900}
+.detailGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
+.detailGrid div{background:#0a101f;border:1px solid #ffffff1c;border-radius:14px;padding:12px 6px;text-align:center}
+.detailGrid b{display:block;color:#fff}.detailGrid span{font-size:12px;color:#9fb0c3}
+/* bottom nav: black bar, gold active, 5 items like sheet */
+#nav{max-width:560px;margin:auto;left:0;right:0;background:#04050aeF!important;backdrop-filter:blur(14px);
+ border-top:1.5px solid transparent;border-image:var(--rgb) 1;box-shadow:0 -12px 34px #000c}
+#nav button{color:#aebdd6!important}
+#nav button.on{color:var(--gold)!important}
+#nav button .ic{font-size:21px}
+#navPill{background:#ffc40022!important;border-radius:14px!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
