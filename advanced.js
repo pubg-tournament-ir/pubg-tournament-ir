@@ -18,17 +18,96 @@ function globalSearch(q){q=q.trim().toLowerCase();if(!q)return closePanel();
 function newsHTML(){return `<section class="card" aria-label="اخبار و اطلاعیه‌ها"><h2>📰 اخبار و اطلاعیه‌های جامعه پابجی ایران</h2><div class="newsGrid">${NEWS.map(([t,d,img])=>`<article class="newsCard"><img src="${img}" alt="" loading="lazy"><h3>${t}</h3><p class="muted">${d}</p></article>`).join("")}</div></section>`}
 function bracketHTML(){const sq=[...db.squads];const pairs=[];for(let i=0;i<sq.length;i+=2)pairs.push([sq[i],sq[i+1]]);
  return `<section class="card" aria-label="براکت تورنمنت"><h2>🏆 براکت تورنمنت <span class="liveDot" aria-label="زنده"></span></h2>${pairs.length?`<div class="bracket">${pairs.map(([a,b],i)=>`<div><h3>مسابقه ${i+1}</h3><div class="match"><b>${esc(a.name)}</b><div class="vs">VS</div><b>${b?esc(b.name):"استراحت / منتظر حریف"}</b></div></div>`).join("")}</div>`:'<p class="muted">هنوز اسکوادی ثبت نشده؛ براکت بعد از ساخت اسکوادها خودکار ساخته می‌شود.</p>'}</section>`}
-function liveBoardHTML(){const rows=[...db.users].sort((a,b)=>scoreOf(b.id)-scoreOf(a.id)).slice(0,5);
- return `<section class="card"><h2><span class="liveDot"></span> لیدربورد زنده</h2>${rows.map((u,i)=>`<div class="boardRow"><span>${["🥇","🥈","🥉","🎖️","🎖️"][i]} <b>${esc(u.displayName)}</b> <span class="muted small">${esc(u.platform)}</span></span><b>${scoreOf(u.id)} ⭐</b></div>`).join("")||'<p class="muted">هنوز امتیازی نیست.</p>'}</section>`}
-const _home=home;home=function(){return newsHTML()+liveBoardHTML()+bracketHTML()+_home()};
+function liveBoardHTML(){const rows=db.users.filter(u=>groupOf(u)===platformFilter).sort((a,b)=>scoreOf(b.id)-scoreOf(a.id)).slice(0,5);
+ return `<section class="card"><h2><span class="liveDot"></span> لیدربورد زنده ${platformFilter==="pc"?"PC":"کنسول"}</h2>${rows.map((u,i)=>`<div class="boardRow"><span>${["🥇","🥈","🥉","🎖️","🎖️"][i]} <b>${esc(u.displayName)}</b> <span class="muted small">${esc(u.platform)}</span></span><b>${scoreOf(u.id)} ⭐</b></div>`).join("")||'<p class="muted">هنوز امتیازی نیست.</p>'}</section>`}
+const _home=home;home=function(){return _home()+newsHTML()+liveBoardHTML()+bracketHTML()};
 const _tour=tour;tour=function(){return bracketHTML()+_tour()};
 const _board=board;board=function(){return liveBoardHTML()+_board()};
+/* ===== PUBG hub: daily challenges (top-right) + community features =====
+   Structure inspired by clan-site layouts (sticky menu, tabs, scannable
+   cards, recruiting rows, stat cards) — original PUBG content, no prizes. */
+const DAILY_POOL=[
+["🎯","شکارچی هدشات","با هدشات دشمن‌ها را از پا دربیاور",5,"هدشات"],
+["💥","ماشین کیل","در Deathmatch کیل بگیر",15,"کیل"],
+["🍗","شام مرغی","یک مچ Battle Royale را اول شو (Winner Winner)",1,"برد"],
+["🪂","فرود داغ","در یک نقطه شلوغ و معروف مپ فرود بیا و زنده بیرون بیا",2,"فرود"],
+["📦","شکار ایردراپ","از ایردراپ (Air Drop) لوت بردار",1,"ایردراپ"],
+["🤝","رفیق واقعی","هم‌تیمی ناک‌شده‌ات را ریوایو کن",3,"ریوایو"],
+["🔭","تک‌تیرانداز","از فاصله دور با اسنایپر/DMR کیل بگیر",3,"کیل دور"],
+["🚗","راننده جنگی","با وسیله نقلیه از زون فرار کن و به دایره امن برس",2,"بار"],
+["💣","نارنجک‌باز","با نارنجک یا مولوتوف دشمن را ناک کن",2,"ناک"],
+["🛡️","زنده‌ماندن","تا ۱۰ نفر آخر یک مچ Battle Royale زنده بمان",2,"مچ"],
+["🔫","بدون اسکوپ","بدون اسکوپ (Iron Sight) کیل بگیر",4,"کیل"],
+["🏚️","پاک‌سازی خانه","یک ساختمان را کامل پاک‌سازی کن",3,"ساختمان"],
+["⚔️","دوئل نزدیک","با شات‌گان از نزدیک کیل بگیر",4,"کیل"],
+["🧭","مپ‌خوان","در سه مپ مختلف بازی کن",3,"مپ"]];
+const dailyDate=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function todaysChallenges(){let h=0;for(const c of dailyDate())h=(h*31+c.charCodeAt(0))>>>0;const idx=DAILY_POOL.map((_,i)=>i);
+ for(let i=idx.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[idx[i],idx[j]]=[idx[j],idx[i]]}
+ return idx.slice(0,3).map(i=>DAILY_POOL[i])}
+const dailyStoreKey=()=>"pubgDaily:"+(meId||"guest")+":"+dailyDate();
+function dailyProg(){try{return JSON.parse(localStorage.getItem(dailyStoreKey())||"{}")}catch(e){return{}}}
+function dailyDoneCount(){const p=dailyProg();return todaysChallenges().filter((c,i)=>(p[i]||0)>=c[3]).length}
+function dailyStreak(){try{return JSON.parse(localStorage.getItem("pubgDailyStreak:"+(meId||"guest"))||"{}").count||0}catch(e){return 0}}
+function bumpDaily(i,d){const p=dailyProg(),c=todaysChallenges()[i];p[i]=Math.max(0,Math.min(c[3],(p[i]||0)+d));
+ localStorage.setItem(dailyStoreKey(),JSON.stringify(p));
+ if(dailyDoneCount()===3){const k="pubgDailyStreak:"+(meId||"guest");let s={};try{s=JSON.parse(localStorage.getItem(k)||"{}")}catch(e){}
+  if(s.last!==dailyDate()){const y=new Date(Date.now()-864e5),yd=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
+   s={count:s.last===yd?(s.count||0)+1:1,last:dailyDate()};localStorage.setItem(k,JSON.stringify(s));toast("🍗 هر سه چالش امروز کامل شد!")}}
+ syncDaily();showDaily()}
+function dailyRows(){const p=dailyProg();return todaysChallenges().map((c,i)=>{const n=Math.min(p[i]||0,c[3]),done=n>=c[3];
+ return `<div class="match dailyRow${done?" done":""}"><div class="row between"><b>${c[0]} ${c[1]} ${done?"✅":""}</b><span class="dailyCount">${n} / ${c[3]} ${c[4]}</span></div>
+ <p class="muted small">${c[2]}</p><div class="pollBar"><div class="pollFill" style="width:${Math.round(n/c[3]*100)}%"></div></div>
+ <div class="row" style="margin-top:10px"><button class="btn" onclick="bumpDaily(${i},1)" ${done?"disabled":""}>+۱ انجام شد</button>${n?`<button class="btn2" onclick="bumpDaily(${i},-1)">−۱</button>`:""}</div></div>`}).join("")}
+function showDaily(){showPanel(`<h2>🎯 چالش‌های روزانه پابجی</h2><p class="muted">سه چالش تازه هر روز؛ پیشرفتت همین‌جا روی گوشی‌ات ثبت می‌شود. بدون جایزه، فقط برای تفریح و رکورد شخصی. 🔥 روزهای پیاپی: <b>${dailyStreak()}</b></p>${dailyRows()}<p class="muted small">چالش‌های فردا نیمه‌شب عوض می‌شوند.</p>`)}
+function dailyHTML(){return `<section class="card" aria-label="چالش‌های روزانه"><div class="row between"><h2>🎯 چالش‌های روزانه</h2><span class="pill">${dailyDoneCount()} از ۳ کامل · 🔥 ${dailyStreak()} روز پیاپی</span></div>${dailyRows()}<p class="muted small">بدون جایزه — فقط افتخار و رکورد شخصی.</p></section>`}
+function syncDaily(){const b=$("#dailyBadge");if(!b)return;const left=3-dailyDoneCount();b.textContent=left;b.style.display=left?"flex":"none"}
+const rankOf=s=>s>=500?["👑","Conqueror"]:s>=300?["💎","Ace"]:s>=180?["🏅","Crown"]:s>=100?["🥇","Diamond"]:s>=50?["🥈","Platinum"]:s>=20?["🥉","Gold"]:["🎖️","Silver"];
+function lobbyHTML(){const open=db.squads.filter(s=>s.members.length<4).length;
+ const fills=Object.entries(MODES).map(([k,m])=>{const cap=k==="battle"?Number(db.settings.battleCap||32):m.cap;
+  const people=db.regs.filter(r=>r.mode===k).reduce((a,r)=>a+r.size,0);
+  return `<div class="pollOpt"><div class="row between"><span>${k==="deathmatch"?"💥":k==="instate"?"⚔️":"🪂"} <b>${m.name}</b></span><span class="muted">${people} / ${cap} نفر</span></div><div class="capBar"><div class="capFill" style="width:${Math.min(100,cap?people/cap*100:0)}%"></div></div></div>`}).join("");
+ return `<section class="card" aria-label="وضعیت لابی"><h2>🪖 وضعیت لابی تورنمنت</h2>
+ <div class="lobbyGrid"><div class="lobbyStat"><b>${db.users.length}</b><span>بازیکن</span></div><div class="lobbyStat"><b>${db.squads.length}</b><span>اسکواد</span></div><div class="lobbyStat"><b>${open}</b><span>اسکواد با جای خالی</span></div><div class="lobbyStat"><b>${db.regs.length}</b><span>ثبت‌نام</span></div></div>
+ ${fills}<p class="muted small">🗺️ مپ انتخابی مدیر: <b>${esc(db.settings.map||"هنوز انتخاب نشده")}</b>${db.settings.start?" · 🕘 شروع: <b>"+new Date(db.settings.start).toLocaleString("fa-IR")+"</b>":""}</p></section>`}
+function recruitingHTML(){const open=db.squads.filter(s=>s.members.length<4);
+ return `<section class="card" aria-label="اسکوادهای در حال عضوگیری"><h2>🛡️ اسکوادهای در حال عضوگیری</h2>
+ ${open.map(s=>`<div class="boardRow"><span class="row"><img class="avatar" style="width:44px;height:44px" src="${s.logo||"bg.webp"}" alt=""><span><b>${esc(s.name)}</b><br><span class="muted small">${s.members.length}/4 عضو · ${4-s.members.length} جای خالی</span></span></span>
+ ${me()&&!s.members.includes(meId)?`<button class="btn2" onclick="squadJoinReq('${s.id}')">درخواست عضویت</button>`:me()?"<span class='pill'>عضو هستی</span>":`<button class="btn2" onclick="go('auth')">ورود</button>`}</div>`).join("")||'<p class="muted">فعلاً اسکوادی جای خالی ندارد؛ اسکواد خودت را بساز.</p>'}
+ <button class="btn2" onclick="go('squads')">همه اسکوادها</button></section>`}
+function fraggersHTML(){const agg={};db.scores.filter(s=>s.approved).forEach(s=>{const a=agg[s.userId]||(agg[s.userId]={k:0,a:0});a.k+=s.kills;a.a+=s.assists});
+ const top=(key,label,icon)=>Object.entries(agg).sort((x,y)=>y[1][key]-x[1][key]).slice(0,3)
+  .map(([id,v],i)=>`<div class="boardRow"><span>${["🥇","🥈","🥉"][i]} <b>${esc(db.users.find(u=>u.id===id)?.displayName||"بازیکن")}</b></span><b>${icon} ${v[key]} ${label}</b></div>`).join("");
+ const mp={};db.users.forEach(u=>{if(u.mapReq?.map)mp[u.mapReq.map]=(mp[u.mapReq.map]||0)+1});
+ const pop=Object.entries(mp).sort((a,b)=>b[1]-a[1]).slice(0,5),max=pop[0]?.[1]||1;
+ return `<section class="card" aria-label="آمار پابجی"><h2>🔥 آمار میدان نبرد</h2>
+ <h3>💀 بیشترین کیل</h3>${top("k","کیل","💀")||'<p class="muted">هنوز نتیجه تاییدشده‌ای نیست.</p>'}
+ <h3>🤝 بیشترین اسیست</h3>${top("a","اسیست","🤝")||'<p class="muted">هنوز نتیجه تاییدشده‌ای نیست.</p>'}
+ <h3>🗺️ محبوب‌ترین مپ‌های درخواستی</h3>${pop.map(([m,n])=>`<div class="pollOpt"><div class="row between"><b>${esc(m)}</b><span class="muted">${n} درخواست</span></div><div class="pollBar"><div class="pollFill" style="width:${Math.round(n/max*100)}%"></div></div></div>`).join("")||'<p class="muted">هنوز درخواست مپی ثبت نشده.</p>'}</section>`}
+const WEAPONS=["M416","AKM","Kar98k","AWM","S686","UMP45","Mini 14","Beryl M762","SCAR-L","DP-28","Groza","S12K","Vector","SLR"];
+const ATTACH=["Compensator","Vertical Foregrip","Extended Mag","Suppressor","Cheek Pad","Bullet Loops","Tactical Stock"];
+const SCOPES=["Red Dot","Holographic","2x","3x","4x","6x","8x"];
+function spinLoadout(){const r=a=>a[Math.floor(Math.random()*a.length)],m=r(MAPDATA),e=$("#loadoutOut");if(!e)return;
+ e.innerHTML=`<div class="loadoutGrid"><div class="lobbyStat"><b>🔫</b><span>${r(WEAPONS)} + ${r(WEAPONS)}</span></div>
+ <div class="lobbyStat"><b>🔭</b><span>اسکوپ ${r(SCOPES)}</span></div><div class="lobbyStat"><b>🧩</b><span>${r(ATTACH)}</span></div>
+ <div class="lobbyStat"><b>🪂</b><span>${m[0]} — ${esc(m[4].split("،")[0])}</span></div></div>`}
+function loadoutHTML(){return `<section class="card" aria-label="لوداوت و نقطه فرود شانسی"><h2>🎲 لوداوت و فرود شانسی</h2>
+ <p class="muted">نمی‌دونی کجا فرود بیای و چی برداری؟ بزن تا شانس تصمیم بگیره.</p><div id="loadoutOut"></div>
+ <p style="margin-top:12px"><button class="btn" onclick="spinLoadout()">🎲 بچرخون</button></p></section>`}
+function killfeedHTML(){const rows=db.scores.filter(s=>s.approved).slice(-6).reverse();
+ return `<section class="card" aria-label="فید نتایج"><h2>📡 فید آخرین نتایج</h2>
+ ${rows.map(x=>`<div class="boardRow"><span>💀 <b>${esc(db.users.find(u=>u.id===x.userId)?.displayName||"بازیکن")}</b> <span class="muted small">${x.kills} کیل · ${x.assists} اسیست · ${x.deaths} مرگ</span></span><b>${x.kills*10+x.assists*4-x.deaths*2+Number(x.rankPoints||0)} ⭐</b></div>`).join("")||'<p class="muted">هنوز نتیجه‌ای در فید نیست؛ اولین نفر باش.</p>'}</section>`}
+const _home2=home;home=function(){return _home2()+dailyHTML()+lobbyHTML()+recruitingHTML()+loadoutHTML()+killfeedHTML()};
+const _board2=board;board=function(){return _board2()+fraggersHTML()};
+const _squads=squads;squads=function(){return recruitingHTML()+_squads()};
+const _profile=profile;profile=function(){const u=me();if(!u)return _profile();const r=rankOf(scoreOf(u.id));
+ return _profile()+`<section class="card"><h2>${r[0]} رنک من: ${r[1]}</h2><p class="muted">امتیاز فعلی: <b>${scoreOf(u.id)} ⭐</b> · چالش‌های امروز: <b>${dailyDoneCount()} از ۳</b> · 🔥 ${dailyStreak()} روز پیاپی</p><button class="btn" onclick="showDaily()">🎯 چالش‌های روزانه</button></section>`};
 function syncTop(){const b=$("#notifBadge");if(!b)return;const n=Math.max(0,notifs().length-Number(localStorage.getItem("pubgNotifSeen")||0));b.textContent=n;b.style.display=n?"flex":"none"}
 function syncTabs(){const bar=$("#tabbar");if(!bar)return;const btns=[...document.querySelectorAll("#nav button")];
  bar.innerHTML=btns.map(b=>{const v=b.dataset.view,on=b.classList.contains("on");const label=b.textContent.trim();
   return `<button class="tabBtn${on?" on":""}" data-view="${v}" ${on?'aria-current="page"':""} onclick="go('${v}')"><span class="ic">${b.querySelector(".ic")?.textContent||""}</span>${esc(label.replace(b.querySelector(".ic")?.textContent||"","").trim())}</button>`}).join("");
  bar.querySelector(".tabBtn.on")?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
-const _render=render;render=function(){_render();syncTop();syncTabs()};
+const _render=render;render=function(){_render();syncTop();syncTabs();syncDaily()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel();if(e.key==="/"&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();$("#globalQ")?.focus()}});
 let installEvt;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;const b=$("#installBtn");if(b)b.style.display=""});
 async function installApp(){if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null}else toast("از منوی مرورگر «افزودن به صفحه اصلی» را بزن")}
