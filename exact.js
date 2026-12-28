@@ -44,7 +44,7 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
  <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
- ${roomCodeHomeHTML()}${wallMiniHTML()}${teammateEntryHTML()}
+ ${roomCodeHomeHTML()}${leagueMiniHTML()}${wallMiniHTML()}${teammateEntryHTML()}
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
  <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
@@ -167,6 +167,7 @@ function board(){const rows=rankedPlayers(lbTab);
    <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b> ${medalIcons(u.id)}<small>${esc(u.platform)}</small>${statChips(st)}</span></span>
    <span class="rank">${i===0&&st.score>0?"👑":i+1}</span></div>`).join(""):'<p class="muted" style="text-align:center;padding:22px">هنوز پلیری ثبت‌نام نکرده.</p>'}
  </section>
+ ${leagueHTML()}
  ${wallOfHonorHTML()}
  ${playersSection()}
  ${me()?results():""}`}
@@ -339,8 +340,8 @@ function attachGuideHTML(){
  <a href="https://mapwingman.com/en/pubg/weapon-tier-list" target="_blank" rel="noopener">جدول درصدها — پچ 44.2 ↗</a></p></section>`}
 
 function mapsPage(){return `${head("کاستوم‌ها")}
- <div class="seg">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
- ${mapTab==="attach"?attachGuideHTML():mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
+ <div class="seg seg6">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت"],["zone","⭕ زون زنده"],["weapons","🔫 سلاح‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
+ ${mapTab==="weapons"?weaponGuideHTML():mapTab==="zone"?zoneHTML():mapTab==="attach"?attachGuideHTML():mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
  <div class="secHead"><h2>کاستوم‌های ویژه</h2></div>
  <div class="modeNeon"><button type="button" class="c1" onclick="go('tour')"><span class="ic">🪖</span>Classic</button>
  <button type="button" class="c2" onclick="go('tour')"><span class="ic">🎯</span>Arcade</button>
@@ -1272,6 +1273,193 @@ function teammateIncomingCount(){
  return teammateReqs.filter(r=>mine.has(r.post_id)&&r.status==="pending").length}
 
 
+/* ===== Weekly squad league + Live zone map + Weapon guide =====
+   Owner picked ideas 7/9/12 on 2026-12-28. League is derived from
+   manager-approved scores in the current (Saturday-start) week;
+   honor only, no prizes. Zone is an honest training simulation. */
+
+/* --- 7) Weekly squad league --- */
+function weekStart(offset){const d=new Date();d.setHours(0,0,0,0);
+ d.setDate(d.getDate()-((d.getDay()+1)%7)+(offset||0)*7);return d}
+function scorePoints(x){return (+x.kills||0)*10+(+x.assists||0)*4-(+x.deaths||0)*2+(+x.rankPoints||0)}
+function leagueRows(offset){
+ const from=weekStart(offset).getTime(),to=from+7*864e5;
+ const rows=db.scores.filter(x=>x.approved&&x.at>=from&&x.at<to);
+ return db.squads.map(sq=>{const mine=rows.filter(x=>sq.members.includes(x.userId));
+  return{s:sq,score:mine.reduce((a,x)=>a+scorePoints(x),0),matches:mine.length,
+   kills:mine.reduce((a,x)=>a+(+x.kills||0),0),
+   assists:mine.reduce((a,x)=>a+(+x.assists||0),0),
+   wins:mine.filter(x=>+x.rankPoints>=50).length}})
+ .filter(r=>r.matches>0)
+ .sort((a,b)=>b.score-a.score||b.kills-a.kills||b.wins-a.wins||b.assists-a.assists)}
+function leagueRowHTML(r,i){return `<div class="lbRow leagueRow"><span class="score">${r.score} ⭐</span>
+ <span class="person"><img class="avatar" src="${safeImg(r.s.logo)}" alt=""><span class="personMain"><b>${esc(r.s.name)}</b>
+ <small>${r.s.members.length}/6 عضو · 🎮 ${r.matches} بازی · 💀 ${r.kills} کیل · 🤝 ${r.assists} اسیست · 🍗 ${r.wins} برد</small></span></span>
+ <span class="rank">${i===0?"👑":["🥈","🥉"][i-1]||i+1}</span></div>`}
+function leagueHTML(){
+ const rows=leagueRows(0),last=leagueRows(-1)[0];
+ const from=weekStart(0),to=new Date(from.getTime()+6*864e5);
+ const fmt=d=>d.toLocaleDateString("fa-IR",{day:"numeric",month:"long"});
+ return `<section class="card leagueCard"><h3>🏟️ لیگ هفتگی اسکوادها · Weekly Squad League</h3>
+ <p class="muted small">هفته جاری: <b>${fmt(from)} تا ${fmt(to)}</b> (شنبه تا جمعه). امتیاز هر اسکواد = جمع امتیاز اعضای آن از نتایج تاییدشده مدیر در همین هفته؛ هر هفته از صفر شروع می‌شود. فقط افتخار، بدون جایزه.</p>
+ ${last?`<p class="leagueChamp">👑 قهرمان هفته قبل: <b>${esc(last.s.name)}</b> با ${last.score} ⭐</p>`:""}
+ ${rows.length?rows.map(leagueRowHTML).join("")
+  :'<p class="muted" style="text-align:center;padding:16px">این هفته هنوز نتیجه تاییدشده‌ای نیست؛ اولین اسکواد جدول این هفته شما باشید 🏟️</p>'}
+ </section>`}
+function leagueMiniHTML(){
+ const rows=leagueRows(0).slice(0,3);
+ return `<div class="secHead"><h2>🏟️ لیگ هفتگی اسکوادها</h2><button type="button" onclick="go('board')">جدول کامل ‹</button></div>
+ <section class="card leagueCard">${rows.length?rows.map(leagueRowHTML).join("")
+  :'<p class="muted">این هفته هنوز امتیازی ثبت نشده؛ با اولین نتیجه تاییدشده جدول لیگ شروع می‌شود.</p>'}</section>`}
+
+/* --- 9) Live zone map (training simulation) --- */
+const ZONE_PHASES=[ /* [radius % of map width, wait sec (sim), damage/s] */
+ [72,30,0.4],[46,25,0.6],[30,20,0.8],[19,18,1],[12,15,3],[7,12,5],[4,10,7],[2,8,10]];
+let zone={map:"Erangel",phase:0,playing:false,timer:null,left:ZONE_PHASES[0][1],
+ cx:50,cy:50,nx:50,ny:50,me:null,shrinking:0,from:null};
+function zoneRandCenter(r){const m=Math.min(88,Math.max(12,r));
+ return[12+Math.random()*(100-2*Math.min(m,38)),12+Math.random()*(100-2*Math.min(m,38))]}
+function zoneNew(map){zone.map=map||zone.map;zone.phase=0;zone.left=ZONE_PHASES[0][1];
+ zone.shrinking=0;zone.from=null;const c=zoneRandCenter(ZONE_PHASES[0][0]);
+ zone.cx=c[0];zone.cy=c[1];zoneNextCenter();zone.me=null}
+function zoneNextCenter(){const r=ZONE_PHASES[Math.min(zone.phase+1,ZONE_PHASES.length-1)][0],
+ cur=ZONE_PHASES[zone.phase][0],maxOff=Math.max(0,cur-r)*0.8,
+ a=Math.random()*Math.PI*2,d=Math.random()*maxOff;
+ zone.nx=Math.min(96,Math.max(4,zone.cx+Math.cos(a)*d));
+ zone.ny=Math.min(96,Math.max(4,zone.cy+Math.sin(a)*d))}
+function zoneCur(){ /* current circle, interpolated while shrinking */
+ const r=ZONE_PHASES[zone.phase][0];
+ if(zone.shrinking>0&&zone.from){const p=1-zone.shrinking/20;
+  return{cx:zone.from.cx+(zone.nx-zone.from.cx)*p,
+         cy:zone.from.cy+(zone.ny-zone.from.cy)*p,
+         r:zone.from.r+(ZONE_PHASES[Math.min(zone.phase+1,7)][0]-zone.from.r)*p}}
+ return{cx:zone.cx,cy:zone.cy,r}}
+function zoneMapKm(){const m=MAPDATA.find(x=>x[0]===zone.map);
+ const n=parseFloat(String(m?.[2]||"8"));return isNaN(n)?8:n}
+function zoneStatusText(){const c=zoneCur(),ph=ZONE_PHASES[zone.phase];
+ let s=`⭕ فاز ${zone.phase+1} از ${ZONE_PHASES.length} · شعاع زون حدود ${Math.round(c.r/100*zoneMapKm()*1000)} متر · دمیج بیرون زون ${ph[2]} در ثانیه`;
+ s+=zone.shrinking>0?" · 🔵 زون در حال کوچک شدن است…"
+   :zone.phase>=ZONE_PHASES.length-1?" · آخرین فاز!":" · ⏳ "+Math.ceil(zone.left)+" ثانیه تا کوچک شدن بعدی";
+ if(zone.me){const dx=zone.me[0]-c.cx,dy=zone.me[1]-c.cy,
+   dist=Math.hypot(dx,dy),inside=dist<=c.r,
+   meters=Math.round(Math.abs(dist-c.r)/100*zoneMapKm()*1000);
+  s+=inside?` · 📍 تو داخل زونی، ${meters} متر تا لبه فاصله داری ✅`
+           :` · 📍 تو بیرون زونی! ${meters} متر تا زون فاصله داری، بدو 🏃`}
+ return s}
+function paintZone(){const box=document.getElementById("zoneBox");
+ if(!box){zoneStop();return}
+ const c=zoneCur(),circ=document.getElementById("zoneCircle"),
+  next=document.getElementById("zoneNext"),st=document.getElementById("zoneStatus"),
+  meEl=document.getElementById("zoneMe");
+ if(circ){circ.style.left=c.cx+"%";circ.style.top=c.cy+"%";
+  circ.style.width=(c.r*2)+"%";circ.style.paddingTop=(c.r*2)+"%"}
+ const nr=ZONE_PHASES[Math.min(zone.phase+1,7)][0];
+ if(next){const show=zone.phase<ZONE_PHASES.length-1&&!zone.shrinking;
+  next.style.display=show?"block":"none";next.style.left=zone.nx+"%";
+  next.style.top=zone.ny+"%";next.style.width=(nr*2)+"%";next.style.paddingTop=(nr*2)+"%"}
+ if(meEl){meEl.style.display=zone.me?"block":"none";
+  if(zone.me){meEl.style.left=zone.me[0]+"%";meEl.style.top=zone.me[1]+"%"}}
+ if(st)st.textContent=zoneStatusText();
+ const btn=document.getElementById("zonePlayBtn");
+ if(btn)btn.textContent=zone.playing?"⏸️ توقف":"▶️ پخش زون زنده"}
+function zoneTick(){if(!document.getElementById("zoneBox")){zoneStop();return}
+ if(zone.shrinking>0){zone.shrinking--;
+  if(zone.shrinking===0){zone.phase=Math.min(zone.phase+1,7);
+   zone.cx=zone.nx;zone.cy=zone.ny;zone.from=null;
+   zone.left=ZONE_PHASES[zone.phase][1];zoneNextCenter();
+   if(zone.phase>=ZONE_PHASES.length-1)zoneStop()}}
+ else{zone.left-=0.25;
+  if(zone.left<=0){if(zone.phase>=ZONE_PHASES.length-1){zoneStop()}
+   else{const c=zoneCur();zone.from={cx:c.cx,cy:c.cy,r:c.r};zone.shrinking=20}}}
+ paintZone()}
+function zonePlay(){if(zone.playing){zoneStop();paintZone();return}
+ zone.playing=true;clearInterval(zone.timer);
+ zone.timer=setInterval(zoneTick,250);paintZone()}
+function zoneStop(){zone.playing=false;clearInterval(zone.timer);zone.timer=null}
+function zoneSkip(){if(zone.phase>=ZONE_PHASES.length-1)return;
+ zone.cx=zone.nx;zone.cy=zone.ny;zone.phase++;zone.shrinking=0;zone.from=null;
+ zone.left=ZONE_PHASES[zone.phase][1];zoneNextCenter();paintZone()}
+function zoneReset(map){zoneStop();zoneNew(map);render()}
+function zoneTap(ev){const box=document.getElementById("zoneBox");if(!box)return;
+ const r=box.getBoundingClientRect();
+ zone.me=[Math.min(100,Math.max(0,(ev.clientX-r.left)/r.width*100)),
+          Math.min(100,Math.max(0,(ev.clientY-r.top)/r.height*100))];
+ paintZone()}
+function zoneHTML(){const m=MAPDATA.find(x=>x[0]===zone.map)||MAPDATA[0];
+ return `<section class="card zoneCard"><h3>⭕ زون زنده · Live Zone</h3>
+ <p class="muted small">شبیه‌سازی تمرینی زون روی مپ واقعی بازی (PC و کنسول)؛ زون واقعی داخل مچ را بازی تعیین می‌کند. مپ را انتخاب کن، پخش را بزن و روی مپ بزن تا جای خودت مشخص شود؛ دایره زرد زون بعدی است.</p>
+ <div class="chips">${MAPDATA.slice(0,9).map(x=>`<button type="button" class="chip ${zone.map===x[0]?"sel":""}" onclick="zoneReset('${x[0]}')">${x[0]}</button>`).join("")}</div>
+ <div class="zoneBox" id="zoneBox" onclick="zoneTap(event)" role="img" aria-label="نقشه زون ${esc(zone.map)}">
+  <img src="${m[1]}" alt="${esc(zone.map)}">
+  <div class="zoneCircle" id="zoneCircle"></div>
+  <div class="zoneNext" id="zoneNext"></div>
+  <div class="zoneMe" id="zoneMe">📍</div></div>
+ <p class="zoneStatus" id="zoneStatus"></p>
+ <div class="zoneBtns">
+  <button type="button" class="goldBtn" id="zonePlayBtn" onclick="zonePlay()">▶️ پخش زون زنده</button>
+  <button type="button" class="miniBtn gold" onclick="zoneSkip()">⏭️ فاز بعدی</button>
+  <button type="button" class="miniBtn" onclick="zoneReset()">🎲 زون جدید</button></div>
+ <div class="zoneTable">${ZONE_PHASES.map((p,i)=>`<span class="${i===zone.phase?"on":""}">فاز ${i+1}<small>دمیج ${p[2]}/ث</small></span>`).join("")}</div>
+ </section>`}
+
+/* --- 12) Weapon guide (PC / Console) --- */
+let weaponClass="all",weaponQuery="";
+const WEAPON_CLASSES=[["all","همه"],["AR","AR · رایفل"],["SMG","SMG"],["DMR","DMR"],["SR","SR · اسنایپر"],["SG","شاتگان"],["LMG","LMG · تیربار"]];
+/* [name, class, ammo, damage, fireRate, range, control (0-100 relative), tier, attachments, tip] */
+const WEAPON_GUIDE=[
+["M416","AR","5.56",62,78,70,88,"S","کامپ + فور گریپ عمودی + اسکوپ ۳ + تاکتیکال استاک","متعادل‌ترین AR بازی؛ اسپری راحت تا ۱۵۰ متر. انتخاب امن همه."],
+["AKM","AR","7.62",78,62,72,55,"A","کامپ + هف گریپ + اسکوپ ۳","دمیج بالا، لگد زیاد؛ تپ‌فایر دور و اسپری نزدیک."],
+["Beryl M762","AR","7.62",80,80,68,48,"S","کامپ + هف گریپ + اسکوپ ۲ یا ۳","سریع‌ترین TTK رایفل‌ها؛ فقط اگر لگدش را کنترل می‌کنی."],
+["SCAR-L","AR","5.56",60,70,70,84,"A","کامپ + فور گریپ عمودی + اسکوپ ۳","لگد کم و راحت؛ دمیجش از M416 کمی کمتر است."],
+["AUG","AR","5.56",66,82,74,80,"S","کامپ + تیلتد گریپ + اسکوپ ۳","کریت و رنکد؛ اسپری دقیق و دمیج خوب."],
+["Groza","AR","7.62",82,84,62,52,"S","ساپرسور یا کامپ + اسکوپ ۲","فقط کریت؛ هیولای فایت نزدیک و متوسط."],
+["ACE32","AR","7.62",70,72,70,74,"A","کامپ + تیلتد گریپ + اسکوپ ۳","7.62 با لگد قابل‌کنترل؛ بین AKM و M416."],
+["Mk47 Mutant","AR","7.62",76,58,76,66,"B","کامپ + اسکوپ ۴ یا ۶","برست و تک‌تیر قوی؛ فول‌اتو ندارد."],
+["Vector","SMG","9mm",52,95,38,82,"S","کامپ SMG + تاکتیکال استاک + رد دات + اکستندد","سریع‌ترین شلیک بازی؛ داخل ساختمان پادشاه است."],
+["MP5K","SMG","9mm",54,86,42,86,"S","کامپ SMG + تاکتیکال استاک + رد دات","لگد خیلی کم، اسپری نزدیک دقیق."],
+["Micro UZI","SMG","9mm",48,98,30,60,"A","فولدینگ استاک + رد دات","نرخ شلیک وحشی؛ بدون استاک نمی‌شود کنترلش کرد."],
+["UMP45","SMG",".45 ACP",58,68,48,80,"B","کامپ SMG + لیزر + رد دات","دمیج هر تیر بالا ولی کند؛ متوسط."],
+["P90","SMG","5.7mm",56,92,50,78,"S","رد دات + لیزر","کریت؛ خشاب ۵۰ تایی و اسپری لیزری."],
+["Mini 14","DMR","5.56",64,70,86,82,"S","ساپرسور + اسکوپ ۶ + چیک پد","تپ‌فایر سریع و لگد کم؛ بهترین DMR برای شروع."],
+["SKS","DMR","7.62",72,62,84,64,"A","کامپ + تام گریپ + اسکوپ ۶ + چیک پد","دمیج بالا؛ لگد هر تیر را باید جبران کنی."],
+["SLR","DMR","7.62",76,58,86,58,"A","کامپ + اسکوپ ۶ + چیک پد","قوی‌ترین DMR معمولی؛ ریکاوری کند."],
+["Mk14","DMR","7.62",78,66,88,60,"S","ساپرسور + اسکوپ ۶ + چیک پد","کریت؛ فول‌اتوی نزدیک هم دارد."],
+["Dragunov (SVD)","DMR","7.62",74,64,88,62,"A","ساپرسور + اسکوپ ۶","دمیج بالا به بدن؛ تیر کمتر در خشاب."],
+["VSS","DMR","9mm",50,76,66,76,"B","اسکوپ ۴ داخلی + اکستندد","ساپرسور و اسکوپ سرخود؛ دمیج کم، مخفی‌کاری خوب."],
+["Kar98k","SR","7.62",88,30,96,70,"S","ساپرسور + اسکوپ ۸ + بولت لوپس","کلاسیک اسنایپر؛ هدشات یعنی ناک روی کلاه ۲."],
+["M24","SR","7.62",90,32,97,72,"S","ساپرسور + اسکوپ ۸ + چیک پد","از Kar98k قوی‌تر و سریع‌تر ریلود می‌شود."],
+["AWM","SR",".300 Magnum",100,26,100,68,"S","ساپرسور + اسکوپ ۸ + چیک پد","فقط کریت؛ هدشاتش حتی کلاه ۳ را هم می‌خواباند."],
+["Mosin Nagant","SR","7.62",88,30,96,70,"A","ساپرسور + اسکوپ ۸ + بولت لوپس","مثل Kar98k با صدای خاص خودش."],
+["S686","SG","12 Gauge",92,36,24,50,"A","چوک + بولت لوپس","دو تیر پشت سر هم؛ پاک‌سازی اتاق."],
+["S1897","SG","12 Gauge",90,30,26,54,"B","چوک + بولت لوپس","پامپ‌اکشن قوی؛ بین هر تیر مکث دارد."],
+["S12K","SG","12 Gauge",84,52,30,62,"A","کامپ AR + اکستندد + رد دات","نیمه‌اتوماتیک؛ اسپری شاتگان نزدیک."],
+["DBS","SG","12 Gauge",88,44,28,58,"A","رد دات + لیزر","دو لوله پامپ؛ ۱۴ تیر در خشاب."],
+["M249","LMG","5.56",64,80,72,66,"A","اسکوپ ۳ + تاکتیکال استاک","خشاب ۱۰۰ تایی؛ ساپرس فایر و اسپری ماشین."],
+["DP-28","LMG","7.62",72,60,74,64,"B","اسکوپ ۳","۴۷ تیر، دمیج بالا؛ ریلودش طولانی است."],
+["MG3","LMG","7.62",76,96,70,46,"S","اسکوپ ۳","کریت؛ سریع‌ترین LMG، لگدش وحشی است."]];
+function weaponBar(label,v){return `<span class="wBar"><small>${label}</small>
+ <i><b style="width:${v}%"></b></i><em>${v}</em></span>`}
+function weaponListHTML(){
+ const q=weaponQuery.trim().toLowerCase();
+ const list=WEAPON_GUIDE.filter(w=>(weaponClass==="all"||w[1]===weaponClass)
+  &&(!q||w[0].toLowerCase().includes(q)||w[2].toLowerCase().includes(q)));
+ return list.length?list.map(w=>`<div class="weaponRow">
+  <div class="weaponHead"><b dir="ltr">${esc(w[0])}</b>
+   <span class="tier tier${w[7]}">${w[7]}</span>
+   <span class="attachCls" dir="ltr">${w[1]} · ${esc(w[2])}</span></div>
+  <div class="wBars">${weaponBar("دمیج",w[3])}${weaponBar("سرعت شلیک",w[4])}${weaponBar("برد",w[5])}${weaponBar("کنترل",w[6])}</div>
+  <p class="small">🔧 ${esc(w[8])}</p><p class="muted small">${esc(w[9])}</p></div>`).join("")
+  :'<p class="muted" style="text-align:center;padding:16px">سلاحی با این اسم پیدا نشد.</p>'}
+function renderWeaponList(){const el=document.getElementById("weaponList");
+ if(el)el.innerHTML=weaponListHTML()}
+function weaponGuideHTML(){
+ return `<section class="card weaponCard"><h3>🔫 راهنمای سلاح · Weapon Guide</h3>
+ <p class="muted small">سلاح‌های <b>PC و کنسول</b> با تیر، درجه (Tier)، اتچمنت پیشنهادی و نکته هر سلاح. نمره‌ها نسبی و برای مقایسه‌اند؛ دمیج دقیق به فاصله و سطح جلیقه/کلاه بستگی دارد.</p>
+ <div class="chips">${WEAPON_CLASSES.map(([k,t])=>`<button type="button" class="chip ${weaponClass===k?"sel":""}" onclick="weaponClass='${k}';render()">${t}</button>`).join("")}</div>
+ <div class="search"><span>🔍</span><input id="weaponQ" placeholder="جستجوی سلاح یا تیر... مثلاً M416 یا 7.62" value="${esc(weaponQuery)}" oninput="weaponQuery=this.value;renderWeaponList()"></div>
+ <div id="weaponList">${weaponListHTML()}</div></section>`}
+
+
 function profile(){return settingsPage()}
 
 function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
@@ -1279,6 +1467,6 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
   view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
- if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom()}
+ if(view==="maps"&&mapTab==="zone")paintZone();if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom()}
 render();flushSupport();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);

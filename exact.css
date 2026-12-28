@@ -539,3 +539,32 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .tmIncoming{flex-basis:100%}
 .tmStatus{font-weight:800;font-size:13px;color:var(--gold)}
 @media(max-width:380px){.roomCodeRow b{font-size:18px}.wallGrid{grid-template-columns:repeat(2,1fr)}}
+
+/* Weekly league + live zone + weapon guide (v50) */
+.seg6{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+.leagueCard{border:1.5px solid rgba(249,115,22,.55)}
+.leagueChamp{padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(255,209,102,.35),rgba(249,115,22,.12));border:1px solid rgba(249,115,22,.5);font-weight:800}
+.zoneBox{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(249,115,22,.65);cursor:crosshair;touch-action:manipulation}
+.zoneBox img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.zoneCircle{position:absolute;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 999px rgba(37,99,235,.45);pointer-events:none}
+.zoneNext{position:absolute;transform:translate(-50%,-50%);border:3px dashed #ffd166;border-radius:50%;pointer-events:none}
+.zoneMe{position:absolute;transform:translate(-50%,-100%);font-size:24px;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.zoneStatus{font-weight:800;line-height:1.9;margin:10px 0}
+.zoneBtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.zoneTable{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+.zoneTable span{text-align:center;padding:8px 4px;border-radius:12px;border:1px solid var(--line,#fed7aa);font-weight:800;font-size:12.5px}
+.zoneTable span small{display:block;color:var(--mut);font-weight:700}
+.zoneTable span.on{background:linear-gradient(135deg,#ffd166,#ff8a00);color:#431407}
+.weaponRow{padding:13px 2px;border-bottom:1px solid var(--line,#fed7aa)}
+.weaponHead{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.weaponHead b{font-size:17px}
+.tier{font-weight:900;border-radius:9px;padding:2px 10px;color:#431407;background:#e7e5e4}
+.tierS{background:linear-gradient(135deg,#ffd166,#ff8a00)}
+.tierA{background:#fde68a}.tierB{background:#e7e5e4}
+.wBars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin:9px 0}
+.wBar{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700}
+.wBar small{min-width:64px;color:var(--mut)}
+.wBar i{flex:1;height:8px;border-radius:99px;background:rgba(249,115,22,.18);overflow:hidden}
+.wBar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb020,#f97316)}
+.wBar em{font-style:normal;font-weight:900;color:var(--gold);min-width:26px;text-align:left}
+@media(max-width:380px){.wBars{grid-template-columns:1fr}.zoneTable{grid-template-columns:repeat(2,minmax(0,1fr))}}

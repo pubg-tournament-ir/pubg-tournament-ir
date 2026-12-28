@@ -312,7 +312,7 @@ async function pull(){if(!sb)return false;
  friendReqs:freqs.map(r=>({id:r.id,from:r.from_user,to:r.to_user,status:r.status})),
  squadReqs:sreqs.map(r=>({id:r.id,squadId:r.squad_id,userId:r.user_id,status:r.status})),
  teamFinder:tf.map(t=>({id:t.id,userId:t.user_id,status:t.status,squadId:t.squad_id||""})),
- scores:scores.map(s=>({id:s.id,userId:s.user_id,kills:s.kills,assists:s.assists,deaths:s.deaths,rankPoints:s.rank_points,photo:s.photo_url||"",photoRole:s.submitted_by_role||"",approved:s.approved})),
+ scores:scores.map(s=>({id:s.id,userId:s.user_id,kills:s.kills,assists:s.assists,deaths:s.deaths,rankPoints:s.rank_points,photo:s.photo_url||"",photoRole:s.submitted_by_role||"",approved:s.approved,at:s.created_at?Date.parse(s.created_at):0})),
  settings:settings[0]?{start:settings[0].start_at?settings[0].start_at.slice(0,16):"",map:settings[0].map||"",battleCap:settings[0].battle_cap}:{start:"",map:"",battleCap:32}};
  sbReady=true;badge(true);save();if(!formBusy())render();return true}catch(e){sbReady=false;badge(false);return false}}
 async function refreshSessionIfNeeded(){if(!sb)return;
@@ -362,7 +362,7 @@ function submitScore(){const file=$("#shot")?.files[0];
    let{error}=await sb.from("scores").insert(payload);
    if(error&&/submitted_by_role|column|schema cache/i.test(error.message||"")){delete payload.submitted_by_role;({error}=await sb.from("scores").insert(payload))}
    if(error)return alert("ارسال نشد: "+error.message);alert("📸 عکس و نتیجه برای مدیر ارسال شد");return pull()}
-  db.scores.push({id:uid(),userId:meId,...row,photo,photoRole:role,approved:false});save();alert("📸 عکس و نتیجه برای مدیر ارسال شد");render()})}
+  db.scores.push({id:uid(),userId:meId,...row,photo,photoRole:role,approved:false,at:Date.now()});save();alert("📸 عکس و نتیجه برای مدیر ارسال شد");render()})}
 async function friendReq(to){if(db.friendReqs.some(r=>r.from===meId&&r.to===to&&r.status==="pending"))return alert("درخواست قبلاً ارسال شده");
  if(sbReady){const{error}=await sb.from("friend_requests").upsert({from_user:meId,to_user:to,status:"pending"},{onConflict:"from_user,to_user"});if(error)return alert(error.message);alert("درخواست دوستی ارسال شد");return pull()}
  db.friendReqs.push({id:uid(),from:meId,to,status:"pending"});save();alert("درخواست دوستی ارسال شد")}
