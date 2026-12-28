@@ -399,8 +399,8 @@ function attachGuideHTML(){
  <a href="https://mapwingman.com/en/pubg/weapon-tier-list" target="_blank" rel="noopener">جدول درصدها — پچ 44.2 ↗</a></p></section>`}
 
 function mapsPage(){return `${head("کاستوم‌ها")}
- <div class="seg seg6">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت"],["zone","⭕ زون زنده"],["weapons","🔫 سلاح‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
- ${mapTab==="weapons"?weaponGuideHTML():mapTab==="zone"?zoneHTML():mapTab==="attach"?attachGuideHTML():mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
+ <div class="seg seg6">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت"],["weapons","🔫 سلاح‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
+ ${mapTab==="weapons"?weaponGuideHTML():mapTab==="attach"?attachGuideHTML():mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
  <div class="secHead"><h2>کاستوم‌های ویژه</h2></div>
  <div class="modeNeon"><button type="button" class="c1" onclick="go('tour')"><span class="ic">🪖</span>Classic</button>
  <button type="button" class="c2" onclick="go('tour')"><span class="ic">🎯</span>Arcade</button>
@@ -1400,10 +1400,10 @@ function teammateIncomingCount(){
  return teammateReqs.filter(r=>mine.has(r.post_id)&&r.status==="pending").length}
 
 
-/* ===== Weekly squad league + Live zone map + Weapon guide =====
-   Owner picked ideas 7/9/12 on 2026-12-28. League is derived from
-   manager-approved scores in the current (Saturday-start) week;
-   honor only, no prizes. Zone is an honest training simulation. */
+/* ===== Weekly squad league + Weapon guide =====
+   Owner picked ideas 7/12 on 2026-12-28 (live zone removed same
+   day at owner request). League is derived from manager-approved
+   scores in the current (Saturday-start) week; honor only. */
 
 /* --- 7) Weekly squad league --- */
 function weekStart(offset){const d=new Date();d.setHours(0,0,0,0);
@@ -1439,96 +1439,6 @@ function leagueMiniHTML(){
  return `<div class="secHead"><h2>🏟️ لیگ هفتگی اسکوادها</h2><button type="button" onclick="go('board')">جدول کامل ‹</button></div>
  <section class="card leagueCard">${rows.length?rows.map(leagueRowHTML).join("")
   :'<p class="muted">این هفته هنوز امتیازی ثبت نشده؛ با اولین نتیجه تاییدشده جدول لیگ شروع می‌شود.</p>'}</section>`}
-
-/* --- 9) Live zone map (training simulation) --- */
-const ZONE_PHASES=[ /* [radius % of map width, wait sec (sim), damage/s] */
- [72,30,0.4],[46,25,0.6],[30,20,0.8],[19,18,1],[12,15,3],[7,12,5],[4,10,7],[2,8,10]];
-let zone={map:"Erangel",phase:0,playing:false,timer:null,left:ZONE_PHASES[0][1],
- cx:50,cy:50,nx:50,ny:50,me:null,shrinking:0,from:null};
-function zoneRandCenter(r){const m=Math.min(88,Math.max(12,r));
- return[12+Math.random()*(100-2*Math.min(m,38)),12+Math.random()*(100-2*Math.min(m,38))]}
-function zoneNew(map){zone.map=map||zone.map;zone.phase=0;zone.left=ZONE_PHASES[0][1];
- zone.shrinking=0;zone.from=null;const c=zoneRandCenter(ZONE_PHASES[0][0]);
- zone.cx=c[0];zone.cy=c[1];zoneNextCenter();zone.me=null}
-function zoneNextCenter(){const r=ZONE_PHASES[Math.min(zone.phase+1,ZONE_PHASES.length-1)][0],
- cur=ZONE_PHASES[zone.phase][0],maxOff=Math.max(0,cur-r)*0.8,
- a=Math.random()*Math.PI*2,d=Math.random()*maxOff;
- zone.nx=Math.min(96,Math.max(4,zone.cx+Math.cos(a)*d));
- zone.ny=Math.min(96,Math.max(4,zone.cy+Math.sin(a)*d))}
-function zoneCur(){ /* current circle, interpolated while shrinking */
- const r=ZONE_PHASES[zone.phase][0];
- if(zone.shrinking>0&&zone.from){const p=1-zone.shrinking/20;
-  return{cx:zone.from.cx+(zone.nx-zone.from.cx)*p,
-         cy:zone.from.cy+(zone.ny-zone.from.cy)*p,
-         r:zone.from.r+(ZONE_PHASES[Math.min(zone.phase+1,7)][0]-zone.from.r)*p}}
- return{cx:zone.cx,cy:zone.cy,r}}
-function zoneMapKm(){const m=MAPDATA.find(x=>x[0]===zone.map);
- const n=parseFloat(String(m?.[2]||"8"));return isNaN(n)?8:n}
-function zoneStatusText(){const c=zoneCur(),ph=ZONE_PHASES[zone.phase];
- let s=`⭕ فاز ${zone.phase+1} از ${ZONE_PHASES.length} · شعاع زون حدود ${Math.round(c.r/100*zoneMapKm()*1000)} متر · دمیج بیرون زون ${ph[2]} در ثانیه`;
- s+=zone.shrinking>0?" · 🔵 زون در حال کوچک شدن است…"
-   :zone.phase>=ZONE_PHASES.length-1?" · آخرین فاز!":" · ⏳ "+Math.ceil(zone.left)+" ثانیه تا کوچک شدن بعدی";
- if(zone.me){const dx=zone.me[0]-c.cx,dy=zone.me[1]-c.cy,
-   dist=Math.hypot(dx,dy),inside=dist<=c.r,
-   meters=Math.round(Math.abs(dist-c.r)/100*zoneMapKm()*1000);
-  s+=inside?` · 📍 تو داخل زونی، ${meters} متر تا لبه فاصله داری ✅`
-           :` · 📍 تو بیرون زونی! ${meters} متر تا زون فاصله داری، بدو 🏃`}
- return s}
-function paintZone(){const box=document.getElementById("zoneBox");
- if(!box){zoneStop();return}
- const c=zoneCur(),circ=document.getElementById("zoneCircle"),
-  next=document.getElementById("zoneNext"),st=document.getElementById("zoneStatus"),
-  meEl=document.getElementById("zoneMe");
- if(circ){circ.style.left=c.cx+"%";circ.style.top=c.cy+"%";
-  circ.style.width=(c.r*2)+"%";circ.style.paddingTop=(c.r*2)+"%"}
- const nr=ZONE_PHASES[Math.min(zone.phase+1,7)][0];
- if(next){const show=zone.phase<ZONE_PHASES.length-1&&!zone.shrinking;
-  next.style.display=show?"block":"none";next.style.left=zone.nx+"%";
-  next.style.top=zone.ny+"%";next.style.width=(nr*2)+"%";next.style.paddingTop=(nr*2)+"%"}
- if(meEl){meEl.style.display=zone.me?"block":"none";
-  if(zone.me){meEl.style.left=zone.me[0]+"%";meEl.style.top=zone.me[1]+"%"}}
- if(st)st.textContent=zoneStatusText();
- const btn=document.getElementById("zonePlayBtn");
- if(btn)btn.textContent=zone.playing?"⏸️ توقف":"▶️ پخش زون زنده"}
-function zoneTick(){if(!document.getElementById("zoneBox")){zoneStop();return}
- if(zone.shrinking>0){zone.shrinking--;
-  if(zone.shrinking===0){zone.phase=Math.min(zone.phase+1,7);
-   zone.cx=zone.nx;zone.cy=zone.ny;zone.from=null;
-   zone.left=ZONE_PHASES[zone.phase][1];zoneNextCenter();
-   if(zone.phase>=ZONE_PHASES.length-1)zoneStop()}}
- else{zone.left-=0.25;
-  if(zone.left<=0){if(zone.phase>=ZONE_PHASES.length-1){zoneStop()}
-   else{const c=zoneCur();zone.from={cx:c.cx,cy:c.cy,r:c.r};zone.shrinking=20}}}
- paintZone()}
-function zonePlay(){if(zone.playing){zoneStop();paintZone();return}
- zone.playing=true;clearInterval(zone.timer);
- zone.timer=setInterval(zoneTick,250);paintZone()}
-function zoneStop(){zone.playing=false;clearInterval(zone.timer);zone.timer=null}
-function zoneSkip(){if(zone.phase>=ZONE_PHASES.length-1)return;
- zone.cx=zone.nx;zone.cy=zone.ny;zone.phase++;zone.shrinking=0;zone.from=null;
- zone.left=ZONE_PHASES[zone.phase][1];zoneNextCenter();paintZone()}
-function zoneReset(map){zoneStop();zoneNew(map);render()}
-function zoneTap(ev){const box=document.getElementById("zoneBox");if(!box)return;
- const r=box.getBoundingClientRect();
- zone.me=[Math.min(100,Math.max(0,(ev.clientX-r.left)/r.width*100)),
-          Math.min(100,Math.max(0,(ev.clientY-r.top)/r.height*100))];
- paintZone()}
-function zoneHTML(){const m=MAPDATA.find(x=>x[0]===zone.map)||MAPDATA[0];
- return `<section class="card zoneCard"><h3>⭕ زون زنده · Live Zone</h3>
- <p class="muted small">شبیه‌سازی تمرینی زون روی مپ واقعی بازی (PC و کنسول)؛ زون واقعی داخل مچ را بازی تعیین می‌کند. مپ را انتخاب کن، پخش را بزن و روی مپ بزن تا جای خودت مشخص شود؛ دایره زرد زون بعدی است.</p>
- <div class="chips">${MAPDATA.slice(0,9).map(x=>`<button type="button" class="chip ${zone.map===x[0]?"sel":""}" onclick="zoneReset('${x[0]}')">${x[0]}</button>`).join("")}</div>
- <div class="zoneBox" id="zoneBox" onclick="zoneTap(event)" role="img" aria-label="نقشه زون ${esc(zone.map)}">
-  <img src="${m[1]}" alt="${esc(zone.map)}">
-  <div class="zoneCircle" id="zoneCircle"></div>
-  <div class="zoneNext" id="zoneNext"></div>
-  <div class="zoneMe" id="zoneMe">📍</div></div>
- <p class="zoneStatus" id="zoneStatus"></p>
- <div class="zoneBtns">
-  <button type="button" class="goldBtn" id="zonePlayBtn" onclick="zonePlay()">▶️ پخش زون زنده</button>
-  <button type="button" class="miniBtn gold" onclick="zoneSkip()">⏭️ فاز بعدی</button>
-  <button type="button" class="miniBtn" onclick="zoneReset()">🎲 زون جدید</button></div>
- <div class="zoneTable">${ZONE_PHASES.map((p,i)=>`<span class="${i===zone.phase?"on":""}">فاز ${i+1}<small>دمیج ${p[2]}/ث</small></span>`).join("")}</div>
- </section>`}
 
 /* --- 12) Weapon guide (PC / Console) --- */
 let weaponClass="all",weaponQuery="";
@@ -2010,6 +1920,6 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
   view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
- if(view==="maps"&&mapTab==="zone")paintZone();if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom()}
+if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom()}
 render();flushSupport();if(view==="home")loadServerStatus();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);
