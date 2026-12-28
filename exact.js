@@ -255,7 +255,7 @@ function modesPage(){const pref=me()?localStorage.getItem("pubgModePref:"+meId)|
  <div class="chips">${["tpp","fpp","ranked","casual"].map(k=>`<button type="button" class="chip ${pref===k?"sel":""}" onclick="pickModePref('${k}')">${k.toUpperCase()}${pref===k?" ✓":""}</button>`).join("")}</div>
  ${Object.entries(MODES).map(([k,m])=>`<section class="modeCard"><div class="mh" style="background-image:url(${MODEIMG[k]})"><h3>${m.name}</h3></div>
  <div class="mb"><p class="muted small">${m.desc} · ${m.maps.length} مپ</p>
- <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}`}
+ <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}${drawSection()}`}
 
 /* ===== Settings: ONE page. Every row is a button that opens its panel
    right under itself on this same page — no duplicate cards, no dead rows.
@@ -697,7 +697,7 @@ function squadChatPage(){const u=me(),mine=mySquads(),s=selectedSquad();
   <p class="muted">هنوز عضو اسکوادی نیستی. اسکواد بساز یا با کد گروه عضو شو؛ بعدش چت خصوصی اسکوادت اینجا باز می‌شه.</p><br>
   <button type="button" class="goldBtn" onclick="go('squads')">رفتن به اسکوادها</button></section>`;
  const names=s.members.map(id=>esc(db.users.find(x=>x.id===id)?.displayName||"بازیکن")).join("، ");
- return `${head("چت اسکواد")}
+ return `${head("چت اسکواد")}${voicePanelHTML(s)}
  <section class="card chatCard">
   <h3>🛡️ چت ${esc(s.name)} · Squad Chat</h3>
   <p class="muted small">🔒 خصوصی — فقط ${s.members.length} عضو این اسکواد می‌بینن: ${names}</p>
@@ -710,6 +710,183 @@ function squadChatPage(){const u=me(),mine=mySquads(),s=selectedSquad();
      oninput="squadChatDraft=this.value">
    <button type="submit" id="squadChatSend" class="goldBtn chatSendBtn" aria-label="ارسال پیام به اسکواد">ارسال ➤</button>
   </form>
+ </section>`}
+
+
+/* ===== Squad voice chat (WebRTC mesh, max 6) + Deathmatch squad draw =====
+   Voice: microphone -> RTCPeerConnection mesh; signaling + presence over a
+   Supabase Realtime broadcast channel (voice-<squadId>), members only in UI.
+   No table/SQL needed for voice. STUN only (free): most home networks work;
+   strict NAT may need TURN, which is not bought. Audio elements live outside
+   #app so navigating the site does not cut the call. */
+let voice={on:false,squadId:"",stream:null,channel:null,peers:{},names:{},muted:false,joining:false};
+function voicePanelHTML(s){
+ const inCall=voice.on&&voice.squadId===s.id;
+ const others=Object.keys(voice.peers);
+ return `<section class="card voiceCard" id="voicePanel">
+  <h3>🎙️ چت صوتی اسکواد · Squad Voice</h3>
+  <p class="muted small">با اعضای اسکوادت زنده حرف بزن (حداکثر ۶ نفر). میکروفون گوشی لازم است؛ صدا مستقیم بین گوشی‌ها ردوبدل می‌شود و ضبط نمی‌شود.</p>
+  ${inCall?`<p class="leadMap">🟢 توی چت صوتی هستی${others.length?` · همراهت: ${others.map(id=>esc(voice.names[id]||"بازیکن")).join("، ")}`:" · هنوز کسی نیامده، منتظر بقیه باش…"}</p>
+  <div class="voiceBtns">
+   <button type="button" class="miniBtn gold" onclick="toggleVoiceMute()">${voice.muted?"🔇 میکروفون خاموشه — روشن کن":"🎤 میکروفون روشنه — خاموش کن"}</button>
+   <button type="button" class="miniBtn voiceLeave" onclick="leaveVoice()">📴 خروج از چت صوتی</button>
+  </div>`
+  :`<button type="button" class="goldBtn wide" ${voice.joining?"disabled":""} onclick="joinVoice('${s.id}')">${voice.joining?"⏳ در حال وصل شدن…":"🎙️ ورود به چت صوتی اسکواد"}</button>
+  ${voice.on?'<p class="muted small">الان توی چت صوتی یه اسکواد دیگه‌ای؛ ورود به این یکی، قبلی رو می‌بنده.</p>':""}`}
+ </section>`}
+function paintVoicePanel(){const el=document.getElementById("voicePanel");if(!el)return;
+ const s=selectedSquad();if(s)el.outerHTML=voicePanelHTML(s)}
+function voiceAudioBox(){let b=document.getElementById("voiceAudios");
+ if(!b){b=document.createElement("div");b.id="voiceAudios";b.style.display="none";document.body.appendChild(b)}return b}
+function voiceSignal(to,type,data){voice.channel?.send({type:"broadcast",event:"signal",
+ payload:{to,from:meId,name:me()?.displayName||"بازیکن",kind:type,data}})}
+function voicePeer(id){
+ if(voice.peers[id])return voice.peers[id];
+ const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+ voice.peers[id]=pc;
+ voice.stream?.getTracks().forEach(t=>pc.addTrack(t,voice.stream));
+ pc.onicecandidate=e=>{if(e.candidate)voiceSignal(id,"ice",e.candidate.toJSON())};
+ pc.ontrack=e=>{const box=voiceAudioBox();let a=document.getElementById("va-"+id);
+  if(!a){a=document.createElement("audio");a.id="va-"+id;a.autoplay=true;a.playsInline=true;box.appendChild(a)}
+  a.srcObject=e.streams[0];a.play?.().catch(()=>{})};
+ pc.onconnectionstatechange=()=>{if(["failed","closed","disconnected"].includes(pc.connectionState))dropVoicePeer(id)};
+ return pc}
+function dropVoicePeer(id){try{voice.peers[id]?.close()}catch(e){}
+ delete voice.peers[id];delete voice.names[id];
+ document.getElementById("va-"+id)?.remove();paintVoicePanel()}
+async function voiceOffer(id){const pc=voicePeer(id);
+ const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+ voiceSignal(id,"offer",pc.localDescription.toJSON())}
+async function onVoiceSignal(p){
+ if(!voice.on||p.to!==meId||p.from===meId)return;
+ voice.names[p.from]=p.name||voice.names[p.from]||"بازیکن";
+ try{
+  if(p.kind==="offer"){const pc=voicePeer(p.from);
+   await pc.setRemoteDescription(p.data);
+   const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+   voiceSignal(p.from,"answer",pc.localDescription.toJSON());paintVoicePanel()}
+  else if(p.kind==="answer"){await voice.peers[p.from]?.setRemoteDescription(p.data);paintVoicePanel()}
+  else if(p.kind==="ice"){await voice.peers[p.from]?.addIceCandidate(p.data)}
+ }catch(e){console.warn("voice signal",e)}}
+async function joinVoice(squadId){
+ if(voice.joining)return;
+ if(!me())return go("auth");
+ if(!mySquads().some(s=>s.id===squadId))return toast("فقط اعضای اسکواد می‌تونن وارد چت صوتی بشن 🛡️");
+ if(typeof sb==="undefined"||!sb||!sb.channel)return toast("بک‌اند وصل نیست؛ چت صوتی بعد از اتصال میاد");
+ if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==="undefined")
+  return toast("مرورگرت چت صوتی رو پشتیبانی نمی‌کنه؛ با کروم یا مرورگر تازه باز کن 🎙️");
+ voice.joining=true;paintVoicePanel();
+ try{
+  if(voice.on)await leaveVoice(true);
+  voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  voice.squadId=squadId;voice.on=true;voice.muted=false;voice.peers={};voice.names={};
+  const ch=sb.channel("voice-"+squadId,{config:{presence:{key:meId},broadcast:{self:false}}});
+  voice.channel=ch;
+  ch.on("broadcast",{event:"signal"},({payload})=>onVoiceSignal(payload));
+  ch.on("presence",{event:"sync"},()=>{
+   if(!voice.on||voice.channel!==ch)return;
+   const state=ch.presenceState();
+   Object.entries(state).forEach(([id,metas])=>{
+    if(id===meId)return;
+    voice.names[id]=metas?.[0]?.name||voice.names[id]||"بازیکن";
+    /* deterministic initiator (smaller id offers) avoids offer glare */
+    if(meId<id&&!voice.peers[id])voiceOffer(id).catch(e=>console.warn(e))});
+   Object.keys(voice.peers).forEach(id=>{if(!state[id])dropVoicePeer(id)});
+   paintVoicePanel()});
+  await new Promise((res,rej)=>ch.subscribe(async st=>{
+   if(st==="SUBSCRIBED"){await ch.track({name:me().displayName,at:Date.now()});res()}
+   else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT")rej(new Error(st))}));
+  toast("🎙️ وارد چت صوتی اسکواد شدی");
+ }catch(e){
+  const denied=/NotAllowed|Permission|denied/i.test(e.name+" "+e.message);
+  toast(denied?"دسترسی میکروفون رد شد؛ از تنظیمات مرورگر اجازه میکروفون بده 🎤":
+   "چت صوتی وصل نشد: "+(e.message||"خطا"));
+  await leaveVoice(true);
+ }
+ voice.joining=false;paintVoicePanel()}
+function toggleVoiceMute(){voice.muted=!voice.muted;
+ voice.stream?.getAudioTracks().forEach(t=>t.enabled=!voice.muted);
+ paintVoicePanel();toast(voice.muted?"🔇 میکروفونت خاموش شد":"🎤 میکروفونت روشن شد")}
+async function leaveVoice(silent){
+ Object.keys(voice.peers).forEach(id=>{try{voice.peers[id].close()}catch(e){}});
+ voice.peers={};voice.names={};
+ voice.stream?.getTracks().forEach(t=>t.stop());voice.stream=null;
+ if(voice.channel){try{await voice.channel.untrack()}catch(e){}
+  try{sb.removeChannel(voice.channel)}catch(e){}voice.channel=null}
+ voice.on=false;voice.squadId="";voice.muted=false;
+ voiceAudioBox().innerHTML="";
+ if(!silent){paintVoicePanel();toast("از چت صوتی خارج شدی 📴")}}
+
+/* ===== Deathmatch squad draw (قرعه‌کشی اسکوادها برای کاستوم دثمچ) =====
+   Squads enter per platform (Console/PC separate). Pairing is a seeded
+   shuffle of the entered squads, so every phone sees the same pairs;
+   «قرعه‌کشی دوباره» changes the shared seed. Entries/seed live in
+   Supabase (supabase-voice-sniper-draw.sql); before that SQL runs the
+   section says so honestly and nothing fake is shown. */
+let drawEntries=null,drawSeed="",drawLoading=false,drawErr="";
+async function loadDraw(force){
+ if(drawLoading||(drawEntries&&!force))return;
+ if(typeof sb==="undefined"||!sb){drawEntries=[];drawErr="بک‌اند وصل نیست.";return}
+ drawLoading=true;
+ try{
+  const[e,st]=await Promise.all([
+   sb.from("deathmatch_draw_entries").select("*").order("created_at"),
+   sb.from("deathmatch_draw_state").select("*")]);
+  if(e.error)throw e.error;if(st.error)throw st.error;
+  drawEntries=e.data||[];
+  drawSeed=(st.data||[]).find(x=>x.platform_group===platformFilter)?.seed||"";
+  drawErr="";
+ }catch(err){drawEntries=drawEntries||[];
+  drawErr="قرعه‌کشی هنوز فعال نشده؛ مدیر باید یک بار فایل supabase-voice-sniper-draw.sql رو اجرا کنه."}
+ drawLoading=false;if(view==="maps"||view==="modes")render()}
+function drawHash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function drawPairs(entries,seed){
+ const arr=[...entries].sort((a,b)=>drawHash(seed+"|"+a.squad_id)-drawHash(seed+"|"+b.squad_id));
+ const pairs=[];for(let i=0;i<arr.length;i+=2)pairs.push([arr[i],arr[i+1]||null]);
+ return pairs}
+async function enterDraw(squadId){
+ if(!me())return go("auth");
+ const s=db.squads.find(x=>x.id===squadId);
+ if(!s||!s.members.includes(meId))return toast("فقط عضو اسکواد می‌تونه اسکوادش رو وارد قرعه‌کشی کنه 🛡️");
+ const{error}=await sb.from("deathmatch_draw_entries").insert(
+  {squad_id:s.id,squad_name:s.name,platform_group:platformFilter,entered_by:meId});
+ if(error)return toast(/duplicate|unique/i.test(error.message)?"اسکوادت قبلاً وارد قرعه‌کشی شده ✓":
+  /relation|does not exist/i.test(error.message)?"قرعه‌کشی هنوز فعال نشده؛ به مدیر بگو SQL قرعه‌کشی رو اجرا کنه":
+  "ثبت نشد: "+error.message);
+ toast("🎲 اسکوادت وارد قرعه‌کشی دثمچ شد");loadDraw(true)}
+async function leaveDraw(squadId){
+ const{error}=await sb.from("deathmatch_draw_entries").delete()
+  .eq("squad_id",squadId).eq("platform_group",platformFilter);
+ if(error)return toast("حذف نشد: "+error.message);
+ toast("اسکوادت از قرعه‌کشی بیرون اومد");loadDraw(true)}
+async function reshuffleDraw(){
+ if(!me())return go("auth");
+ const seed=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ const{error}=await sb.from("deathmatch_draw_state")
+  .upsert({platform_group:platformFilter,seed,updated_by:meId,updated_at:new Date().toISOString()});
+ if(error)return toast("قرعه‌کشی دوباره نشد: "+error.message);
+ toast("🎲 قرعه‌کشی دوباره انجام شد");loadDraw(true)}
+function drawSection(){
+ if(drawEntries===null){loadDraw();return `<section class="card drawCard"><h3>🎲 قرعه‌کشی اسکوادها · Deathmatch Draw</h3><p class="muted small">⏳ در حال آوردن اسکوادهای قرعه‌کشی…</p></section>`}
+ const entries=(drawEntries||[]).filter(e=>e.platform_group===platformFilter);
+ const mine=mySquads();
+ const pairs=drawPairs(entries,drawSeed||"pubg-draw");
+ return `<section class="card drawCard">
+  <h3>🎲 قرعه‌کشی اسکوادها برای کاستوم دثمچ · Deathmatch Draw</h3>
+  <p class="muted small">اسکوادها وارد قرعه‌کشی می‌شن و دوتا‌دوتا به هم می‌خورن برای کاستوم <b>Deathmatch</b> (${platformFilter==="pc"?"PC":"کنسول"} جدا). هر اسکواد حداکثر ۶ عضو داره ولی توی بازی <b>۴ نفر</b> بازی می‌کنن.</p>
+  ${drawErr?`<p class="muted small">⚠️ ${esc(drawErr)}</p>`:""}
+  <p class="small"><b>${entries.length}</b> اسکواد وارد قرعه‌کشی شدن${entries.length?": "+entries.map(e=>esc(e.squad_name)).join("، "):""}</p>
+  ${entries.length>=2?`<div class="drawPairs">${pairs.map((p,i)=>`<div class="drawPair">
+    <span class="drawNo">بازی ${i+1}</span>
+    <b>${esc(p[0].squad_name)}</b><span class="drawVs">⚔️ در برابر</span>
+    <b>${p[1]?esc(p[1].squad_name):"— استراحت (bye)"}</b></div>`).join("")}</div>`
+   :'<p class="muted small">حداقل ۲ اسکواد لازم است تا قرعه‌کشی انجام شود.</p>'}
+  ${me()?mine.length?mine.map(s=>entries.some(e=>e.squad_id===s.id)
+    ?`<button type="button" class="miniBtn" onclick="leaveDraw('${s.id}')">🚪 خروج «${esc(s.name)}» از قرعه‌کشی</button>`
+    :`<button type="button" class="miniBtn gold" onclick="enterDraw('${s.id}')">🎲 ورود «${esc(s.name)}» به قرعه‌کشی</button>`).join(" ")
+   :'<button type="button" class="miniBtn gold" onclick="go(\'squads\')">اول اسکواد بساز یا عضو شو 🛡️</button>'
+  :'<button type="button" class="miniBtn gold" onclick="go(\'auth\')">ورود برای شرکت در قرعه‌کشی</button>'}
+  ${me()&&entries.length>=2?`<button type="button" class="miniBtn gold" onclick="reshuffleDraw()">🔀 قرعه‌کشی دوباره</button>`:""}
  </section>`}
 
 function profile(){return settingsPage()}

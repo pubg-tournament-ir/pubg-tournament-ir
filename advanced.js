@@ -1,5 +1,14 @@
 /* Advanced PUBG Iran community layer */
-const NEWS=[["کاستوم بعدی را شما انتخاب می‌کنید","در نظرسنجی بالای سایت رأی بدهید؛ Deathmatch، Instate Battle Royale یا Battle Royale.","art/mode-battle.jpg"],["اسکواد خودتان را بیاورید","هر بازیکن با اسکواد خودش می‌آید؛ اگر تیم ندارید از بخش اسکوادها درخواست تیم‌یابی بدهید.","art/mode-instate.jpg"],["کنسول و PC جدا","ثبت‌نام و لیدربورد کنسول و PC کاملاً جداست تا رقابت عادلانه بماند.","art/mode-deathmatch.jpg"]];
+/* Latest PUBG Console/PC news in Persian. Checked 2026-12-28 against the
+   Telegram channel the user sent (t.me/pubg_battlegrounds_cis) and the
+   official PUBG teaser videos linked on each card. No PUBG Mobile news. */
+const NEWS=[
+["۲۷ دسامبر ۲۰۲۶","🎨 Contender شماره ۰۰۵ در راه است","پابجی با تیزر «رنگ تازه؛ دست نزن!» از Contender بعدی رونمایی کرد. آب‌نباتِ تیزر تنها سرنخ فعلی است؛ اسم شخصیت و تاریخ انتشار هنوز اعلام نشده.","art/hero.jpg","https://www.youtube.com/watch?v=Pa_f8Ot_pJU"],
+["۲۵ دسامبر ۲۰۲۶","🗺️ مپ کاملاً جدید در مارس ۲۰۲۷","پابجی در پیام تعطیلاتش تأیید کرد یک مپ تازه برای کشف‌کردن در مارس ۲۰۲۷ می‌آید؛ همان ماهِ دهمین سالگرد بازی. اسم، اندازه و روز دقیق انتشار هنوز اعلام نشده.","maps/miramar.jpg","https://www.youtube.com/watch?v=CgvAHD7lMXc"],
+["تازه در تلگرام","🔫 UMP «شاهکار اسباب‌بازی‌ساز» رسید","اسکین تازه UMP با نام Toymaker's Masterpiece حالا در Hideout در دسترس است؛ برای بازیکن‌هایی که می‌خواهند جشن را برعکس کنند!","maps/warehouse.jpg","https://t.me/pubg_battlegrounds_cis/3803"],
+["تازه در تلگرام","🏹 کمان چندتیره را امتحان کردی؟","Repeating Crossbow اسلحه تازه میدان نبرد است؛ کانال رسمی از بازیکن‌ها پرسیده چه کسی از همان اول با آن مرغِ شام گرفته است.","maps/karakin.jpg","https://t.me/pubg_battlegrounds_cis/3797"],
+["تازه در تلگرام","💣 Demolition؛ Hacienda و Paradise","برای مود تاکتیکی Demolition تاکتیک‌های Hacienda و Paradise را کامل کنید؛ پابجی گفته در آپدیت‌های بعدی به این مود چیزهای تازه اضافه می‌شود.","maps/haven.jpg","https://t.me/pubg_battlegrounds_cis/3789"],
+["تازه در تلگرام","🎵 اجرای IVE در PUBG UNITED استانبول","اجرای کامل گروه IVE در مراسم افتتاحیه فینال PUBG UNITED 2026 منتشر شد؛ با مش‌آپ‌های «BANG BANG» و «LOVE DIVE» به سبک پابجی و اجرای زنده «Renegade».","maps/hero-erangel.jpg","https://t.me/pubg_battlegrounds_cis/3807"]];
 function welcomeNotifs(){const u=me();return[
  [`🎉 به Pubg console خوش اومدی${u?"، "+u.displayName:"، قهرمان"}!`,"اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆"],
  ["✨ سایت تازه متولد شد!","با کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها، دوستان و ۲۱ تم. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮"]]}
@@ -19,12 +28,14 @@ function globalSearch(q){q=q.trim().toLowerCase();if(!q)return closePanel();
  showPanel(`<h2>🔎 نتایج جستجو</h2><h3>بازیکنان</h3>${us.map(u=>`<div class="match row"><img class="avatar" src="${u.photo||"bg.webp"}" alt=""><span><b>${esc(u.displayName)}</b><br><span class="muted">${esc(u.platform)} · ${scoreOf(u.id)} ⭐</span></span>${me()&&u.id!==meId?`<button class="btn2" onclick="friendReq('${u.id}')">درخواست دوستی</button>`:""}</div>`).join("")||'<p class="muted">بازیکنی نیست.</p>'}
  <h3>اسکوادها</h3>${sq.map(s=>`<div class="match"><b>${esc(s.name)}</b> · ${s.members.length}/4 عضو</div>`).join("")||'<p class="muted">اسکوادی نیست.</p>'}
  <h3>مپ‌ها</h3>${mp.map(m=>`<div class="match"><b>${m[0]}</b> ${m[2]} — ${m[3]}</div>`).join("")||'<p class="muted">مپی نیست.</p>'}`)}
-function newsHTML(){return `<section class="card" aria-label="اخبار و اطلاعیه‌ها"><h2>📰 اخبار و اطلاعیه‌های جامعه پابجی ایران</h2><div class="newsGrid">${NEWS.map(([t,d,img])=>`<article class="newsCard"><img src="${img}" alt="" loading="lazy"><h3>${t}</h3><p class="muted">${d}</p></article>`).join("")}</div></section>`}
+function newsHTML(){return `<section class="card" aria-label="آخرین خبرهای پابجی"><div class="row between"><h2>📰 آخرین خبرهای پابجی</h2><span class="pill">Console / PC</span></div>
+ <p class="muted small">خبرهای تازه پابجی کنسول و PC، به فارسی و خلاصه؛ منبع اصلی: <a href="https://t.me/pubg_battlegrounds_cis" target="_blank" rel="noopener noreferrer">کانال تلگرام PUBG: BATTLEGROUNDS ↗</a></p>
+ <div class="newsGrid" style="display:grid;gap:12px">${NEWS.map(([date,t,d,img,src])=>`<article class="newsCard" style="overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--soft)"><img src="${img}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover;display:block"><div style="padding:12px"><span class="pill">${date}</span><h3 style="margin:8px 0 4px">${t}</h3><p class="muted" style="margin:0 0 10px">${d}</p><a class="btn2" href="${src}" target="_blank" rel="noopener noreferrer">منبع خبر ↗</a></div></article>`).join("")}</div></section>`}
 function bracketHTML(){const sq=[...db.squads];const pairs=[];for(let i=0;i<sq.length;i+=2)pairs.push([sq[i],sq[i+1]]);
  return `<section class="card" aria-label="براکت تورنمنت"><h2>🏆 براکت تورنمنت <span class="liveDot" aria-label="زنده"></span></h2>${pairs.length?`<div class="bracket">${pairs.map(([a,b],i)=>`<div><h3>مسابقه ${i+1}</h3><div class="match"><b>${esc(a.name)}</b><div class="vs">VS</div><b>${b?esc(b.name):"استراحت / منتظر حریف"}</b></div></div>`).join("")}</div>`:'<p class="muted">هنوز اسکوادی ثبت نشده؛ براکت بعد از ساخت اسکوادها خودکار ساخته می‌شود.</p>'}</section>`}
 function liveBoardHTML(){const rows=db.users.filter(u=>groupOf(u)===platformFilter).sort((a,b)=>scoreOf(b.id)-scoreOf(a.id)).slice(0,5);
  return `<section class="card"><h2><span class="liveDot"></span> لیدربورد زنده ${platformFilter==="pc"?"PC":"کنسول"}</h2>${rows.map((u,i)=>`<div class="boardRow"><span>${["🥇","🥈","🥉","🎖️","🎖️"][i]} <b>${esc(u.displayName)}</b> <span class="muted small">${esc(u.platform)}</span></span><b>${scoreOf(u.id)} ⭐</b></div>`).join("")||'<p class="muted">هنوز امتیازی نیست.</p>'}</section>`}
-const _home=home;home=function(){return _home()+newsHTML()+liveBoardHTML()+bracketHTML()};
+const _home=home;home=function(){return _home()+liveBoardHTML()+bracketHTML()};
 const _tour=tour;tour=function(){return bracketHTML()+_tour()};
 const _board=board;board=function(){return liveBoardHTML()+_board()};
 /* ===== PUBG hub: daily challenges (top-right) + community features =====
@@ -136,7 +147,7 @@ function mapsStrip(){return `<section class="mockSec mapsStrip" aria-label="نق
 function modesMock(){return `<section class="mockSec" aria-label="حالت‌های بازی"><div class="mockHead"><h2>🎮 حالت‌های بازی</h2><button class="mockMore" onclick="go('tour')">جزئیات ‹</button></div>
  <div class="modesGrid">${Object.entries(MODES).map(([k,m],i)=>`<button class="modeMini ${i%2?"blue":"gold"}" onclick="go('tour')"><span class="mmName" dir="ltr">${m.name}</span><span class="mmDesc">${m.desc}<br>سولو · دوئو · اسکواد</span><span class="mmIcon">${k==="deathmatch"?"💥":k==="instate"?"⚔️":"🪂"}</span></button>`).join("")}
  <button class="modeMini blue" onclick="go('tour')"><span class="mmName" dir="ltr">Solo / Duo</span><span class="mmDesc">تک‌نفره و دونفره<br>انفرادی / دو نفره</span><span class="mmIcon">👥</span></button></div></section>`}
-const _homeMock=home;home=function(){return dailyCards()+mapsStrip()+modesMock()+liveBoardHTML()+
+const _homeMock=home;home=function(){return dailyCards()+mapsStrip()+modesMock()+newsHTML()+liveBoardHTML()+
  `<section class="noPrize">🏆 <span>این تورنمنت <b>بدون جایزه</b> برگزار می‌شود؛ هدف: رقابت سالم، رتبه‌بندی و تجربه بهتر Console و PC.</span></section>`+_homeMock()};
 
 render();
