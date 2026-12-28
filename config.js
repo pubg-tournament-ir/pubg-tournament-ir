@@ -1,2 +1,2 @@
-// Fill after creating the free Supabase project. Publishable/anon key only; never service_role/secret.
-window.PUBG_CONFIG={supabaseUrl:"",supabaseAnonKey:""};
+// Publishable key only (safe with RLS); never service_role/secret.
+window.PUBG_CONFIG={supabaseUrl:"https://pjowvjdfdadoxrskaslz.supabase.co",supabaseAnonKey:"sb_publishable_omfmsdIEI7G6QjQIkEVsfg_tofpIzso"};

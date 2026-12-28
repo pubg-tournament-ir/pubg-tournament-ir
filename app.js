@@ -81,3 +81,88 @@ function render(){nav();const hj=$("#heroJoinBtn");if(hj)hj.style.display=(view=
 render();setInterval(()=>{const e=$("#cd");if(e&&!document.hidden)e.innerHTML=countdownHTML()},1000);
 
 function results(){const rows=db.scores.filter(x=>x.approved);return `<section class="card"><h2>نتایج</h2>${rows.length?rows.map(x=>`<div class="boardRow"><span><b>${esc(db.users.find(u=>u.id===x.userId)?.displayName||"بازیکن")}</b><br><span class="muted small">کیل ${x.kills} · اسیست ${x.assists} · مرگ ${x.deaths}</span></span><b>${x.kills*10+x.assists*4-x.deaths*2+Number(x.rankPoints||0)} ⭐</b></div>`).join(""):'<p class="muted">هنوز نتیجه‌ای ثبت نشده.</p>'}</section>`}
+
+/* ===== Supabase shared backend (fallback: localStorage if offline/not set up) ===== */
+let sb=null,sbReady=false;
+try{if(window.supabase&&window.PUBG_CONFIG?.supabaseUrl)sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey)}catch(e){sb=null}
+const emailFor=u=>{u=u.trim().toLowerCase();return(/^[a-z0-9][a-z0-9._-]*$/.test(u)?u:"u"+[...new TextEncoder().encode(u)].map(b=>b.toString(16).padStart(2,"0")).join(""))+"@pubg-tournament-ir.local"};
+const badge=ok=>{const b=$("#backendBadge");if(!b)return;if(ok){b.style.display="none"}else{b.style.display="";b.textContent="نسخه محلی — بک‌اند مشترک هنوز وصل نشده"}};
+function readPhoto(file,cb){if(!file)return cb("");const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement("canvas"),s=Math.min(1,512/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL("image/jpeg",.82))};img.onerror=()=>cb("");img.src=url}
+async function pull(){if(!sb)return false;
+ try{const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
+ const[profiles,regs,votes,squads,members,freqs,sreqs,tf,scores,settings]=await Promise.all([
+  q("profiles","id,display_name,platform,pubg_id,photo_url,map_req"),q("registrations"),q("votes"),q("squads"),q("squad_members"),q("friend_requests"),q("squad_requests"),q("team_finder"),q("scores"),q("settings")]);
+ const friends={};freqs.filter(r=>r.status==="accepted").forEach(r=>{(friends[r.from_user]??=[]).push(r.to_user);(friends[r.to_user]??=[]).push(r.from_user)});
+ db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id||"",photo:p.photo_url||"",friends:friends[p.id]||[],mapReq:p.map_req||null})),
+ regs:regs.map(r=>({id:r.id,userId:r.user_id,mode:r.mode,platformGroup:r.platform_group,size:r.size})),
+ votes:Object.fromEntries(votes.map(v=>[v.user_id,v.choice])),
+ squads:squads.map(s=>({id:s.id,name:s.name,logo:s.logo_url||"",leader:s.leader,code:s.code,members:members.filter(m=>m.squad_id===s.id).map(m=>m.user_id)})),
+ friendReqs:freqs.map(r=>({id:r.id,from:r.from_user,to:r.to_user,status:r.status})),
+ squadReqs:sreqs.map(r=>({id:r.id,squadId:r.squad_id,userId:r.user_id,status:r.status})),
+ teamFinder:tf.map(t=>({id:t.id,userId:t.user_id,status:t.status,squadId:t.squad_id||""})),
+ scores:scores.map(s=>({id:s.id,userId:s.user_id,kills:s.kills,assists:s.assists,deaths:s.deaths,rankPoints:s.rank_points,photo:s.photo_url||"",approved:s.approved})),
+ settings:settings[0]?{start:settings[0].start_at?settings[0].start_at.slice(0,16):"",map:settings[0].map||"",battleCap:settings[0].battle_cap}:{start:"",map:"",battleCap:32}};
+ sbReady=true;badge(true);save();render();return true}catch(e){sbReady=false;badge(false);return false}}
+async function sbInit(){if(!sb){badge(false);return}
+ try{const{data}=await sb.auth.getSession();if(data.session){meId=data.session.user.id;localStorage.setItem("pubgMe",meId)}}catch(e){}
+ await pull();setInterval(()=>{if(!document.hidden)pull()},20000)}
+const needAuth=()=>{if(!me()){go("auth");return true}return false};
+async function vote(o){if(needAuth())return;if(sbReady){const{error}=await sb.from("votes").upsert({user_id:meId,choice:o});if(!error)return pull()}db.votes[meId]=o;save();render()}
+async function mapReq(mode,map){if(needAuth())return;const v=(me().mapReq?.mode===mode&&me().mapReq?.map===map)?null:{mode,map};
+ if(sbReady){const{error}=await sb.from("profiles").update({map_req:v}).eq("id",meId);if(!error)return pull()}me().mapReq=v;save();render()}
+async function registerMode(mode){if(needAuth())return;const size=Number($("#size-"+mode).value);
+ if(db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===platformFilter))return alert("قبلاً در این مود ثبت‌نام کردی");
+ if(sbReady){const{error}=await sb.from("registrations").insert({user_id:meId,mode,platform_group:platformFilter,size});if(error)return alert("ثبت‌نام نشد: "+error.message);return pull()}
+ db.regs.push({id:uid(),userId:meId,mode,platformGroup:platformFilter,size});save();render()}
+function submitScore(){const row={kills:+$("#kills").value||0,assists:+$("#assists").value||0,deaths:+$("#deaths").value||0,rankPoints:+$("#rankPoints").value||0};
+ readPhoto($("#shot").files[0],async photo=>{if(sbReady){const{error}=await sb.from("scores").insert({user_id:meId,kills:row.kills,assists:row.assists,deaths:row.deaths,rank_points:row.rankPoints,photo_url:photo,approved:false});if(error)return alert("ارسال نشد: "+error.message);alert("برای مدیر ارسال شد");return pull()}
+ db.scores.push({id:uid(),userId:meId,...row,photo,approved:false});save();alert("برای مدیر ارسال شد");render()})}
+async function friendReq(to){if(db.friendReqs.some(r=>r.from===meId&&r.to===to&&r.status==="pending"))return alert("درخواست قبلاً ارسال شده");
+ if(sbReady){const{error}=await sb.from("friend_requests").upsert({from_user:meId,to_user:to,status:"pending"},{onConflict:"from_user,to_user"});if(error)return alert(error.message);alert("درخواست دوستی ارسال شد");return pull()}
+ db.friendReqs.push({id:uid(),from:meId,to,status:"pending"});save();alert("درخواست دوستی ارسال شد")}
+async function friendAnswer(id,ok){if(sbReady){const{error}=await sb.from("friend_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);if(!error)return pull()}
+ const r=db.friendReqs.find(x=>x.id===id);if(r){r.status=ok?"accepted":"rejected";save();render()}}
+function createSquad(){const name=$("#sqName").value.trim();if(!name)return alert("اسم اسکواد را بنویس");
+ readPhoto($("#sqLogo").files[0],async logo=>{const code=Math.random().toString(36).slice(2,8).toUpperCase();
+ if(sbReady){const{data,error}=await sb.from("squads").insert({name,logo_url:logo,leader:meId,code}).select().single();if(error)return alert(error.message);
+  await sb.from("squad_members").insert({squad_id:data.id,user_id:meId});return pull()}
+ db.squads.push({id:uid(),name,logo,leader:meId,members:[meId],code});save();render()})}
+async function squadJoinReq(id){if(sbReady){const{error}=await sb.from("squad_requests").upsert({squad_id:id,user_id:meId,status:"pending"},{onConflict:"squad_id,user_id"});if(error)return alert(error.message);alert("درخواست عضویت ارسال شد");return pull()}
+ db.squadReqs.push({id:uid(),squadId:id,userId:meId,status:"pending"});save();alert("درخواست عضویت ارسال شد")}
+async function joinByCode(){const s=db.squads.find(x=>x.code===$("#joinCode").value.trim().toUpperCase());if(!s)return alert("کد پیدا نشد");if(s.members.length>=4)return alert("اسکواد پر است");
+ if(sbReady){const{error}=await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});if(error)return alert(error.message);return pull()}
+ if(!s.members.includes(meId))s.members.push(meId);save();render()}
+async function teamFind(){const s=db.squads.find(x=>x.members.length<4&&!x.members.includes(meId)),status=s?"پیشنهاد تیم: "+s.name+" — منتظر تأیید":"در صف انتظار";
+ if(sbReady){const{error}=await sb.from("team_finder").insert({user_id:meId,status,squad_id:s?.id||null});if(error)return alert(error.message);return pull()}
+ db.teamFinder.push({id:uid(),userId:meId,status,squadId:s?.id||""});save();render()}
+async function squadAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.find(x=>x.id===r?.squadId);
+ if(sbReady){await sb.from("squad_requests").update({status:ok?"accepted":"rejected"}).eq("id",id);
+  if(ok&&s&&s.members.length<4)await sb.from("squad_members").insert({squad_id:s.id,user_id:r.userId});return pull()}
+ if(r){r.status=ok?"accepted":"rejected";if(ok&&s&&s.members.length<4&&!s.members.includes(r.userId))s.members.push(r.userId);save();render()}}
+async function signup(){const username=$("#suUser").value.trim(),displayName=$("#suName").value.trim(),pass=$("#suPass").value;
+ if(!username||!displayName||!pass)return alert("همه فیلدهای اصلی را کامل کن");
+ readPhoto($("#suPhoto").files[0],async photo=>{
+  if(sb){try{const pw=await sha(username.toLowerCase()+":"+pass);
+   let{data,error}=await sb.auth.signUp({email:emailFor(username),password:pw});
+   if(error&&/registered|exists/i.test(error.message))return alert("این یوزرنیم قبلاً گرفته شده");
+   if(error)throw error;
+   if(!data.session){const r=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});data=r.data;if(r.error)throw r.error}
+   const user=data.user||data.session?.user;if(!user)throw new Error("no user");
+   const{error:pe}=await sb.from("profiles").upsert({id:user.id,username:username.toLowerCase(),display_name:displayName,platform:$("#suPlatform").value,pubg_id:$("#suPubg").value.trim(),photo_url:photo});
+   if(pe)throw pe;meId=user.id;localStorage.setItem("pubgMe",meId);await pull();go("profile");return}catch(e){console.warn("Supabase signup fallback",e)}}
+  if(db.users.some(u=>u.username?.toLowerCase()===username.toLowerCase()))return alert("این یوزرنیم قبلاً گرفته شده");
+  const u={id:uid(),username,passHash:await sha(username.toLowerCase()+":"+pass),displayName,platform:$("#suPlatform").value,pubgId:$("#suPubg").value.trim(),photo,friends:[],mapReq:null};
+  db.users.push(u);meId=u.id;localStorage.setItem("pubgMe",meId);save();badge(false);go("profile")})}
+async function login(){const username=$("#liUser").value.trim(),pass=$("#liPass").value;
+ if(sb){try{const pw=await sha(username.toLowerCase()+":"+pass);
+  const{data,error}=await sb.auth.signInWithPassword({email:emailFor(username),password:pw});
+  if(!error&&data.user){meId=data.user.id;localStorage.setItem("pubgMe",meId);
+   if(await pull()){if(!me()){await sb.from("profiles").upsert({id:meId,username:username.toLowerCase(),display_name:username,platform:"Xbox"});await pull()}go("profile");return}}}catch(e){console.warn(e)}}
+ const h=await sha(username.toLowerCase()+":"+pass),u=db.users.find(x=>x.username?.toLowerCase()===username.toLowerCase()&&x.passHash===h);
+ if(!u){$("#authErr").textContent="یوزرنیم یا رمز اشتباه است";return}meId=u.id;localStorage.setItem("pubgMe",meId);go("profile")}
+function saveProfile(){const u=me();readPhoto($("#pPhoto").files[0],async photo=>{
+ const vals={display_name:$("#pName").value.trim()||u.displayName,platform:$("#pPlatform").value,pubg_id:$("#pPubg").value.trim(),...(photo?{photo_url:photo}:{})};
+ if(sbReady){const{error}=await sb.from("profiles").update(vals).eq("id",meId);if(!error)return pull()}
+ u.displayName=vals.display_name;u.platform=vals.platform;u.pubgId=vals.pubg_id;if(photo)u.photo=photo;save();render()})}
+async function logout(){try{await sb?.auth.signOut()}catch(e){}meId="";localStorage.removeItem("pubgMe");go("home")}
+sbInit();
