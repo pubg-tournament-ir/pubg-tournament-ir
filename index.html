@@ -85,6 +85,82 @@ nav{background:#080d14f2;box-shadow:0 -12px 40px #000c}nav button.on{text-shadow
 .avatar{border:3px solid var(--yel);box-shadow:0 0 22px #f2a90077}
 input,select,textarea{background:#0a111bee;box-shadow:inset 0 0 20px #000}
 @media(max-width:560px){.hero{min-height:560px}.modeHead{height:200px}.mapCard img{height:190px}}
+
+/* DYNAMIC FLUID MENUS — smooth, rounded, distinctive (no cubes/rectangles) */
+body{padding-bottom:104px}
+.btn,.btn2,.chip,.pill,.seg,.seg button,details,select,input,textarea,.mapbtn,.stepNum{clip-path:none!important}
+.btn{border-radius:999px 999px 999px 28px}
+.btn2{border-radius:999px 28px 999px 999px}
+.btn:hover,.btn2:hover{transform:translateY(-2px) scale(1.03)}
+.btn:active,.btn2:active{transform:scale(.94);transition-duration:.08s}
+.chip{border-radius:999px 999px 999px 18px}
+.pill{border-radius:999px}
+.seg{border-radius:999px;padding:6px;position:relative;box-shadow:inset 0 2px 14px #000c,0 10px 28px #0007}
+.seg button{border-radius:999px!important;transition:all .45s cubic-bezier(.34,1.56,.64,1)}
+details{border-radius:26px 26px 26px 10px;transition:all .4s}
+details summary{list-style:none;display:flex;justify-content:space-between;align-items:center}
+details summary::-webkit-details-marker{display:none}
+details summary:after{content:"▾";color:var(--yel);font-size:20px;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+details[open]{border-color:#f2a90088;box-shadow:0 14px 34px #0009,0 0 24px #f2a90033}
+details[open] summary:after{transform:rotate(180deg) scale(1.25)}
+details[open] .mapChips{animation:dropIn .5s cubic-bezier(.22,1.4,.36,1) both;transform-origin:top center}
+@keyframes dropIn{from{opacity:0;transform:translateY(-14px) scaleY(.7)}to{opacity:1;transform:none}}
+.mapbtn{transition:all .35s cubic-bezier(.34,1.56,.64,1)}
+.mapbtn:hover{transform:translateY(-3px) rotate(-1deg)}
+.mapbtn.sel{box-shadow:0 0 22px #f2a900aa}
+select,input,textarea{border-radius:20px 20px 20px 8px;transition:border-color .3s,box-shadow .3s,transform .3s}
+select:focus,input:focus,textarea:focus{box-shadow:0 0 0 3px #f2a90055,0 10px 26px #0008;transform:translateY(-1px)}
+.stepNum{border-radius:50% 50% 50% 12px}
+/* Floating fluid island bottom nav */
+nav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 6px;border:1px solid #f2a90044;border-radius:38px 38px 44px 44px/34px 34px 48px 48px;background:linear-gradient(160deg,#162233ee,#080d14f5 65%);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 -6px 34px #000c,0 18px 44px #000d,inset 0 1px #ffffff2a,0 0 30px #f2a90022;overflow:visible}
+nav:before{content:"";position:absolute;inset:-1px;border-radius:inherit;background:linear-gradient(90deg,transparent,#f2a90066,transparent);background-size:200% 100%;animation:navSheen 5s linear infinite;pointer-events:none;opacity:.5;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:1px}
+@keyframes navSheen{to{background-position:-200% 0}}
+#navPill{position:absolute;top:6px;height:calc(100% - 12px);border-radius:999px 999px 999px 24px;background:radial-gradient(circle at 50% 0,#ffe08a,#f2a900 55%,#b97a00);box-shadow:0 8px 26px #f2a90088,0 0 26px #f2a90077,inset 0 2px 6px #fff9;transition:left .55s cubic-bezier(.34,1.45,.5,1),width .55s cubic-bezier(.34,1.45,.5,1);z-index:0;pointer-events:none}
+#navPill:after{content:"";position:absolute;left:50%;top:-7px;width:14px;height:14px;transform:translateX(-50%) rotate(45deg);border-radius:4px 50% 50% 50%;background:#f2a900;box-shadow:0 0 16px #f2a900}
+nav button{position:relative;z-index:1;border-radius:999px;padding:7px 1px 6px;transition:color .35s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+nav button .ic{display:inline-block;font-size:20px;transition:transform .45s cubic-bezier(.34,1.8,.64,1),filter .35s}
+nav button:hover{transform:translateY(-3px)}
+nav button:hover .ic{transform:translateY(-2px) scale(1.18) rotate(-6deg)}
+nav button:active{transform:scale(.88)}
+nav button.on{color:#171106;text-shadow:none}
+nav button.on .ic{transform:translateY(-5px) scale(1.28);filter:drop-shadow(0 4px 8px #0008);animation:iconBounce .6s cubic-bezier(.34,1.8,.64,1)}
+@keyframes iconBounce{0%{transform:translateY(2px) scale(.8)}55%{transform:translateY(-9px) scale(1.4) rotate(-8deg)}100%{transform:translateY(-5px) scale(1.28)}}
+/* Tab / page transitions */
+#app.pageIn{animation:pageIn .55s cubic-bezier(.22,1.25,.36,1) both}
+#app.pageIn .card{animation:rise .65s cubic-bezier(.22,1.25,.36,1) both}
+#app.pageIn .card:nth-child(2){animation-delay:.06s}#app.pageIn .card:nth-child(3){animation-delay:.12s}#app.pageIn .card:nth-child(4){animation-delay:.18s}#app.pageIn .card:nth-child(5){animation-delay:.24s}
+@keyframes pageIn{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
+.pollBar,.capBar{border-radius:999px}.pollFill,.capFill{border-radius:999px;transition:width .8s cubic-bezier(.22,1.2,.36,1)}
+@media(max-width:560px){nav{left:6px;right:6px}nav button{font-size:9.5px}nav button .ic{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* UNIFIED SPECIAL SHAPE + ANIMATED RGB RAINBOW BORDER */
+@property --rgbA{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes rgbSpin{to{--rgbA:360deg}}
+.btn,.btn2,.chip,.pill,.seg,details,select,.mapbtn,nav button{
+ border-radius:999px 26px 999px 26px!important;
+ border:2px solid transparent!important;
+ background-image:linear-gradient(160deg,#1a2636,#0d1521),conic-gradient(from var(--rgbA),#ff004c,#ff8a00,#ffee00,#00e676,#00b0ff,#7c4dff,#ff00e5,#ff004c)!important;
+ background-origin:border-box!important;background-clip:padding-box,border-box!important;
+ animation:rgbSpin 3.5s linear infinite;
+ box-shadow:0 0 14px #ff00e544,0 0 22px #00b0ff33,0 10px 26px #0009;
+ transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .35s,filter .35s}
+.btn{background-image:linear-gradient(160deg,#ffe08a,#f2a900 60%,#c47f00),conic-gradient(from var(--rgbA),#ff004c,#ff8a00,#ffee00,#00e676,#00b0ff,#7c4dff,#ff00e5,#ff004c)!important;color:#171106}
+.btn2.sel,.seg .btn{background-image:linear-gradient(160deg,#ffe08a,#f2a900 60%,#c47f00),conic-gradient(from var(--rgbA),#ff004c,#ff8a00,#ffee00,#00e676,#00b0ff,#7c4dff,#ff00e5,#ff004c)!important;color:#171106}
+.btn:hover,.btn2:hover,.mapbtn:hover,nav button:hover{filter:saturate(1.35) brightness(1.12);box-shadow:0 0 20px #ff00e588,0 0 34px #00e67666,0 0 44px #00b0ff55,0 14px 32px #000a}
+.btn:active,.btn2:active,.mapbtn:active{transform:scale(.93)}
+nav,details,.seg{
+ border-radius:44px 22px 44px 22px!important;border:2px solid transparent!important;
+ background-image:linear-gradient(160deg,#162233f2,#080d14f8),conic-gradient(from var(--rgbA),#ff004c,#ff8a00,#ffee00,#00e676,#00b0ff,#7c4dff,#ff00e5,#ff004c)!important;
+ background-origin:border-box!important;background-clip:padding-box,border-box!important;
+ animation:rgbSpin 4s linear infinite;
+ box-shadow:0 0 18px #ff00e555,0 0 30px #00b0ff44,0 18px 44px #000d}
+nav:before{display:none}
+nav button{background-image:none!important;border-color:transparent!important;box-shadow:none;animation:none}
+nav button.on{box-shadow:none}
+#navPill{border-radius:999px 26px 999px 26px}
+select{color:#fff}
+details summary:after{color:#ff00e5;text-shadow:0 0 12px #00b0ff}
 </style></head><body>
 <header class="hero"><div class="wrap">
 <div class="platforms" dir="ltr" style="text-align:right">Xbox · PlayStation · PC</div>
