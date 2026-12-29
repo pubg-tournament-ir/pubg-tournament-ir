@@ -1277,13 +1277,14 @@ function voicePanelHTML(s){
     <button type="button" class="goldBtn" ${voice.joining?"disabled":""} onclick="joinVoice('${s.id}',true)">📹 ورود تصویری</button>
    </div>
   ${voice.on?'<p class="muted small">الان توی یه چت دیگه‌ای؛ ورود به این یکی، قبلی رو می‌بنده.</p>':""}`}
+  ${musicPanelHTML(s)}
  </section>`}
 function paintVoicePanel(){
  const el=document.getElementById("voicePanel");
  if(el){const s=selectedSquad();if(s)el.outerHTML=voicePanelHTML(s)}
  const lb=document.getElementById("lobbyVoicePanel");
  if(lb)lb.outerHTML=lobbyVoiceHTML();
- attachVoiceTiles()}
+ attachVoiceTiles();updateMusicProgress()}
 function lobbyVoiceHTML(){
  const group=me()?groupOf(me()):platformFilter;
  const room="lobby:"+group;
@@ -1322,16 +1323,32 @@ function voicePeer(id){
  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
  voice.peers[id]=pc;
  voice.stream?.getTracks().forEach(t=>pc.addTrack(t,voice.stream));
+ /* Squad music rides as a second, pre-added audio track (silent until
+    the DJ presses play) so starting a song never needs renegotiation. */
+ if(voice.room.startsWith("squad:")&&ensureMusicGraph()&&music.castTrack&&music.castStream)
+  try{pc.addTrack(music.castTrack,music.castStream.stream)}catch(e){}
  pc.onicecandidate=e=>{if(e.candidate)voiceSignal(id,"ice",e.candidate.toJSON())};
- pc.ontrack=e=>{const box=voiceAudioBox();let a=document.getElementById("va-"+id);
+ pc.ontrack=e=>{const box=voiceAudioBox();
+  const isMusic=e.track.kind==="audio"&&(e.track.id===(music.remote?.trackId||"")||
+   (!!pc._micTrackId&&e.track.id!==pc._micTrackId));
+  if(e.track.kind==="audio"&&!isMusic)pc._micTrackId=e.track.id;
+  if(isMusic){let m=document.getElementById("vm-"+id);
+   if(!m){m=document.createElement("audio");m.id="vm-"+id;m.autoplay=true;m.playsInline=true;box.appendChild(m)}
+   m.srcObject=new MediaStream([e.track]);m.volume=music.volume;m.play?.().catch(()=>{});
+   reconcileRemoteMusic(id);return}
+  let a=document.getElementById("va-"+id);
   if(!a){a=document.createElement("audio");a.id="va-"+id;a.autoplay=true;a.playsInline=true;box.appendChild(a)}
   a.srcObject=e.streams[0];a.play?.().catch(()=>{});
-  pc._remoteStream=e.streams[0];attachVoiceTiles()};
+  if(e.track.kind==="video"||!pc._remoteStream)pc._remoteStream=e.streams[0];
+  attachVoiceTiles();reconcileRemoteMusic(id)};
  pc.onconnectionstatechange=()=>{if(["failed","closed","disconnected"].includes(pc.connectionState))dropVoicePeer(id)};
  return pc}
 function dropVoicePeer(id){try{voice.peers[id]?.close()}catch(e){}
  delete voice.peers[id];delete voice.names[id];
- document.getElementById("va-"+id)?.remove();paintVoicePanel()}
+ document.getElementById("va-"+id)?.remove();
+ document.getElementById("vm-"+id)?.remove();
+ if(music.remote&&music.remote.from===id)music.remote=null;
+ paintVoicePanel()}
 async function voiceOffer(id){const pc=voicePeer(id);
  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
  voiceSignal(id,"offer",pc.localDescription.toJSON())}
@@ -1365,9 +1382,11 @@ async function joinVoiceRoom(room,label,video,cap){
    video:video?{width:{ideal:320},height:{ideal:240},facingMode:"user"}:false});
   voice.room=room;voice.label=label;voice.video=!!video;voice.camOff=false;
   voice.on=true;voice.muted=false;voice.peers={};voice.names={};
+  if(room.startsWith("squad:"))ensureMusicGraph();
   const ch=sb.channel("voice-"+room.replace(":","-"),{config:{presence:{key:meId},broadcast:{self:false}}});
   voice.channel=ch;
   ch.on("broadcast",{event:"signal"},({payload})=>onVoiceSignal(payload));
+  ch.on("broadcast",{event:"music"},({payload})=>onMusicSignal(payload));
   ch.on("presence",{event:"sync"},()=>{
    if(!voice.on||voice.channel!==ch)return;
    const state=ch.presenceState();
@@ -1377,13 +1396,17 @@ async function joinVoiceRoom(room,label,video,cap){
     /* deterministic initiator (smaller id offers) avoids offer glare */
     if(meId<id&&!voice.peers[id])voiceOffer(id).catch(e=>console.warn(e))});
    Object.keys(voice.peers).forEach(id=>{if(!state[id])dropVoicePeer(id)});
+   if(music.playing)musicBroadcast();
    const ids=Object.keys(state).sort();
    if(cap&&ids.length>cap&&ids.indexOf(meId)>=cap){
     toast(`🎙️ چت ${label} پره (${cap} نفر)؛ یه کم دیگه دوباره امتحان کن`);
     leaveVoice(true);paintVoicePanel();return}
    paintVoicePanel()});
   await new Promise((res,rej)=>ch.subscribe(async st=>{
-   if(st==="SUBSCRIBED"){await ch.track({name:me().displayName,at:Date.now()});res()}
+   if(st==="SUBSCRIBED"){await ch.track({name:me().displayName,at:Date.now()});
+    if(room.startsWith("squad:"))ch.send({type:"broadcast",event:"music",
+     payload:{kind:"request",from:meId}}).catch(()=>{});
+    res()}
    else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT")rej(new Error(st))}));
   toast(`🎙️ وارد چت ${video?"تصویری":"صوتی"} ${label} شدی`);paintVoicePanel();
  }catch(e){
@@ -1397,6 +1420,8 @@ function toggleVoiceMute(){voice.muted=!voice.muted;
  voice.stream?.getAudioTracks().forEach(t=>t.enabled=!voice.muted);
  paintVoicePanel();toast(voice.muted?"🔇 میکروفونت خاموش شد":"🎤 میکروفونت روشن شد")}
 async function leaveVoice(silent){
+ if(music.playing){music.playing=false;musicBroadcast(true);try{musicEl().pause()}catch(e){}}
+ music.remote=null;
  Object.keys(voice.peers).forEach(id=>{try{voice.peers[id].close()}catch(e){}});
  voice.peers={};voice.names={};
  voice.stream?.getTracks().forEach(t=>t.stop());voice.stream=null;
@@ -1405,6 +1430,199 @@ async function leaveVoice(silent){
  voice.on=false;voice.squadId="";voice.room="";voice.label="";voice.video=false;voice.camOff=false;voice.muted=false;
  voiceAudioBox().innerHTML="";
  if(!silent){paintVoicePanel();toast("از چت صوتی خارج شدی 📴")}}
+
+/* ===== Squad lobby music (owner 2026-12-29: «آهنگ‌های داخل گوشیم با
+   انتخاب خواننده توسط خودم بذار توی لابی نه چت جهانی، برای اونهایی که
+   داخل چت ۶ نفره چت می‌کنن؛ کسی بخواد پلی کنه و صدا رو کم و زیاد کنه»).
+   Honest permission model: a website CANNOT read the phone's whole
+   music library. The player picks songs himself with the file picker;
+   only those files are used, they are NOT uploaded anywhere — the song
+   streams live from his phone to the other squad voice members as a
+   second WebRTC audio track (pre-added silent at join, so no
+   renegotiation). Panel lives ONLY in the squad (6-person) voice card,
+   never in global chat or the 8-person lobby. One DJ at a time; every
+   listener has his own volume slider. No SQL, nothing bought. ===== */
+const MUSIC_SINGERS=["سیاوش قمیشی","ابی","معین","گوگوش"];
+let music={tracks:[],idx:-1,playing:false,singer:"",
+ volume:(()=>{try{const v=parseFloat(localStorage.getItem("pubgMusicVolume"));
+  return isFinite(v)?Math.min(1,Math.max(0,v)):0.7}catch(e){return 0.7}})(),
+ el:null,ctx:null,src:null,localGain:null,castGain:null,castStream:null,
+ castTrack:null,remote:null,timer:null,lastCast:0,prevVolume:0.7};
+function musicInSquadCall(){return voice.on&&voice.room.startsWith("squad:")}
+function musicEl(){if(!music.el){const a=document.createElement("audio");
+  a.id="musicPlayer";a.preload="auto";a.playsInline=true;a.style.display="none";
+  a.addEventListener("ended",()=>musicNext(true));
+  a.addEventListener("timeupdate",updateMusicProgress);
+  a.addEventListener("loadedmetadata",updateMusicProgress);
+  document.body.appendChild(a);music.el=a}return music.el}
+function ensureMusicGraph(){const el=musicEl();
+ if(music.ctx){music.ctx.resume?.().catch(()=>{});return true}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+ try{music.ctx=new AC();music.src=music.ctx.createMediaElementSource(el);
+  music.localGain=music.ctx.createGain();music.localGain.gain.value=music.volume;
+  music.castGain=music.ctx.createGain();music.castGain.gain.value=0.9;
+  music.castStream=music.ctx.createMediaStreamDestination();
+  music.src.connect(music.localGain);music.localGain.connect(music.ctx.destination);
+  music.src.connect(music.castGain);music.castGain.connect(music.castStream);
+  music.castTrack=music.castStream.stream.getAudioTracks()[0]||null;
+  music.ctx.resume?.().catch(()=>{});return true}
+ catch(e){console.warn("music graph",e);return false}}
+function setMusicVolume(v){v=Math.min(1,Math.max(0,Number(v)||0));music.volume=v;
+ try{localStorage.setItem("pubgMusicVolume",String(v))}catch(e){}
+ if(music.localGain)music.localGain.gain.value=v;
+ else if(music.el)music.el.volume=v;
+ document.querySelectorAll('[id^="vm-"]').forEach(a=>{a.volume=v});
+ document.querySelectorAll(".musicVolVal").forEach(e=>{e.textContent=Math.round(v*100)+"٪"});
+ const sl=document.getElementById("musicVolume");
+ if(sl&&document.activeElement!==sl)sl.value=Math.round(v*100)}
+function toggleMusicMute(){if(music.volume>0){music.prevVolume=music.volume;setMusicVolume(0)}
+ else setMusicVolume(music.prevVolume||0.7);paintMusicPanel()}
+function musicParseName(name){const base=String(name||"").replace(/\.[^.]+$/,"")
+  .replace(/_/g," ").trim();
+ const parts=base.split(/\s+[-–—]\s+/);
+ if(parts.length>=2)return{singer:parts[0].trim(),title:parts.slice(1).join(" - ").trim()};
+ return{singer:"",title:base||name}}
+function onMusicFiles(input){const files=[...(input.files||[])];input.value="";
+ if(!files.length)return;let added=0,rejected=0;
+ files.forEach(f=>{if(!(/^audio\//.test(f.type)||
+   /\.(mp3|m4a|aac|ogg|oga|wav|flac|opus|webm)$/i.test(f.name))){rejected++;return}
+  const p=musicParseName(f.name);
+  music.tracks.push({id:"m"+Date.now()+"-"+Math.random().toString(36).slice(2,8),
+   title:p.title,singer:music.singer||p.singer,url:URL.createObjectURL(f),size:f.size});
+  added++});
+ if(added&&music.idx<0)music.idx=0;
+ toast(added?`🎵 ${added} آهنگ از گوشیت اضافه شد${rejected?` (${rejected} فایل صوتی نبود)`:""}`:
+  "فایل صوتی پیدا نشد؛ MP3 یا M4A انتخاب کن 🎵");
+ paintMusicPanel()}
+function setMusicSinger(v){music.singer=String(v||"").trim().slice(0,60);
+ const t=music.tracks[music.idx];
+ if(t&&music.singer){t.singer=music.singer;if(music.playing)musicBroadcast()}}
+function pickMusicSinger(v){setMusicSinger(v);
+ music.tracks.forEach(t=>{if(!t.singer)t.singer=music.singer});paintMusicPanel()}
+function musicBroadcast(force){if(!musicInSquadCall()||!voice.channel)return;
+ const now=Date.now();if(!force&&now-music.lastCast<800)return;music.lastCast=now;
+ const t=music.tracks[music.idx];
+ try{voice.channel.send({type:"broadcast",event:"music",payload:{kind:"state",
+  from:meId,name:me()?.displayName||"بازیکن",title:t?t.title:"",
+  singer:t?(t.singer||music.singer):"",playing:!!music.playing,
+  trackId:music.castTrack?.id||"",at:now}}).catch(()=>{})}catch(e){}}
+function onMusicSignal(p){if(!p||p.from===meId||!musicInSquadCall())return;
+ if(p.kind==="request"){if(music.playing)musicBroadcast(true);return}
+ if(p.kind!=="state")return;
+ music.remote={from:p.from,name:p.name||"بازیکن",title:p.title||"",
+  singer:p.singer||"",playing:!!p.playing,trackId:p.trackId||""};
+ reconcileRemoteMusic(p.from);paintMusicPanel()}
+function reconcileRemoteMusic(id){const pc=voice.peers[id];
+ if(!pc||!music.remote||music.remote.from!==id||!music.remote.trackId)return;
+ let tracks=[];try{tracks=(pc.getReceivers?.()||[]).map(r=>r.track)
+  .filter(t=>t&&t.kind==="audio")}catch(e){}
+ const mt=tracks.find(t=>t.id===music.remote.trackId);if(!mt)return;
+ const mic=tracks.find(t=>t.id!==mt.id);if(mic)pc._micTrackId=mic.id;
+ const box=voiceAudioBox();let m=document.getElementById("vm-"+id);
+ if(!m){m=document.createElement("audio");m.id="vm-"+id;m.autoplay=true;
+  m.playsInline=true;box.appendChild(m)}
+ if(m.srcObject?.getAudioTracks?.()[0]!==mt)m.srcObject=new MediaStream([mt]);
+ m.volume=music.volume;m.play?.().catch(()=>{});
+ if(mic){const va=document.getElementById("va-"+id);
+  if(va&&va.srcObject?.getAudioTracks?.().some(t=>t.id===mt.id)){
+   va.srcObject=new MediaStream([mic]);va.play?.().catch(()=>{})}}}
+function startMusicTimer(){if(music.timer)return;
+ music.timer=setInterval(()=>{if(music.playing)musicBroadcast(true)},10000)}
+async function musicPlay(i){if(i!=null)music.idx=i;
+ const t=music.tracks[music.idx];
+ if(!t)return toast("اول از گوشی آهنگ انتخاب کن 🎵");
+ if(musicInSquadCall()&&music.remote?.playing&&music.remote.from!==meId)
+  return toast(`🎵 ${music.remote.name} داره آهنگ می‌ذاره؛ صبر کن تموم شه یا ازش بخواه قطع کنه`);
+ ensureMusicGraph();const el=musicEl();
+ if(el.dataset.trackId!==t.id){el.src=t.url;el.dataset.trackId=t.id}
+ try{await el.play()}catch(e){return toast("پخش شروع نشد؛ دوباره دکمه پخش رو بزن ▶️")}
+ music.playing=true;musicBroadcast(true);startMusicTimer();paintMusicPanel();
+ if(!musicInSquadCall())toast("🎵 فقط خودت می‌شنوی؛ برای پخش برای اسکواد وارد چت صوتی شو")}
+function musicPause(){musicEl().pause();music.playing=false;
+ musicBroadcast(true);paintMusicPanel()}
+function musicToggle(){if(music.playing)musicPause();
+ else musicPlay(music.idx<0&&music.tracks.length?0:undefined)}
+function musicStop(){const el=musicEl();el.pause();
+ try{el.currentTime=0}catch(e){}
+ music.playing=false;musicBroadcast(true);paintMusicPanel()}
+function musicNext(auto){if(!music.tracks.length)return;
+ if(music.idx>=music.tracks.length-1){
+  if(auto){music.playing=false;musicBroadcast(true);paintMusicPanel();return}
+  music.idx=0}
+ else music.idx++;
+ musicPlay()}
+function musicPrev(){if(!music.tracks.length)return;
+ const el=musicEl();
+ if(el.currentTime>3){try{el.currentTime=0}catch(e){}return}
+ music.idx=music.idx<=0?music.tracks.length-1:music.idx-1;musicPlay()}
+function musicSeek(pct){const el=musicEl();
+ if(isFinite(el.duration)&&el.duration>0)
+  el.currentTime=el.duration*Math.min(100,Math.max(0,Number(pct)||0))/100;
+ updateMusicProgress()}
+function musicFmt(sec){if(!isFinite(sec)||sec<0)return"۰:۰۰";
+ const m=Math.floor(sec/60),s2=Math.floor(sec%60);
+ return (m+":"+String(s2).padStart(2,"0")).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d])}
+function updateMusicProgress(){const el=music.el;if(!el)return;
+ const seek=document.getElementById("musicSeek"),time=document.getElementById("musicTime");
+ if(seek&&document.activeElement!==seek&&isFinite(el.duration)&&el.duration>0)
+  seek.value=String(el.currentTime/el.duration*100);
+ if(time)time.textContent=musicFmt(el.currentTime)+" / "+musicFmt(el.duration)}
+function removeMusicTrack(id){const i=music.tracks.findIndex(t=>t.id===id);if(i<0)return;
+ const wasCurrent=i===music.idx;
+ try{URL.revokeObjectURL(music.tracks[i].url)}catch(e){}
+ music.tracks.splice(i,1);
+ if(wasCurrent){musicStop();music.el&&delete music.el.dataset.trackId;
+  music.idx=music.tracks.length?Math.min(i,music.tracks.length-1):-1}
+ else if(i<music.idx)music.idx--;
+ paintMusicPanel()}
+function clearMusicTracks(){musicStop();
+ music.tracks.forEach(t=>{try{URL.revokeObjectURL(t.url)}catch(e){}});
+ music.tracks=[];music.idx=-1;
+ if(music.el)delete music.el.dataset.trackId;paintMusicPanel()}
+function paintMusicPanel(){const el=document.getElementById("musicPanel");
+ const s=selectedSquad();if(!el||!s)return;
+ el.outerHTML=musicPanelHTML(s);updateMusicProgress()}
+function musicPanelHTML(s){const inCall=musicInSquadCall()&&voice.room==="squad:"+s.id;
+ const cur=music.tracks[music.idx]||null;
+ const remote=music.remote&&music.remote.from!==meId?music.remote:null;
+ const vol=Math.round(music.volume*100);
+ return `<div class="musicPanel" id="musicPanel">
+  <h4>🎵 آهنگ لابی اسکواد · Squad Music</h4>
+  <p class="muted small">از گوشی خودت آهنگ انتخاب کن و برای اعضای چت ۶ نفره اسکواد پخش کن؛ توی چت جهانی پخش نمی‌شه. سایت به همه آهنگ‌های گوشیت دسترسی نداره؛ فقط فایل‌هایی که خودت اینجا انتخاب می‌کنی پخش می‌شن و هیچ‌جا آپلود نمی‌شن. 🎧 هدفون بزن که صدای آهنگ توی میکروفونت نپیچه.</p>
+  ${remote&&remote.playing?`<p class="musicNow">🎵 <b>${esc(remote.name)}</b> داره پخش می‌کنه: <b>${esc(remote.title||"آهنگ")}</b>${remote.singer?` — ${esc(remote.singer)}`:""}</p>`:""}
+  ${cur?`<p class="musicNow">${music.playing?"▶️":"⏸️"} آهنگ تو: <b>${esc(cur.title)}</b>${cur.singer?` — ${esc(cur.singer)}`:""}<br><span class="muted small">${inCall&&music.playing?"🟢 داره برای اعضای چت اسکواد پخش می‌شه":inCall?"وارد چت اسکوادی؛ پلی بزن تا بقیه هم بشنون":"برای پخش برای بقیه اول وارد چت صوتی اسکواد شو؛ الان فقط خودت می‌شنوی"}</span></p>`:""}
+  <label class="fld musicSingerFld"><span>🎤 خواننده رو خودت انتخاب کن</span>
+   <input id="musicSinger" maxlength="60" autocomplete="off" placeholder="اسم خواننده…" aria-label="اسم خواننده"
+    value="${esc(music.singer)}" oninput="setMusicSinger(this.value)"></label>
+  <div class="chips musicSingers" role="group" aria-label="خواننده‌های پیشنهادی">
+   ${MUSIC_SINGERS.map(n=>`<button type="button" class="chip ${music.singer===n?"sel":""}" onclick="pickMusicSinger(decodeURIComponent('${jsArg(n)}'))">${esc(n)}</button>`).join("")}
+  </div>
+  <label class="goldBtn wide musicPick">📂 انتخاب آهنگ از گوشی
+   <input type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden onchange="onMusicFiles(this)"></label>
+  ${music.tracks.length?`<div class="musicList">${music.tracks.map((t,i)=>`
+   <div class="musicRow ${i===music.idx?"on":""}">
+    <button type="button" class="musicRowMain" onclick="musicPlay(${i})" aria-label="پخش ${esc(t.title)}">
+     <span>${i===music.idx&&music.playing?"🔊":"🎵"}</span>
+     <span class="musicRowTxt"><b>${esc(t.title)}</b>${t.singer?`<small>${esc(t.singer)}</small>`:""}</span>
+    </button>
+    <button type="button" class="miniBtn danger" onclick="removeMusicTrack(decodeURIComponent('${jsArg(t.id)}'))" aria-label="حذف ${esc(t.title)}">✕</button>
+   </div>`).join("")}</div>
+  <div class="musicControls">
+   <button type="button" class="miniBtn gold" onclick="musicPrev()" aria-label="آهنگ قبلی">⏮️ قبلی</button>
+   <button type="button" class="goldBtn musicPlayBtn" onclick="musicToggle()">${music.playing?"⏸️ مکث":"▶️ پخش"}</button>
+   <button type="button" class="miniBtn gold" onclick="musicNext()" aria-label="آهنگ بعدی">بعدی ⏭️</button>
+   <button type="button" class="miniBtn" onclick="musicStop()" aria-label="توقف">⏹️</button>
+  </div>
+  <div class="musicSeekRow"><span id="musicTime" class="musicTime">۰:۰۰ / ۰:۰۰</span>
+   <input id="musicSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="جلو و عقب بردن آهنگ" oninput="musicSeek(this.value)"></div>
+  <button type="button" class="miniBtn" onclick="clearMusicTracks()">🗑️ پاک کردن همه آهنگ‌ها</button>`:""}
+  <div class="musicVolRow">
+   <button type="button" class="miniBtn gold" onclick="toggleMusicMute()" aria-label="بی‌صدا کردن آهنگ">${music.volume>0?"🔊":"🔇"}</button>
+   <span class="musicVolLbl">صدای آهنگ برای من</span>
+   <input id="musicVolume" type="range" min="0" max="100" step="1" value="${vol}" aria-label="کم و زیاد کردن صدای آهنگ" oninput="setMusicVolume(this.value/100)">
+   <b class="musicVolVal">${vol}٪</b>
+  </div>
+ </div>`}
 
 /* ===== Deathmatch squad draw (قرعه‌کشی اسکوادها برای کاستوم دثمچ) =====
    Squads enter per platform (Console/PC separate). Pairing is a seeded

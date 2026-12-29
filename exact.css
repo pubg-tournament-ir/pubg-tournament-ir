@@ -951,3 +951,27 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .voiceTile video{width:100%;height:100%;object-fit:cover;display:block}
 .voiceTile span{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;unicode-bidi:plaintext}
 .voiceBtns .goldBtn{flex:1}
+
+/* Squad lobby music (6-person squad chat only) */
+.musicPanel{margin-top:12px;padding-top:10px;border-top:1.5px dashed var(--line)}
+.musicPanel h4{margin:0 0 4px;color:var(--head)}
+.musicNow{background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:9px 11px;margin:8px 0;font-size:13.5px}
+.musicSingerFld{margin:8px 0 6px}
+.musicSingers{margin-bottom:9px}
+.musicPick{display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center}
+.musicList{display:grid;gap:6px;margin:10px 0}
+.musicRow{display:flex;gap:6px;align-items:stretch}
+.musicRowMain{flex:1;display:flex;gap:8px;align-items:center;text-align:right;border:1.5px solid var(--line);background:var(--card);color:var(--txt);border-radius:13px;padding:8px 10px;font:inherit;cursor:pointer;min-width:0}
+.musicRow.on .musicRowMain{border-color:var(--accent);background:var(--soft)}
+.musicRowTxt{display:grid;min-width:0}
+.musicRowTxt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.musicRowTxt small{color:var(--mut);font-weight:700}
+.musicControls{display:flex;gap:7px;align-items:center;margin:8px 0}
+.musicPlayBtn{flex:1}
+.musicSeekRow{display:flex;gap:9px;align-items:center;margin:6px 0 9px}
+.musicSeekRow input{flex:1;accent-color:#f97316;min-height:32px}
+.musicTime{font-size:12px;font-weight:900;color:var(--mut);white-space:nowrap;direction:ltr}
+.musicVolRow{display:flex;gap:8px;align-items:center;margin-top:10px;background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:8px 10px}
+.musicVolRow input{flex:1;accent-color:#f97316;min-height:36px;min-width:0}
+.musicVolLbl{font-size:12.5px;font-weight:900;white-space:nowrap}
+.musicVolVal{font-size:12.5px;white-space:nowrap}
