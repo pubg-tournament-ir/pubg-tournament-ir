@@ -77,6 +77,7 @@ function home(){const left=3-dailyDoneCount();return `
   <div class="heroBot"><div class="cd"><small>⏳ زمان باقی‌مانده</small><b id="cdNum">${cdText()}</b><span>ثانیه&nbsp;&nbsp;دقیقه&nbsp;&nbsp;ساعت&nbsp;&nbsp;روز</span></div>
   <button type="button" class="goldBtn" onclick="go('tour')">مشاهده قوانین و ثبت‌نام</button></div>
  </section>
+ ${customTeamsHTML('instate','console')}
  ${liveStatusHTML()}
  <div class="secHead"><h2>🔥 چالش‌های روزانه</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards">${dailyMapCards()}</div>

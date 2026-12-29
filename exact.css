@@ -1150,3 +1150,6 @@ button,.btn,a,[onclick]{-webkit-tap-highlight-color:transparent;touch-action:man
 button:active,.btn:active,a:active,[onclick]:active{transform:scale(.94)!important;filter:brightness(.95)}
 main>*{animation:rise .5s cubic-bezier(.22,1,.36,1) both}
 main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s}main>*:nth-child(4){animation-delay:.15s}main>*:nth-child(5){animation-delay:.2s}
+.clanTeam{border-radius:20px;padding:14px;background:linear-gradient(160deg,#fff,#fff3e6);box-shadow:0 8px 24px rgba(249,115,22,.18);border:1px solid #fed7aa}
+.clanTeamTop b{color:#ea580c;font-size:18px}
+.clanTeam ul{list-style:none;padding:0}.clanTeam li{padding:6px 0;border-bottom:1px dashed #fed7aa}
