@@ -659,7 +659,7 @@ async function handleCommand(
   // In groups answer every question (and commands/mentions/replies);
   // ordinary group chatter stays untouched.
   const isQuestion = /[؟?]/.test(rawText) ||
-    /(چطور|چگونه|چرا|کی|کجا|چند|چه|میشه|می‌شه|هست|داره|بگو|بدونم)/.test(rawText);
+    /(چطور|چگونه|چرا|کی|کجا|چند|چه|میشه|می‌شه|هست|داره|بگو|بدونم|سایت|کاستوم|خبر|قوانین|آمار|نظرسنجی|لیدربورد|آب و هوا|ترجمه|گوگل|یوتیوب|نقشه|سلام)/.test(rawText);
   const calledByNameEarly =
     /کوچولو|میوز|muse|pubg tournament/i.test(rawText);
   if (
