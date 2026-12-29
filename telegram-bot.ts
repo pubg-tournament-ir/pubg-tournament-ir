@@ -396,6 +396,40 @@ function addressedToBot(chat: any, rawText: string, replyTo: any): boolean {
     .test(rawText.trim());
 }
 
+async function aiAnswer(rawText: string): Promise<string | null> {
+  // Free AI chat (Pollinations). Site facts are answered above first;
+  // anything else goes to the AI so the bot talks like an assistant.
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
+    const r = await fetch("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        model: "openai",
+        messages: [
+          {
+            role: "system",
+            content:
+              "تو میوز (Muse) هستی، دستیار فارسی‌زبان تورنمنت پابجی کنسول و PC ایران (Pubg tournament). رئیس تو Amirooo91 است. راحت و صمیمی مثل چت جواب بده، کوتاه و مفید، به فارسی. سایت تورنمنت: " +
+              SITE_URL +
+              " کاستوم‌ها با ۶ نفر قبول می‌شوند، جایزه‌ای نیست و فقط برای تفریح است، ثبت‌نام فقط داخل سایت است. اطلاعات خصوصی هیچ‌کس را نگو و حدس نزن. اگر چیزی را نمی‌دانی صادقانه بگو.",
+          },
+          { role: "user", content: rawText.slice(0, 1000) },
+        ],
+      }),
+    });
+    clearTimeout(timer);
+    const j: any = await r.json().catch(() => null);
+    const text = String(j?.choices?.[0]?.message?.content || "").trim();
+    if (!text || /free limit|pollinations/i.test(text)) return null;
+    return esc(text.slice(0, 3000));
+  } catch {
+    return null;
+  }
+}
+
 async function answerQuestion(rawText: string): Promise<string> {
   const t = rawText.toLowerCase();
   if (/(کاستوم|شرکت|ثبت‌نام|ثبت نام|بازی کی|کی شروع)/.test(t)) {
@@ -414,10 +448,30 @@ async function answerQuestion(rawText: string): Promise<string> {
   if (/(رئیس|مدیر|صاحب)/.test(t)) {
     return "👑 رئیس این بات <b>Amirooo91</b> ـه.";
   }
+  if (/(خبر|آپدیت|تازه)/.test(t)) {
+    return "📰 خبرهای تازه پابجی و سایت هر نیم ساعت همینجا داخل گروه میاد؛ خبرهای سایت هم داخل خود سایت هست 🎮";
+  }
+  if (/(لیدربورد|رتبه|امتیاز|کی بهترین|بهترین بازیکن)/.test(t)) {
+    return "🏆 لیدربورد و رتبه‌ها داخل سایته؛ از دکمه ورود به سایت برو ببین کی بالاست 🪖";
+  }
+  if (/(اسکواد|تیم|هم‌تیمی|هم تیمی|کلن)/.test(t)) {
+    return "👥 اسکواد و هم‌تیمی داخل سایت مدیریت می‌شه؛ هم‌کلنی‌ها توی کاستوم با هم یار می‌شن 🎮";
+  }
+  if (/(موبایل|mobile)/i.test(t)) {
+    return "📱 اینجا فقط کنسول و PC ـه پسر، موبایل نیست 🎮";
+  }
+  if (/(کنسول|ایکس باکس|ایکس‌باکس|پلی استیشن|پلی‌استیشن|پی سی|pc|xbox|playstation)/i.test(t)) {
+    return "🎮 تورنمنت برای کنسول (Xbox و PlayStation) و PC ـه؛ هرکدوم جدا کاستوم دارن 🪖";
+  }
+  if (/(تو کی هستی|اسمت|چی هستی|کی هستی)/.test(t)) {
+    return "من میوزم 🪖 دستیار Pubg tournament؛ کاستوم، نظرسنجی، خبر و سایت با منه 🎮";
+  }
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
     return "سلام پسر 🪖 از دکمه‌های پایین وضعیت کاستوم‌ها رو ببین 👇";
   }
-  return "سؤالت رو شنیدم پسر 👂\n\n" + HELP;
+  const ai = await aiAnswer(rawText);
+  if (ai) return ai;
+  return "سؤالت رو شنیدم پسر 👂 درباره کاستوم، نظرسنجی، سایت، مپ و ساعت یا خبرها بپرس تا دقیق جواب بدم 🪖";
 }
 
 async function handleCommand(
