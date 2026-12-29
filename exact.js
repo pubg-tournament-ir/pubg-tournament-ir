@@ -720,8 +720,11 @@ function themePref(){try{return themeById(localStorage.getItem("pubg-set-theme")
    turns auto off so the manual choice sticks. */
 function autoThemeOn(){try{if(!localStorage.getItem("pubg-theme-hour-v87")){localStorage.setItem("pubg-set-auto-theme","1");localStorage.setItem("pubg-theme-hour-v87","1")}return localStorage.getItem("pubg-set-auto-theme")!=="0"}catch(e){return true}}
 function themeForHour(h){h=(+h||0)%24;
- return h>=5&&h<8?"sunrise":h>=8&&h<12?"morning":
-  h>=12&&h<17?"afternoon":h>=17&&h<20?"sunset-orange":"night"}
+ /* owner fix 2026-12-29: daytime background stays the main
+    white & orange theme (no yellow afternoon/blue morning);
+    only night 20:00-05:00 is dark. Time themes remain
+    available as manual choices in Settings. */
+ return h>=5&&h<20?"white-orange":"night"}
 function autoThemeId(){/* clock only: day hours = light, 20-5 = night */
  return themeForHour(new Date().getHours())}
 function effectiveThemeId(){return autoThemeOn()?autoThemeId():themePref()}
@@ -966,7 +969,7 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
     ${notifs().map(([a,b])=>`<div class="chRow"><span><b>${esc(a)}</b><br><span class="muted small" style="white-space:pre-line">${esc(b)}</span></span></div>`).join("")}`)}
  ${setItem("theme","🎨",t.theme,(()=>{const ct=themeById(effectiveThemeId());return `<span class="themePill" style="background:linear-gradient(135deg,${ct.v[16]},${ct.v[17]} 48%,${ct.v[7]});color:${ct.v[18]}">${autoThemeOn()?"🌗 ":""}${ct.ic} ${themeName(ct)}</span>`})(),
    `<div class="soundRow" style="border-top:0;margin-top:0;padding-top:0"><div class="row between"><span>🌗 ${en?"Auto day/night by clock":"روز و شب خودکار با ساعت"}</span><button type="button" id="autoThemeSwitch" class="switch ${autoThemeOn()?"on":""}" aria-label="${en?"Auto day/night by clock":"روز و شب خودکار با ساعت"}" aria-pressed="${autoThemeOn()}" onclick="setAutoTheme(this)"></button></div>
-    <p class="muted small"><span id="autoThemeState">${autoThemeStateText()}</span><br>${en?"By your phone clock: 🌅 sunrise 5–8, 🌤️ morning 8–12, ☀️ afternoon 12–17, 🌇 sunset 17–20 — all light in daytime even if your phone is in dark mode — 🌙 night 20–5. Turn it off here, or pick a theme below to switch to manual.":"فقط با ساعت گوشی عوض می‌شه: 🌅 طلوع ۵ تا ۸، 🌤️ صبح ۸ تا ۱۲، ☀️ بعدازظهر ۱۲ تا ۱۷، 🌇 غروب ۱۷ تا ۲۰ — روزها همیشه روشنه، حتی اگه گوشی روی حالت تیره باشه — 🌙 شب ۲۰ تا ۵. از همینجا خاموشش کن، یا یه تم از پایین انتخاب کن تا دستی بشه."}</p></div>
+    <p class="muted small"><span id="autoThemeState">${autoThemeStateText()}</span><br>${en?"By your phone clock: 🤍🧡 white & orange in daytime 5–20, 🌙 night 20–5. Turn it off here, or pick a theme below to switch to manual.":"فقط با ساعت گوشی عوض می‌شه: 🤍🧡 روزها سفید و نارنجی ۵ تا ۲۰، 🌙 شب‌ها تیره ۲۰ تا ۵. از همینجا خاموشش کن، یا یه تم از پایین انتخاب کن تا دستی بشه."}</p></div>
     <p class="muted small"><b>${THEMES.length} ${en?"themes":"تم"}</b> — ${en?"tap one:":"یکی رو بزن:"}</p><div class="themeGrid">${THEMES.map(th=>{const sel=!autoThemeOn()&&themePref()===th.id;return `<button type="button" class="themeBtn ${sel?"sel":""}" data-theme="${th.id}" aria-pressed="${sel}" onclick="setTheme('${th.id}')"><span class="sw" style="background:linear-gradient(135deg,${th.v[1]} 0 45%,${th.v[7]} 45% 75%,${th.v[8]} 75%)"></span><span>${th.ic} ${themeName(th)}</span><span class="ck">${sel?"✓":""}</span></button>`}).join("")}</div>
     <p class="muted small">${en?THEMES.length+" themes. Your choice is saved on this phone.":THEMES.length+" تم؛ انتخابت روی همین گوشی ذخیره می‌شه."}</p>`)}
  ${setItem("lang","🌐",t.lang,en?"English":"فارسی",
