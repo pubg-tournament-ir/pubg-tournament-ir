@@ -1155,3 +1155,5 @@ main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s
 .clanTeam ul{list-style:none;padding:0}.clanTeam li{padding:6px 0;border-bottom:1px dashed #fed7aa}
 
 .logo{overflow:visible!important;white-space:nowrap}.logo b{font-size:22px}
+
+.smallDaily{transform:scale(.82);transform-origin:top center;margin-bottom:-60px}.teamGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.teamCard{background:linear-gradient(135deg,#fff3e6,#ffe0c2);border:2px solid #ff8a00;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}.teamCard.alt{background:linear-gradient(135deg,#eef6ff,#dbeafe);border-color:#3b82f6}
