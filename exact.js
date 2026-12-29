@@ -32,6 +32,7 @@ function home(){const left=3-dailyDoneCount();return `
   <button type="button" class="dailyPill" onclick="go('challenges')">📅 چالش‌های روزانه${left?`<span class="n">${left}</span>`:""}</button>
   <button type="button" class="bell" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" style="display:none"></span></button></div>
  ${guestRegisterTop()}
+ ${matchReminderCardHTML()}
  ${platToggle()}
  <section class="hero" style="background-image:url(art/hero.jpg)">
   <h1>تورنمنت پابجی<span class="g">کنسول و PC</span></h1>
@@ -187,6 +188,8 @@ function showPlayer(id){const u=db.users.find(x=>x.id===id);if(!u)return;const s
  document.querySelectorAll(".panel.playerPanel").forEach(x=>x.remove());
  const d=document.createElement("div");d.className="panel playerPanel";
  d.innerHTML=`${profile3DHTML(u)}
+ ${loyaltyHTML(u)}
+ ${progressChartHTML(u.id)}
  ${medalsHTML(u.id,false)}
  <p class="muted small" style="margin-top:10px">امتیاز خودکار از نتایج تاییدشده حساب می‌شه: هر کیل ۱۰ امتیاز و هر اسیست ۴ امتیاز.</p>
  ${me()&&u.id!==meId?friendActionHTML(u)+" ":""}<button type="button" class="miniBtn" onclick="this.parentElement.remove()">بستن</button>`;
@@ -242,6 +245,7 @@ function board(){const rows=rankedPlayers(lbTab);
    <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b> ${medalIcons(u.id)}<small>${esc(u.platform)}</small>${statChips(st)}</span></span>
    <span class="rank">${i===0&&st.score>0?"👑":i+1}</span></div>`).join(""):'<p class="muted" style="text-align:center;padding:22px">هنوز پلیری ثبت‌نام نکرده.</p>'}
  </section>
+ ${monthlyCupHTML(lbTab)}
  ${winningPlayerHTML(lbTab)}
  ${killRecordHTML(lbTab)}
  ${leagueHTML()}
@@ -675,6 +679,7 @@ function toggleSet(k){setOpen=setOpen===k?"":k;
   el.querySelector(".setRow")?.setAttribute("aria-expanded",String(open));
   const panel=el.querySelector(".setPanel");if(panel)panel.hidden=!open});
  if(setOpen==="notif"&&typeof markNotifsSeen==="function")markNotifsSeen()
+ if(setOpen==="feedback")loadPlayerFeedback()
  if(setOpen)document.getElementById("set-"+setOpen)?.scrollIntoView({block:"nearest",behavior:"smooth"})}
 function setNotif(btn){const on=!btn.classList.contains("on");btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on));
  localStorage.setItem("pubg-set-notif",on?"1":"0");const v=document.getElementById("setVal-notif");if(v)v.textContent=on?T().on:T().off;
@@ -760,6 +765,8 @@ function accountPanel(){const u=me(),en=langPref()==="en";
  if(!u)return `<p class="muted small">${en?"Sign in with one username and one password, or create an account. No Gmail, no phone number.":"با یک یوزرنیم و یک رمز وارد شو، یا حساب بساز. بدون جیمیل و شماره."}</p>${auth(false,true)}`;
  const st=playerStats(u.id);
  return `${profile3DHTML(u)}
+  ${loyaltyHTML(u)}
+  ${progressChartHTML(u.id)}
   ${medalsHTML(u.id,true)}
   <label>${en?"Display name":"اسم نمایشی"}</label><input class="plain" id="pName" value="${esc(u.displayName)}">
   <label>${en?"New login username (optional)":"یوزرنیم ورود جدید (اختیاری)"}</label><input class="plain" id="pUser" placeholder="${en?"Only if you want to change it":"فقط اگر می‌خوای عوضش کنی"}">
@@ -828,6 +835,7 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
  ${u?setItem("requests","📩",t.requests,reqCount?String(reqCount):"—",requestsPanel()):""}
  ${setItem("notif","🔔",t.notif,notifOn?t.on:t.off,
    `<div class="row between"><span>${t.notif}</span><button type="button" class="switch ${notifOn?"on":""}" aria-label="${t.notif}" aria-pressed="${notifOn}" onclick="setNotif(this)"></button></div>
+    ${matchReminderSettingsHTML(en)}
     <div class="soundRow"><div class="row between"><span>🔊 ${en?"Custom entry sound":"صدای ورود کاستوم"}</span><button type="button" class="switch ${customSoundOn()?"on":""}" aria-label="${en?"Custom entry sound":"صدای ورود کاستوم"}" aria-pressed="${customSoundOn()}" onclick="setCustomSound(this)"></button></div>
     <p class="muted small">${en?"Plays when you successfully join a custom; a bigger fanfare when it reaches 6 and is auto-accepted.":"وقتی با موفقیت وارد کاستوم بشی پخش می‌شه؛ وقتی کاستوم به ۶ نفر برسه و خودکار تأیید بشه، صدای بزرگ‌تری میاد."}</p>
     <div class="chips"><button type="button" class="miniBtn gold" onclick="previewCustomSound(false)">▶️ ${en?"Test entry sound":"تست صدای ورود"}</button><button type="button" class="miniBtn" onclick="previewCustomSound(true)">🏆 ${en?"Test fanfare":"تست صدای تأیید"}</button></div></div>
@@ -852,6 +860,7 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
     <p class="muted small" id="supOut"></p>
     <div class="chips"><button type="button" class="optBtn" onclick="go('tour')">${en?"Tournament rules":"قوانین تورنمنت"}</button>
     <button type="button" class="optBtn" onclick="copySiteLink()">${en?"Copy site link":"کپی لینک سایت"}</button></div>`)}
+ ${setItem("feedback","💬",en?"Player feedback":"نظرخواهی از بازیکن‌ها",feedbackSummaryValue(),feedbackPanelHTML(en))}
  ${setItem("about","ℹ️",t.about,"",
    `<p class="muted small"><b>Pubg console</b> · Console / PC<br>${en?"Friendly PUBG tournaments for Iran's console and PC community. No prizes — just for fun and ranking.":"تورنمنت دوستانه پابجی برای جامعه کنسول و PC ایران. بدون جایزه — فقط برای تفریح و رتبه."}</p>
     <p class="muted small">🎮 Deathmatch · Instate Battle Royale · Battle Royale<br>🖥️ PC و 🎮 کنسول جدا از هم<br>🎯 چالش روزانه · 🏆 لیدربورد · 👥 اسکواد و دوستان<br>🎧 سؤال یا مشکلی داری؟ از بخش «پشتیبانی» همین صفحه به مدیر پیام بده.</p>
@@ -1086,6 +1095,7 @@ async function deleteChatMsg(id){if(!confirm("پیامت حذف بشه؟"))retur
  catch(e){toast("حذف نشد: "+(e.message||"خطا"))}}
 function chatPage(){const u=me();
  return `${head("چت")}${chatTabs("global")}
+ ${lobbyVoiceHTML()}
  <section class="card chatCard">
   <h3>💬 چت سراسری · Global Chat</h3>
   <p class="muted small">همه پلیرهای کنسول و PC اینجان. مودب باش؛ <b>هرکی فحش بده خودکار از چت سراسری بن می‌شه و فقط مدیر می‌تونه آزادش کنه.</b></p>
@@ -1234,23 +1244,75 @@ function squadChatPage(){const u=me(),mine=mySquads(),s=selectedSquad();
    No table/SQL needed for voice. STUN only (free): most home networks work;
    strict NAT may need TURN, which is not bought. Audio elements live outside
    #app so navigating the site does not cut the call. */
-let voice={on:false,squadId:"",stream:null,channel:null,peers:{},names:{},muted:false,joining:false};
+let voice={on:false,squadId:"",room:"",label:"",video:false,camOff:false,stream:null,channel:null,peers:{},names:{},muted:false,joining:false};
+function voiceTilesHTML(){
+ if(!voice.on)return"";
+ const ids=Object.keys(voice.names);
+ return `<div class="voiceTiles" id="voiceTiles">
+  <div class="voiceTile"><video id="vlocal" autoplay muted playsinline></video><span>تو${voice.video?"":" 🎙️"}</span></div>
+  ${ids.map(id=>`<div class="voiceTile"><video id="vt-${esc(id)}" autoplay playsinline></video><span>${esc(voice.names[id]||"بازیکن")}</span></div>`).join("")}
+ </div>`}
+function attachVoiceTiles(){
+ const lv=document.getElementById("vlocal");
+ if(lv&&voice.stream&&lv.srcObject!==voice.stream)lv.srcObject=voice.stream;
+ Object.entries(voice.peers).forEach(([id,pc])=>{
+  const v=document.getElementById("vt-"+id);if(!v)return;
+  const stream=pc._remoteStream;
+  if(stream&&v.srcObject!==stream)v.srcObject=stream})}
 function voicePanelHTML(s){
- const inCall=voice.on&&voice.squadId===s.id;
+ const inCall=voice.on&&voice.room==="squad:"+s.id;
  const others=Object.keys(voice.peers);
  return `<section class="card voiceCard" id="voicePanel">
   <h3>🎙️ چت صوتی اسکواد · Squad Voice</h3>
   <p class="muted small">با اعضای اسکوادت زنده حرف بزن (حداکثر ۶ نفر). میکروفون گوشی لازم است؛ صدا مستقیم بین گوشی‌ها ردوبدل می‌شود و ضبط نمی‌شود.</p>
-  ${inCall?`<p class="leadMap">🟢 توی چت صوتی هستی${others.length?` · همراهت: ${others.map(id=>esc(voice.names[id]||"بازیکن")).join("، ")}`:" · هنوز کسی نیامده، منتظر بقیه باش…"}</p>
+  ${inCall?`<p class="leadMap">🟢 توی چت ${voice.video?"تصویری":"صوتی"} هستی${others.length?` · همراهت: ${others.map(id=>esc(voice.names[id]||"بازیکن")).join("، ")}`:" · هنوز کسی نیامده، منتظر بقیه باش…"}</p>
+  ${voiceTilesHTML()}
   <div class="voiceBtns">
    <button type="button" class="miniBtn gold" onclick="toggleVoiceMute()">${voice.muted?"🔇 میکروفون خاموشه — روشن کن":"🎤 میکروفون روشنه — خاموش کن"}</button>
-   <button type="button" class="miniBtn voiceLeave" onclick="leaveVoice()">📴 خروج از چت صوتی</button>
+   ${voice.video?`<button type="button" class="miniBtn gold" onclick="toggleVoiceCam()">${voice.camOff?"📷 دوربین خاموشه — روشن کن":"📹 دوربین روشنه — خاموش کن"}</button>`:""}
+   <button type="button" class="miniBtn voiceLeave" onclick="leaveVoice()">📴 خروج از چت</button>
   </div>`
-  :`<button type="button" class="goldBtn wide" ${voice.joining?"disabled":""} onclick="joinVoice('${s.id}')">${voice.joining?"⏳ در حال وصل شدن…":"🎙️ ورود به چت صوتی اسکواد"}</button>
-  ${voice.on?'<p class="muted small">الان توی چت صوتی یه اسکواد دیگه‌ای؛ ورود به این یکی، قبلی رو می‌بنده.</p>':""}`}
+  :`<div class="voiceBtns">
+    <button type="button" class="goldBtn" ${voice.joining?"disabled":""} onclick="joinVoice('${s.id}')">${voice.joining?"⏳ در حال وصل شدن…":"🎙️ ورود صوتی"}</button>
+    <button type="button" class="goldBtn" ${voice.joining?"disabled":""} onclick="joinVoice('${s.id}',true)">📹 ورود تصویری</button>
+   </div>
+  ${voice.on?'<p class="muted small">الان توی یه چت دیگه‌ای؛ ورود به این یکی، قبلی رو می‌بنده.</p>':""}`}
  </section>`}
-function paintVoicePanel(){const el=document.getElementById("voicePanel");if(!el)return;
- const s=selectedSquad();if(s)el.outerHTML=voicePanelHTML(s)}
+function paintVoicePanel(){
+ const el=document.getElementById("voicePanel");
+ if(el){const s=selectedSquad();if(s)el.outerHTML=voicePanelHTML(s)}
+ const lb=document.getElementById("lobbyVoicePanel");
+ if(lb)lb.outerHTML=lobbyVoiceHTML();
+ attachVoiceTiles()}
+function lobbyVoiceHTML(){
+ const group=me()?groupOf(me()):platformFilter;
+ const room="lobby:"+group;
+ const inCall=voice.on&&voice.room===room;
+ const others=Object.keys(voice.peers);
+ const label=group==="pc"?"🖥️ لابی PC":"🎮 لابی کنسول";
+ return `<section class="card voiceCard" id="lobbyVoicePanel">
+  <h3>🎙️ چت صوتی و تصویری لابی · Lobby Voice & Video</h3>
+  <p class="muted small">${label} جدا از لابی دیگه‌ست؛ با پلیرهای هم‌پلتفرمت زنده حرف بزن یا تصویری بیا (حداکثر ۸ نفر). صدا و تصویر مستقیم بین گوشی‌ها ردوبدل می‌شه و ضبط نمی‌شه. مودب باش 🧡</p>
+  ${!me()?`<button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام برای چت لابی</button>`
+  :inCall?`<p class="leadMap">🟢 توی چت ${voice.video?"تصویری":"صوتی"} لابی هستی${others.length?` · همراهت: ${others.map(id=>esc(voice.names[id]||"بازیکن")).join("، ")}`:" · هنوز کسی نیامده، منتظر بقیه باش…"}</p>
+  ${voiceTilesHTML()}
+  <div class="voiceBtns">
+   <button type="button" class="miniBtn gold" onclick="toggleVoiceMute()">${voice.muted?"🔇 میکروفون خاموشه — روشن کن":"🎤 میکروفون روشنه — خاموش کن"}</button>
+   ${voice.video?`<button type="button" class="miniBtn gold" onclick="toggleVoiceCam()">${voice.camOff?"📷 دوربین خاموشه — روشن کن":"📹 دوربین روشنه — خاموش کن"}</button>`:""}
+   <button type="button" class="miniBtn voiceLeave" onclick="leaveVoice()">📴 خروج از چت لابی</button>
+  </div>`
+  :`<div class="voiceBtns">
+    <button type="button" class="goldBtn" ${voice.joining?"disabled":""} onclick="joinLobbyVoice(false)">${voice.joining?"⏳ در حال وصل شدن…":"🎙️ ورود صوتی به لابی"}</button>
+    <button type="button" class="goldBtn" ${voice.joining?"disabled":""} onclick="joinLobbyVoice(true)">📹 ورود تصویری به لابی</button>
+   </div>
+  ${voice.on?'<p class="muted small">الان توی یه چت دیگه‌ای؛ ورود به لابی، قبلی رو می‌بنده.</p>':""}`}
+ </section>`}
+function joinLobbyVoice(video){
+ if(!me())return go("auth");
+ joinVoiceRoom("lobby:"+groupOf(me()),"لابی",!!video,8)}
+function toggleVoiceCam(){voice.camOff=!voice.camOff;
+ voice.stream?.getVideoTracks().forEach(t=>t.enabled=!voice.camOff);
+ paintVoicePanel();toast(voice.camOff?"📷 دوربینت خاموش شد":"📹 دوربینت روشن شد")}
 function voiceAudioBox(){let b=document.getElementById("voiceAudios");
  if(!b){b=document.createElement("div");b.id="voiceAudios";b.style.display="none";document.body.appendChild(b)}return b}
 function voiceSignal(to,type,data){voice.channel?.send({type:"broadcast",event:"signal",
@@ -1263,7 +1325,8 @@ function voicePeer(id){
  pc.onicecandidate=e=>{if(e.candidate)voiceSignal(id,"ice",e.candidate.toJSON())};
  pc.ontrack=e=>{const box=voiceAudioBox();let a=document.getElementById("va-"+id);
   if(!a){a=document.createElement("audio");a.id="va-"+id;a.autoplay=true;a.playsInline=true;box.appendChild(a)}
-  a.srcObject=e.streams[0];a.play?.().catch(()=>{})};
+  a.srcObject=e.streams[0];a.play?.().catch(()=>{});
+  pc._remoteStream=e.streams[0];attachVoiceTiles()};
  pc.onconnectionstatechange=()=>{if(["failed","closed","disconnected"].includes(pc.connectionState))dropVoicePeer(id)};
  return pc}
 function dropVoicePeer(id){try{voice.peers[id]?.close()}catch(e){}
@@ -1283,19 +1346,26 @@ async function onVoiceSignal(p){
   else if(p.kind==="answer"){await voice.peers[p.from]?.setRemoteDescription(p.data);paintVoicePanel()}
   else if(p.kind==="ice"){await voice.peers[p.from]?.addIceCandidate(p.data)}
  }catch(e){console.warn("voice signal",e)}}
-async function joinVoice(squadId){
+function joinVoice(squadId,video){
+ if(!me())return go("auth");
+ if(!mySquads().some(s=>s.id===squadId))return toast("فقط اعضای اسکواد می‌تونن وارد چت اسکواد بشن 🛡️");
+ voice.squadId=squadId;
+ joinVoiceRoom("squad:"+squadId,"اسکواد",!!video,6)}
+async function joinVoiceRoom(room,label,video,cap){
  if(voice.joining)return;
  if(!me())return go("auth");
- if(!mySquads().some(s=>s.id===squadId))return toast("فقط اعضای اسکواد می‌تونن وارد چت صوتی بشن 🛡️");
  if(typeof sb==="undefined"||!sb||!sb.channel)return toast("بک‌اند وصل نیست؛ چت صوتی بعد از اتصال میاد");
  if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==="undefined")
   return toast("مرورگرت چت صوتی رو پشتیبانی نمی‌کنه؛ با کروم یا مرورگر تازه باز کن 🎙️");
  voice.joining=true;paintVoicePanel();
  try{
   if(voice.on)await leaveVoice(true);
-  voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-  voice.squadId=squadId;voice.on=true;voice.muted=false;voice.peers={};voice.names={};
-  const ch=sb.channel("voice-"+squadId,{config:{presence:{key:meId},broadcast:{self:false}}});
+  voice.stream=await navigator.mediaDevices.getUserMedia({
+   audio:{echoCancellation:true,noiseSuppression:true},
+   video:video?{width:{ideal:320},height:{ideal:240},facingMode:"user"}:false});
+  voice.room=room;voice.label=label;voice.video=!!video;voice.camOff=false;
+  voice.on=true;voice.muted=false;voice.peers={};voice.names={};
+  const ch=sb.channel("voice-"+room.replace(":","-"),{config:{presence:{key:meId},broadcast:{self:false}}});
   voice.channel=ch;
   ch.on("broadcast",{event:"signal"},({payload})=>onVoiceSignal(payload));
   ch.on("presence",{event:"sync"},()=>{
@@ -1307,11 +1377,15 @@ async function joinVoice(squadId){
     /* deterministic initiator (smaller id offers) avoids offer glare */
     if(meId<id&&!voice.peers[id])voiceOffer(id).catch(e=>console.warn(e))});
    Object.keys(voice.peers).forEach(id=>{if(!state[id])dropVoicePeer(id)});
+   const ids=Object.keys(state).sort();
+   if(cap&&ids.length>cap&&ids.indexOf(meId)>=cap){
+    toast(`🎙️ چت ${label} پره (${cap} نفر)؛ یه کم دیگه دوباره امتحان کن`);
+    leaveVoice(true);paintVoicePanel();return}
    paintVoicePanel()});
   await new Promise((res,rej)=>ch.subscribe(async st=>{
    if(st==="SUBSCRIBED"){await ch.track({name:me().displayName,at:Date.now()});res()}
    else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT")rej(new Error(st))}));
-  toast("🎙️ وارد چت صوتی اسکواد شدی");
+  toast(`🎙️ وارد چت ${video?"تصویری":"صوتی"} ${label} شدی`);paintVoicePanel();
  }catch(e){
   const denied=/NotAllowed|Permission|denied/i.test(e.name+" "+e.message);
   toast(denied?"دسترسی میکروفون رد شد؛ از تنظیمات مرورگر اجازه میکروفون بده 🎤":
@@ -1328,7 +1402,7 @@ async function leaveVoice(silent){
  voice.stream?.getTracks().forEach(t=>t.stop());voice.stream=null;
  if(voice.channel){try{await voice.channel.untrack()}catch(e){}
   try{sb.removeChannel(voice.channel)}catch(e){}voice.channel=null}
- voice.on=false;voice.squadId="";voice.muted=false;
+ voice.on=false;voice.squadId="";voice.room="";voice.label="";voice.video=false;voice.camOff=false;voice.muted=false;
  voiceAudioBox().innerHTML="";
  if(!silent){paintVoicePanel();toast("از چت صوتی خارج شدی 📴")}}
 
@@ -1631,10 +1705,14 @@ function teammateIncomingCount(){
 function weekStart(offset){const d=new Date();d.setHours(0,0,0,0);
  d.setDate(d.getDate()-((d.getDay()+1)%7)+(offset||0)*7);return d}
 function scorePoints(x){return (+x.kills||0)*10+(+x.assists||0)*4-(+x.deaths||0)*2+(+x.rankPoints||0)}
-function leagueRows(offset){
+function leagueRows(offset,group){
+ /* 171/172: separate Console and PC leagues. A squad's league
+    score in a platform league counts only its members who play
+    on that platform; group omitted = combined (home mini). */
  const from=weekStart(offset).getTime(),to=from+7*864e5;
  const rows=db.scores.filter(x=>x.approved&&x.at>=from&&x.at<to);
- return db.squads.map(sq=>{const mine=rows.filter(x=>sq.members.includes(x.userId));
+ return db.squads.map(sq=>{const mine=rows.filter(x=>sq.members.includes(x.userId)
+   &&(!group||groupOf(db.users.find(u=>u.id===x.userId))===group));
   const wins=mine.filter(x=>+x.rankPoints>=50).length,winBonus=wins*WIN_TEAM_BONUS;
   return{s:sq,score:mine.reduce((a,x)=>a+scorePoints(x),0)+winBonus,matches:mine.length,
    kills:mine.reduce((a,x)=>a+(+x.kills||0),0),
@@ -1647,20 +1725,27 @@ function leagueRowHTML(r,i){return `<div class="lbRow leagueRow"><span class="sc
  <small>${r.s.members.length}/6 عضو · 🎮 ${r.matches} بازی · 💀 ${r.kills} کیل · 🤝 ${r.assists} اسیست · 🍗 ${r.wins} برد${r.winBonus?` · 🏆 +${r.winBonus} اسکور تیم برنده`:""}</small></span></span>
  <span class="rank">${i===0?"👑":["🥈","🥉"][i-1]||i+1}</span></div>`}
 function leagueHTML(){
- const rows=leagueRows(0),last=leagueRows(-1)[0];
+ const tab=lbTab==="pc"||lbTab==="console"?lbTab:null;
+ const rows=leagueRows(0,tab),last=leagueRows(-1,tab)[0];
+ const scope=tab==="pc"?"🖥️ لیگ PC":tab==="console"?"🎮 لیگ کنسول":"🏟️ لیگ همه";
  const from=weekStart(0),to=new Date(from.getTime()+6*864e5);
  const fmt=d=>d.toLocaleDateString("fa-IR",{day:"numeric",month:"long"});
- return `<section class="card leagueCard"><h3>🏟️ لیگ هفتگی اسکوادها · Weekly Squad League</h3>
- <p class="muted small">هفته جاری: <b>${fmt(from)} تا ${fmt(to)}</b> (شنبه تا جمعه). امتیاز هر اسکواد = جمع امتیاز اعضای آن از نتایج تاییدشده مدیر در همین هفته + 🏆 اسکور تیم برنده (هر عضو برنده +۲۵، تیم چهارنفره کامل +۱۰۰)؛ هر هفته از صفر شروع می‌شود. فقط افتخار، بدون جایزه.</p>
+ return `<section class="card leagueCard"><h3>${scope} · لیگ هفتگی اسکوادها</h3>
+ <p class="muted small">هفته جاری: <b>${fmt(from)} تا ${fmt(to)}</b> (شنبه تا جمعه). امتیاز هر اسکواد = جمع امتیاز اعضای آن از نتایج تاییدشده مدیر در همین هفته + 🏆 اسکور تیم برنده (هر عضو برنده +۲۵، تیم چهارنفره کامل +۱۰۰)؛ هر هفته از صفر شروع می‌شود. 🎮 لیگ کنسول و 🖥️ لیگ PC جدا از همن؛ با تب بالای لیدربورد عوضش کن. فقط افتخار، بدون جایزه.</p>
  ${last?`<p class="leagueChamp">👑 قهرمان هفته قبل: <b>${esc(last.s.name)}</b> با ${last.score} ⭐</p>`:""}
  ${rows.length?rows.map(leagueRowHTML).join("")
   :'<p class="muted" style="text-align:center;padding:16px">این هفته هنوز نتیجه تاییدشده‌ای نیست؛ اولین اسکواد جدول این هفته شما باشید 🏟️</p>'}
  </section>`}
 function leagueMiniHTML(){
- const rows=leagueRows(0).slice(0,3);
+ const con=leagueRows(0,"console").slice(0,3),pc=leagueRows(0,"pc").slice(0,3);
+ const rows=[...con.map(r=>({...r,plat:"🎮 کنسول"})),...pc.map(r=>({...r,plat:"🖥️ PC"}))];
  return `<div class="secHead"><h2>🏟️ لیگ هفتگی اسکوادها</h2><button type="button" onclick="go('board')">جدول کامل ‹</button></div>
- <section class="card leagueCard">${rows.length?rows.map(leagueRowHTML).join("")
-  :'<p class="muted">این هفته هنوز امتیازی ثبت نشده؛ با اولین نتیجه تاییدشده جدول لیگ شروع می‌شود.</p>'}</section>`}
+ <section class="card leagueCard">
+  <h4 class="recordSubTitle">🎮 لیگ کنسول</h4>
+  ${con.length?con.map(leagueRowHTML).join(""):'<p class="muted small">این هفته هنوز امتیاز کنسولی ثبت نشده.</p>'}
+  <h4 class="recordSubTitle">🖥️ لیگ PC</h4>
+  ${pc.length?pc.map(leagueRowHTML).join(""):'<p class="muted small">این هفته هنوز امتیاز PC ثبت نشده.</p>'}
+  <p class="muted small">لیگ کنسول و PC جدا از هم حساب می‌شن.</p></section>`}
 
 
 /* --- 72) Best player of the week (owner 2026-12-28) ---
@@ -2730,6 +2815,308 @@ function showTeamProfile(id){
  p.scrollIntoView({behavior:"smooth",block:"center"})}
 
 
+/* ===== Ideas 132/136/141/155/156 (owner picked 2026-12-29) =====
+   132 player progress chart, 136 player feedback, 141 match
+   reminder, 155 monthly cup, 156 loyalty level. Everything is
+   derived from approved results / account age except feedback,
+   which lives in player_feedback (supabase-feedback.sql) with a
+   support-message fallback so no opinion is lost before the SQL
+   runs. No prizes anywhere; honour and fun only. */
+
+/* --- 132) Progress chart: last 12 approved matches, bars = match
+   score, line = cumulative score. Pure SVG, no library. --- */
+function progressRows(id){
+ return db.scores.filter(x=>x.userId===id&&x.approved)
+  .slice().sort((a,b)=>(+a.at||0)-(+b.at||0)).slice(-12)
+  .map(x=>({x,pts:scorePoints(x)}))}
+function progressChartHTML(id){
+ const rows=progressRows(id);
+ const head=`<div class="progHead"><h3>📈 نمودار پیشرفت</h3><span>Progress</span></div>`;
+ if(!rows.length)return `<div class="progCard">${head}
+  <p class="muted small" style="text-align:center;padding:10px">هنوز بازی تاییدشده‌ای نداری؛ بعد از اولین کاستوم، نمودار پیشرفتت اینجا کشیده می‌شه 📈</p></div>`;
+ let cum=0;const data=rows.map(r=>({...r,cum:cum+=r.pts}));
+ const W=320,H=130,pad=14;
+ const maxV=Math.max(10,...data.map(d=>Math.max(d.pts,d.cum)));
+ const minV=Math.min(0,...data.map(d=>Math.min(d.pts,d.cum)));
+ const X=i=>data.length===1?W/2:pad+i*(W-2*pad)/(data.length-1);
+ const Y=v=>H-18-((v-minV)/(maxV-minV||1))*(H-42);
+ const bw=Math.max(8,Math.min(26,(W-2*pad)/data.length-6));
+ const bars=data.map((d,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Math.min(Y(d.pts),Y(0)).toFixed(1)}" width="${bw}" height="${Math.max(2,Math.abs(Y(0)-Y(d.pts))).toFixed(1)}" rx="3" class="progBar${+d.x.rankPoints>=50?" win":""}"><title>بازی ${i+1}: ${d.pts} امتیاز</title></rect>`).join("");
+ const line=data.map((d,i)=>`${X(i).toFixed(1)},${Y(d.cum).toFixed(1)}`).join(" ");
+ const dots=data.map((d,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(d.cum).toFixed(1)}" r="3.2" class="progDot"><title>جمع تا بازی ${i+1}: ${d.cum}</title></circle>`).join("");
+ const best=Math.max(...data.map(d=>d.pts));
+ const avg=Math.round(data.reduce((a,d)=>a+d.pts,0)/data.length);
+ const last3=data.slice(-3),prev3=data.slice(-6,-3);
+ const avgOf=a=>a.length?a.reduce((x,d)=>x+d.pts,0)/a.length:0;
+ const trend=prev3.length?Math.round(avgOf(last3)-avgOf(prev3)):null;
+ const trendTxt=trend===null?"":trend>0?`📈 روندت صعودیه (+${trend} نسبت به ۳ بازی قبل)`:trend<0?`📉 روندت نزولیه (${trend} نسبت به ۳ بازی قبل)`:"➡️ روندت ثابته";
+ return `<div class="progCard">${head}
+  <svg class="progSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="نمودار پیشرفت ${data.length} بازی آخر" dir="ltr">
+   <line x1="${pad}" y1="${Y(0).toFixed(1)}" x2="${W-pad}" y2="${Y(0).toFixed(1)}" class="progAxis"/>
+   ${bars}<polyline points="${line}" class="progLine"/>${dots}
+   <text x="${W-pad}" y="14" text-anchor="end" class="progLbl">${cum} ⭐</text>
+  </svg>
+  <div class="progStats">
+   <span><b>${data.length}</b><small>بازی آخر</small></span>
+   <span><b>${best} ⭐</b><small>بهترین بازی</small></span>
+   <span><b>${avg} ⭐</b><small>میانگین هر بازی</small></span>
+   <span><b>${cum} ⭐</b><small>جمع این بازی‌ها</small></span>
+  </div>
+  ${trendTxt?`<p class="leadMap">${trendTxt}</p>`:""}
+  <p class="muted small">ستون‌ها اسکور هر بازی تاییدشده‌ان (چیکن طلاییه 🍗) و خط، جمع امتیاز تا همون بازیه.</p></div>`}
+
+/* --- 156) Loyalty level: account age + approved matches + wins.
+   Transparent points, honour only, no prize. --- */
+const LOYALTY_LEVELS=[[0,"🌱","تازه‌وارد"],[40,"🧡","همراه"],[120,"🔥","وفادار"],[300,"👑","ستون سایت"]];
+function loyaltyOf(u){
+ const st=playerStats(u.id);
+ const created=Date.parse(u.createdAt||"");
+ const ageDays=Number.isFinite(created)?Math.max(0,Math.floor((Date.now()-created)/86400000)):0;
+ const agePts=Math.min(ageDays,90);
+ const pts=agePts+st.matches*5+st.wins*10;
+ let lvl=LOYALTY_LEVELS[0],next=null;
+ for(const L of LOYALTY_LEVELS){if(pts>=L[0])lvl=L;else{next=L;break}}
+ const pct=next?Math.min(100,Math.round((pts-lvl[0])/(next[0]-lvl[0])*100)):100;
+ return{pts,ageDays,agePts,st,lvl,next,pct}}
+function loyaltyHTML(u){
+ const L=loyaltyOf(u);
+ return `<div class="loyalCard">
+  <div class="loyalTop"><b>${L.lvl[1]} سطح وفاداری: ${L.lvl[2]}</b><span>${L.pts} امتیاز وفاداری</span></div>
+  <div class="loyalBar"><div style="width:${L.pct}%"></div></div>
+  <p class="muted small">${L.next?`تا سطح بعدی (${L.next[1]} ${L.next[2]}) فقط <b>${L.next[0]-L.pts}</b> امتیاز مونده.`:"به بالاترین سطح وفاداری رسیدی 👑"}
+  امتیاز وفاداری = روزهای عضویت (سقف ۹۰${L.ageDays?`، الان ${L.ageDays} روز`:""}) + هر بازی تاییدشده ۵ + هر چیکن ۱۰. فقط افتخار، بدون جایزه.</p></div>`}
+
+/* --- 155) Monthly cup: Persian-calendar month, approved scores.
+   Current month race + last month's champion. No prize. --- */
+function faMonthKey(ts){
+ try{const parts=new Intl.DateTimeFormat("fa-IR-u-nu-latn",{year:"numeric",month:"numeric"}).formatToParts(new Date(ts));
+  const y=parts.find(p=>p.type==="year")?.value,m=parts.find(p=>p.type==="month")?.value;
+  return y&&m?y+"-"+m:""}catch(e){const d=new Date(ts);return d.getFullYear()+"-"+(d.getMonth()+1)}}
+function faMonthName(ts){
+ try{return new Intl.DateTimeFormat("fa-IR",{month:"long",year:"numeric"}).format(new Date(ts))}
+ catch(e){return ""}}
+function monthlyCupRows(tab,when){
+ const key=faMonthKey(when),agg={};
+ db.scores.filter(x=>x.approved&&+x.at&&faMonthKey(+x.at)===key)
+  .forEach(x=>{const u=db.users.find(y=>y.id===x.userId);
+   if(!u||(tab!=="all"&&groupOf(u)!==tab))return;
+   const a=agg[u.id]||(agg[u.id]={u,score:0,matches:0,kills:0,wins:0});
+   a.score+=scorePoints(x);a.matches++;a.kills+=+x.kills||0;
+   if(+x.rankPoints>=50)a.wins++});
+ return Object.values(agg).sort((a,b)=>b.score-a.score||b.wins-a.wins||b.kills-a.kills)}
+function monthlyCupHTML(tab){
+ tab=tab||"all";
+ const now=Date.now(),rows=monthlyCupRows(tab,now);
+ const prevRows=monthlyCupRows(tab,now-32*86400000);
+ const champ=prevRows[0];
+ const myRow=me()?rows.find(r=>r.u.id===meId):null;
+ const myRank=myRow?rows.indexOf(myRow)+1:0;
+ return `<section class="card cupCard">
+  <div class="winPlayerHead"><h3>🏆 جام ماهانه</h3><span>Monthly Cup</span></div>
+  <p class="muted small">رقابت اسکور ${esc(faMonthName(now))} از نتایج تاییدشده؛ آخر ماه قهرمان ماه مشخص می‌شه. فقط افتخار، بدون جایزه.</p>
+  ${champ?`<p class="leadMap">👑 قهرمان ماه قبل: <b>${esc(champ.u.displayName)}</b> با ${champ.score} ⭐ (${champ.matches} بازی · ${champ.wins} چیکن)</p>`:""}
+  ${myRow?`<p class="leadMap">🎯 رتبه تو این ماه: <b>${myRank}</b> با ${myRow.score} ⭐</p>`:""}
+  ${rows.length?`<div class="winPlayerList">${rows.slice(0,5).map((r,i)=>`<div class="winPlayerRow">
+    <span class="rank">${["🥇","🥈","🥉"][i]||i+1}</span>
+    <span class="person"><img class="avatar" src="${safeImg(r.u.photo)}" alt="">
+     <span class="personMain" onclick="showPlayer('${r.u.id}')"><b>${esc(r.u.displayName)}</b>
+     <small>${esc(r.u.platform)} · ${r.matches} بازی · 💀 ${r.kills} کیل · 🍗 ${r.wins} چیکن</small></span></span>
+    <span class="score">${r.score} ⭐</span></div>`).join("")}</div>`
+   :'<p class="muted" style="text-align:center;padding:12px">این ماه هنوز نتیجه تاییدشده‌ای نیست؛ اولین بازی ماه رو تو بزن 🏆</p>'}
+ </section>`}
+
+/* --- 141) Match reminder: my accepted customs, bell entry inside
+   24h, toast + phone notification at 60/30/10 minutes and start.
+   Honest limit: phone notification fires while the site/app is
+   open (no paid push server); the bell always shows it. --- */
+function matchReminderOn(){try{return localStorage.getItem("pubg-match-reminder")!=="0"}catch(e){return true}}
+function myMatchPlans(){
+ if(!me())return[];
+ const plans=[];
+ Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{
+  if(!db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===g))return;
+  const p=autoCustomPlan(mode,g);
+  if(p.accepted&&p.date)plans.push(p)}));
+ return plans.sort((a,b)=>a.date-b.date)}
+function reminderWhenText(p,now=Date.now()){
+ const mins=Math.round((p.date-now)/60000);
+ if(mins<=0)return"همین الان شروع می‌شه 🎮";
+ if(mins<60)return`${mins} دقیقه دیگه`;
+ const h=Math.floor(mins/60),m=mins%60;
+ return h<24?`${h} ساعت${m?` و ${m} دقیقه`:""} دیگه`:`${autoPlanDateText(p)} ساعت ${customTimeLabel(p.time)}`}
+function matchReminderNotifs(){
+ if(!matchReminderOn())return[];
+ const now=Date.now();
+ return myMatchPlans().filter(p=>p.date-now<24*3600000&&p.date-now>-30*60000)
+  .map(p=>[`⏰ یادآوری مسابقه: ${MODES[p.mode].name}`,
+   `${p.group==="pc"?"PC":"کنسول"} · مپ ${p.map} · ${autoPlanDateText(p)} ساعت ${customTimeLabel(p.time)} — ${reminderWhenText(p,now)} شروع می‌شه. هم‌کلنی‌ها هم‌تیمی‌ان؛ آماده باش 🪖`,
+   "match-reminder:"+p.mode+":"+p.group+":"+p.date.toISOString()])}
+function matchReminderCardHTML(){
+ if(!me()||!matchReminderOn())return"";
+ const now=Date.now();
+ const p=myMatchPlans().find(x=>x.date-now<24*3600000&&x.date-now>-30*60000);
+ if(!p)return"";
+ return `<section class="card reminderCard">
+  <div class="reminderTop"><b>⏰ یادآوری مسابقه</b><span>${reminderWhenText(p,now)}</span></div>
+  <p class="muted small" style="margin:6px 0 0">🎮 ${esc(MODES[p.mode].name)} (${p.group==="pc"?"PC":"کنسول"}) · 🗺️ مپ <b>${esc(p.map)}</b> · 📅 ${autoPlanDateText(p)} · 🕘 ${customTimeLabel(p.time)} — هم‌کلنی‌ها هم‌تیمی‌ان، آماده باش 🪖</p>
+  <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="go('tour')">دیدن کاستوم و تیم‌بندی</button></section>`}
+function matchReminderSettingsHTML(en){
+ const on=matchReminderOn();
+ const perm=typeof Notification!=="undefined"?Notification.permission:"unsupported";
+ return `<div class="soundRow"><div class="row between"><span>⏰ ${en?"Match reminder":"یادآوری مسابقه"}</span>
+  <button type="button" class="switch ${on?"on":""}" aria-label="${en?"Match reminder":"یادآوری مسابقه"}" aria-pressed="${on}" onclick="setMatchReminder(this)"></button></div>
+  <p class="muted small">${en?"For customs you registered in: a bell reminder within 24 hours, plus a phone notification 60, 30 and 10 minutes before start while the site/app is open."
+   :"برای کاستوم‌هایی که ثبت‌نام کردی: از ۲۴ ساعت قبل داخل زنگوله میاد و ۶۰، ۳۰ و ۱۰ دقیقه قبل از شروع، وقتی سایت یا برنامه بازه، اعلان گوشی هم می‌گیری."}</p>
+  ${perm==="granted"?`<p class="muted small">✅ ${en?"Phone notifications are on.":"اعلان گوشی فعاله."}</p>`
+   :perm==="denied"?`<p class="muted small">🔕 ${en?"Phone notifications are blocked in the browser; the bell reminder still works.":"اعلان گوشی توی مرورگر بسته‌ست؛ یادآوری زنگوله همچنان کار می‌کنه."}</p>`
+   :perm==="unsupported"?`<p class="muted small">${en?"This browser has no phone notifications; the bell reminder still works.":"این مرورگر اعلان گوشی نداره؛ یادآوری زنگوله همچنان کار می‌کنه."}</p>`
+   :`<button type="button" class="miniBtn gold" onclick="enableMatchNotifications()">${en?"Enable phone notifications 🔔":"فعال کردن اعلان گوشی 🔔"}</button>`}
+ </div>`}
+function setMatchReminder(btn){
+ const on=!btn.classList.contains("on");
+ btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on));
+ try{localStorage.setItem("pubg-match-reminder",on?"1":"0")}catch(e){}
+ toast(on?"⏰ یادآوری مسابقه روشن شد":"🔕 یادآوری مسابقه خاموش شد");
+ if(on)checkMatchReminders()}
+async function enableMatchNotifications(){
+ if(typeof Notification==="undefined")return toast("این مرورگر اعلان گوشی نداره");
+ try{const r=await Notification.requestPermission();
+  toast(r==="granted"?"✅ اعلان گوشی فعال شد":"🔕 اعلان گوشی فعال نشد");
+  render()}catch(e){toast("🔕 اعلان گوشی فعال نشد")}}
+let reminderTimer=null;
+function startMatchReminders(){
+ if(reminderTimer)return;
+ checkMatchReminders();
+ reminderTimer=setInterval(checkMatchReminders,30000)}
+function checkMatchReminders(){
+ if(!me()||!matchReminderOn())return;
+ const now=Date.now();
+ let sent=[];try{sent=JSON.parse(localStorage.getItem("pubgReminderSent:"+meId)||"[]")}catch(e){}
+ let changed=false;
+ myMatchPlans().forEach(p=>{
+  const mins=(p.date-now)/60000;
+  const base="match:"+p.mode+":"+p.group+":"+p.date.toISOString();
+  let fire=null;
+  if(mins<=0&&mins>-30)fire=[0,"🎮 مسابقه‌ت شروع شد!"];
+  else if(mins<=10)fire=[10,"⏰ ۱۰ دقیقه دیگه مسابقه‌ت شروع می‌شه"];
+  else if(mins<=30)fire=[30,"⏰ نیم ساعت دیگه مسابقه‌ت شروع می‌شه"];
+  else if(mins<=60)fire=[60,"⏰ یک ساعت دیگه مسابقه‌ت شروع می‌شه"];
+  if(!fire||sent.includes(base+":"+fire[0]))return;
+  [60,30,10,0].forEach(t=>{if(t>=fire[0]&&!sent.includes(base+":"+t)){sent.push(base+":"+t);changed=true}});
+  const body=`${MODES[p.mode].name} (${p.group==="pc"?"PC":"کنسول"}) · مپ ${p.map} · ساعت ${customTimeLabel(p.time)}`;
+  toast(fire[1]+" — "+body);
+  try{if(navigator.vibrate)navigator.vibrate(200)}catch(e){}
+  try{if(typeof Notification!=="undefined"&&Notification.permission==="granted")
+   new Notification(fire[1],{body,icon:"art/hero.jpg",tag:base})}catch(e){}});
+ if(changed)try{localStorage.setItem("pubgReminderSent:"+meId,JSON.stringify(sent.slice(-60)))}catch(e){}}
+
+/* --- 136) Player feedback: one opinion per player, editable,
+   star rating + category + text, public aggregate and recent
+   opinions. Falls back to a support message until the SQL runs. --- */
+const FEEDBACK_CATS=[["customs","🎮 کاستوم‌ها"],["site","🌐 سایت"],["squad","🛡️ اسکواد و دوستان"],["chat","💬 چت"],["idea","💡 پیشنهاد تازه"]];
+let playerFeedback=null,feedbackLoading=false,feedbackErr="",feedbackRating=0,feedbackCat="customs",feedbackSending=false;
+function feedbackCatLabel(k){return (FEEDBACK_CATS.find(c=>c[0]===k)||FEEDBACK_CATS[0])[1]}
+function myFeedbackRow(){
+ if(!me())return null;
+ const row=(playerFeedback||[]).find(r=>r.user_id===meId);
+ if(row)return row;
+ try{return JSON.parse(localStorage.getItem("pubgMyFeedback:"+meId)||"null")}catch(e){return null}}
+function feedbackSummaryValue(){
+ if(!playerFeedback||!playerFeedback.length)return"—";
+ const avg=playerFeedback.reduce((a,r)=>a+(+r.rating||0),0)/playerFeedback.length;
+ return "⭐ "+avg.toFixed(1)+" ("+playerFeedback.length+")"}
+async function loadPlayerFeedback(force){
+ if(feedbackLoading||(playerFeedback&&!force))return;
+ if(typeof sb==="undefined"||!sb)return;
+ feedbackLoading=true;
+ try{const{data,error}=await sb.from("player_feedback")
+   .select("id,user_id,display_name,rating,category,message,created_at")
+   .order("created_at",{ascending:false}).limit(200);
+  if(error)throw error;
+  playerFeedback=data||[];feedbackErr=""}
+ catch(e){playerFeedback=playerFeedback||[];feedbackErr="offline"}
+ feedbackLoading=false;
+ const box=document.getElementById("feedbackBox");
+ if(box)box.innerHTML=feedbackInnerHTML(langPref()==="en");
+ const v=document.getElementById("setVal-feedback");
+ if(v)v.textContent=feedbackSummaryValue()}
+function setFeedbackRating(n){feedbackRating=n;
+ document.querySelectorAll(".fbStar").forEach((b,i)=>{
+  b.classList.toggle("on",i<n);b.setAttribute("aria-pressed",String(i<n))})}
+function setFeedbackCat(k){feedbackCat=k;
+ document.querySelectorAll(".fbCat").forEach(b=>{
+  const sel=b.dataset.cat===k;b.classList.toggle("sel",sel);b.setAttribute("aria-pressed",String(sel))})}
+function feedbackPanelHTML(en){
+ return `<div id="feedbackBox">${feedbackInnerHTML(en)}</div>`}
+function feedbackInnerHTML(en){
+ const list=playerFeedback||[];
+ const mine=myFeedbackRow();
+ if(mine&&!feedbackRating){feedbackRating=+mine.rating||0;feedbackCat=mine.category||"customs"}
+ const avg=list.length?list.reduce((a,r)=>a+(+r.rating||0),0)/list.length:0;
+ const catCounts=FEEDBACK_CATS.map(([k,label])=>({k,label,n:list.filter(r=>r.category===k).length}));
+ const maxCat=Math.max(1,...catCounts.map(c=>c.n));
+ const agg=list.length?`<div class="fbAgg"><b>⭐ ${avg.toFixed(1)} از ۵</b><span>${list.length} نظر بازیکن‌ها</span></div>
+  ${catCounts.filter(c=>c.n).map(c=>`<div class="fbCatBar"><span>${c.label}</span><div class="pollBar"><div class="pollFill" style="width:${Math.round(c.n/maxCat*100)}%"></div></div><b>${c.n}</b></div>`).join("")}`
+  :`<p class="muted small">${feedbackErr?"نظرها الان لود نشدن؛ نظرت رو بفرست، به مدیر می‌رسه.":"هنوز نظری ثبت نشده؛ اولین نظر رو تو بده 💬"}</p>`;
+ const form=me()?`
+  <p class="muted small">${mine?"نظرت ثبت شده؛ می‌تونی عوضش کنی و دوباره بفرستی. نظرت با اسم نمایشی‌ت دیده می‌شه.":"به سایت چند ستاره می‌دی؟ نظرت با اسم نمایشی‌ت دیده می‌شه."}</p>
+  <div class="fbStars" role="group" aria-label="امتیاز ستاره‌ای">${[1,2,3,4,5].map(n=>`<button type="button" class="fbStar ${feedbackRating>=n?"on":""}" aria-pressed="${feedbackRating>=n}" aria-label="${n} ستاره" onclick="setFeedbackRating(${n})">★</button>`).join("")}</div>
+  <div class="chips">${FEEDBACK_CATS.map(([k,label])=>`<button type="button" class="optBtn fbCat ${feedbackCat===k?"sel":""}" data-cat="${k}" aria-pressed="${feedbackCat===k}" onclick="setFeedbackCat('${k}')">${label}</button>`).join("")}</div>
+  <label class="fld"><span>نظرت</span><textarea id="fbMsg" rows="3" maxlength="600" placeholder="چی خوبه؟ چی رو بهتر کنیم؟">${mine?esc(mine.message||""):""}</textarea></label>
+  <button type="button" class="goldBtn wide" onclick="sendPlayerFeedback()">${mine?"به‌روز کردن نظرم 💬":"فرستادن نظرم 💬"}</button>
+  ${mine?`<button type="button" class="miniBtn danger" style="margin-top:8px" onclick="deletePlayerFeedback()">🗑️ حذف نظرم</button>`:""}
+  <p class="muted small" id="fbOut"></p>`
+  :`<p class="muted small">برای نظر دادن وارد حسابت شو.</p>
+    <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button>`;
+ const recent=list.filter(r=>r.message).slice(0,8);
+ return `${agg}${form}
+  ${recent.length?`<h4 style="margin:14px 0 4px">💬 نظرهای تازه بازیکن‌ها</h4>
+   ${recent.map(r=>`<div class="chRow"><span><b>${esc(r.display_name||"بازیکن")}</b> <span class="fbStarsSmall">${"★".repeat(Math.max(0,Math.min(5,+r.rating||0)))}</span><br>
+    <span class="muted small">${esc(feedbackCatLabel(r.category))} · ${esc(r.message)}</span></span></div>`).join("")}`:""}`}
+async function sendPlayerFeedback(){
+ if(feedbackSending||!me())return;
+ const out=document.getElementById("fbOut");
+ const msg=(document.getElementById("fbMsg")?.value||"").trim().slice(0,600);
+ if(!feedbackRating){if(out)out.textContent="⭐ اول ستاره‌ها رو بزن.";return}
+ if(typeof chatHasProfanity==="function"&&chatHasProfanity(msg)){
+  if(out)out.textContent="🚫 نظرت کلمه نامناسب داره؛ اصلاحش کن.";return}
+ feedbackSending=true;
+ const u=me();
+ const row={user_id:meId,display_name:u.displayName,rating:feedbackRating,category:feedbackCat,message:msg,updated_at:new Date().toISOString()};
+ try{if(typeof sb==="undefined"||!sb)throw new Error("offline");
+  const{error}=await sb.from("player_feedback").upsert(row,{onConflict:"user_id"});
+  if(error)throw error;
+  try{localStorage.setItem("pubgMyFeedback:"+meId,JSON.stringify(row))}catch(e){}
+  feedbackSending=false;
+  await loadPlayerFeedback(true);
+  toast("💬 نظرت ثبت شد، ممنون 🧡");
+  const o2=document.getElementById("fbOut");if(o2)o2.textContent="✅ نظرت ثبت شد؛ ممنون که کمک می‌کنی سایت بهتر بشه 🧡";
+  return}
+ catch(e){
+  /* Table not created yet (or offline): the opinion still reaches
+     the manager as a support message, and stays on this phone. */
+  try{localStorage.setItem("pubgMyFeedback:"+meId,JSON.stringify(row))}catch(_){}
+  let delivered=false;
+  try{if(typeof sb!=="undefined"&&sb){
+   const{error}=await sb.from("support_messages").insert({
+    name:u.displayName,platform:u.platform||"",pubg_id:u.pubgId||"",user_id:meId,
+    message:`[نظرخواهی بازیکن‌ها] ${"★".repeat(feedbackRating)} · ${feedbackCatLabel(feedbackCat)}${msg?" — "+msg:""}`});
+   delivered=!error}}catch(_){}
+  feedbackSending=false;
+  if(out)out.textContent=delivered?"✅ نظرت رسید؛ مدیر می‌بینه. ممنون 🧡":"📩 نظرت روی گوشی ذخیره شد و به مدیر می‌رسه.";
+  toast("💬 نظرت ثبت شد، ممنون 🧡")}}
+async function deletePlayerFeedback(){
+ if(!me()||!confirm("نظرت حذف بشه؟"))return;
+ try{if(typeof sb!=="undefined"&&sb)
+  await sb.from("player_feedback").delete().eq("user_id",meId)}catch(e){}
+ try{localStorage.removeItem("pubgMyFeedback:"+meId)}catch(e){}
+ feedbackRating=0;feedbackCat="customs";
+ playerFeedback=(playerFeedback||[]).filter(r=>r.user_id!==meId);
+ const box=document.getElementById("feedbackBox");
+ if(box)box.innerHTML=feedbackInnerHTML(langPref()==="en");
+ toast("🗑️ نظرت حذف شد")}
+
+
 function profile(){return settingsPage()}
 
 function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
@@ -2737,6 +3124,7 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
   view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
+if(view==="settings"||view==="profile")loadPlayerFeedback();startMatchReminders();
 if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
  if(typeof syncTop==="function")syncTop();if(window.__bootAppReady)__bootAppReady()}
 render();flushSupport();if(view==="home")loadServerStatus();

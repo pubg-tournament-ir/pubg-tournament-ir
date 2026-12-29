@@ -906,3 +906,48 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .welcomeCard p{line-height:1.9;margin:0 0 12px}
 .welcomeClose{width:100%;margin-top:6px;padding:13px;font-size:1rem}
 .welcomeCard .welcomeCreators{margin:12px 0 0;text-align:center;direction:ltr;unicode-bidi:isolate;font-size:.85rem;font-weight:700;letter-spacing:.02em;color:var(--acc,#f97316)}
+
+/* Ideas 132/136/141/155/156: progress chart, feedback, match
+   reminder, monthly cup, loyalty level (owner 2026-12-29) */
+.progCard{margin-top:12px;padding:12px;border:1.5px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--card),var(--soft,#fff7ed))}
+.progHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.progHead h3{margin:0;font-size:15.5px;color:var(--head,#c2410c)}
+.progHead span{font-size:11px;font-weight:900;color:var(--mut)}
+.progSvg{width:100%;height:auto;display:block;margin-top:6px}
+.progBar{fill:var(--mid,#fb923c);opacity:.85}
+.progBar.win{fill:#f59e0b;stroke:#b45309;stroke-width:1}
+.progLine{fill:none;stroke:var(--accent,#f97316);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.progDot{fill:var(--card);stroke:var(--accent,#f97316);stroke-width:2}
+.progAxis{stroke:var(--line);stroke-width:1.5}
+.progLbl{font-size:12px;font-weight:900;fill:var(--head,#c2410c)}
+.progStats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px;text-align:center}
+.progStats span{padding:8px 4px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.progStats b{display:block;font-size:15px;color:var(--head,#c2410c)}
+.progStats small{font-size:10.5px;font-weight:800;color:var(--mut)}
+.loyalCard{margin-top:12px;padding:12px;border:1.5px solid color-mix(in srgb,var(--gold,#ea580c) 45%,var(--line));border-radius:16px;background:linear-gradient(180deg,var(--card),var(--soft,#fff7ed))}
+.loyalTop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:baseline}
+.loyalTop b{font-size:15.5px;color:var(--head,#c2410c)}
+.loyalTop span{font-size:11.5px;font-weight:900;color:var(--mut)}
+.loyalBar{height:12px;margin:9px 0 4px;border-radius:99px;background:var(--soft2,#ffedd5);overflow:hidden}
+.loyalBar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--sel1,#ffd166),var(--accent,#f97316));transition:width .5s ease}
+.cupCard{border-color:color-mix(in srgb,var(--gold,#ea580c) 50%,var(--line))}
+.reminderCard{border:2px solid var(--accent,#f97316);background:linear-gradient(180deg,var(--soft,#fff7ed),var(--card))}
+.reminderTop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.reminderTop b{font-size:16px;color:var(--head,#c2410c)}
+.reminderTop span{font-weight:900;font-size:13px;color:#15803d;white-space:nowrap}
+.fbAgg{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.fbAgg b{font-size:17px;color:var(--head,#c2410c)}
+.fbAgg span{font-size:11.5px;font-weight:900;color:var(--mut)}
+.fbCatBar{display:grid;grid-template-columns:110px 1fr 24px;gap:8px;align-items:center;margin:5px 0;font-size:12px;font-weight:800}
+.fbStars{display:flex;gap:4px;margin:8px 0;direction:ltr;justify-content:flex-end}
+.fbStar{font-size:34px;line-height:1;padding:2px 4px;border:0;background:none;color:var(--line);cursor:pointer;font-family:inherit}
+.fbStar.on{color:#f59e0b;text-shadow:0 2px 8px rgba(245,158,11,.45)}
+.fbStarsSmall{color:#f59e0b;letter-spacing:1px}
+@media(max-width:380px){.progStats{grid-template-columns:repeat(2,1fr)}.fbCatBar{grid-template-columns:92px 1fr 22px}}
+
+/* 176 lobby voice + video tiles */
+.voiceTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.voiceTile{position:relative;border-radius:14px;overflow:hidden;background:#1c1917;aspect-ratio:4/3;border:1.5px solid var(--line)}
+.voiceTile video{width:100%;height:100%;object-fit:cover;display:block}
+.voiceTile span{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;unicode-bidi:plaintext}
+.voiceBtns .goldBtn{flex:1}
