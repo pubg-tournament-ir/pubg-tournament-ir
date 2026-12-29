@@ -527,6 +527,33 @@ function variedChat(): string {
 }
 
 const chatHistory = new Map<string, {role:string;content:string}[]>();
+function extraText(rawText: string): string | null {
+  const t = rawText;
+  if (/(جوک|خنده)/.test(t)) {
+    const j = ["یه روز یه اسکواد رفت لوت کنه، زون گفت: منم میام! 😂", "چرا چیکن دینه رو نمی‌خورن؟ چون اول باید وینر وینر بشی! 🍗", "یه پلیر گفت کمپ نمی‌کنم، سه ساعت بعد هنوز تو بوته بود! 🌿"];
+    return j[Math.floor(Math.random() * j.length)];
+  }
+  if (/(تاس|شانس)/.test(t)) return `🎲 تاس اومد: ${1 + Math.floor(Math.random() * 6)}`;
+  if (/(شیر یا خط|سکه)/.test(t)) return Math.random() < 0.5 ? "🪙 شیر اومد" : "🪙 خط اومد";
+  if (/(رمز بساز|پسورد بساز|رمز قوی)/.test(t)) {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#";
+    let p = ""; for (let i = 0; i < 14; i++) p += chars[Math.floor(Math.random() * chars.length)];
+    return `🔐 رمز قوی:\n<code>${p}</code>`;
+  }
+  const calc = t.replace(/×/g, "*").replace(/÷/g, "/").match(/([0-9.]+\s*[-+*/]\s*[0-9.]+(?:\s*[-+*/]\s*[0-9.]+)*)/);
+  if (calc && /(حساب|چند میشه|چند می‌شه|=|\+|-|\*|\/|×|÷)/.test(t)) {
+    try {
+      const v = Function('"use strict";return (' + calc[1] + ")")();
+      if (typeof v === "number" && isFinite(v)) return `🧮 ${esc(calc[1])} = <b>${v}</b>`;
+    } catch { /* ignore */ }
+  }
+  if (/(انگیزه|جمله قشنگ|نصیحت)/.test(t)) {
+    const q = ["قهرمان کسیه که یه بار بیشتر از زمین خوردنش بلند شده 🪖", "امروز همون روزیه که فردا بهش افتخار می‌کنی ✨", "آروم، دقیق، برنده؛ مثل یه اسنایپر 🎯"];
+    return q[Math.floor(Math.random() * q.length)];
+  }
+  return null;
+}
+
 async function aiAnswer(rawText: string, chatKey = "x"): Promise<string | null> {
   // Free AI chat; try several models so random questions get answered.
   for (const model of ["openai-fast", "openai-fast", "openai-fast"]) {
@@ -570,6 +597,8 @@ async function aiAnswer(rawText: string, chatKey = "x"): Promise<string | null> 
 
 async function answerQuestion(rawText: string, chat?: any): Promise<string> {
   const t = rawText.toLowerCase();
+  const ex = extraText(rawText);
+  if (ex) return ex;
   const g = await googleText(rawText);
   if (g) return g;
   if (/(آب و هوا|هوا چطور|دما|بارون|باران|برف)/.test(t)) return await weatherText(rawText);
