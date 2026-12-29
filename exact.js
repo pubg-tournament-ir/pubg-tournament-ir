@@ -62,88 +62,25 @@ function homeCollectionsHTML(){return `<div class="secHead"><h2>📦 مجموع�
    `<div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
     <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
     <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`)}`}
-/* v113 preview rebuild: home structure matches approved mockup;
-   all data/actions are the existing live ones. */
-function pvTop(){const u=me(),left=3-dailyDoneCount();
- return `<div class="pvTop">
-  <button type="button" class="pvBell" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" style="display:none"></span></button>
-  <button type="button" class="pvPlayer" onclick="go('${u?"settings":"auth"}')">
-   ${u?`<img src="${safeImg(u.photo)}" alt=""><span><b dir="ltr">${esc(u.displayName)}</b><small>👑 ${scoreOf(u.id)} امتیاز</small></span>`:`<span class="pvHelmet">🪖</span><span><b>مهمان</b><small>ثبت‌نام / ورود</small></span>`}
-   <i>⌄</i></button>
-  <div class="pvLogo" dir="ltr"><span class="pvLogoIc">P</span><span><b>PUBG</b><small>CONSOLE | PC</small></span></div>
- </div>
- <button type="button" class="pvDailyPill" onclick="go('challenges')">📅 چالش‌های روزانه${left?`<span>${left}</span>`:""}</button>`}
-function pvLive(){const d=liveStatusData();
- const c=d.customs.find(x=>x.group===platformFilter&&x.accepted)||d.customs.find(x=>x.group===platformFilter&&x.people>0)||d.customs.find(x=>x.group===platformFilter);
- const plan=c?autoCustomPlan(c.mode,c.group):null;
- const mapImg=(MAPDATA.find(m=>m[0]===(plan&&plan.map))||[])[1]||MODEIMG[c?c.mode:"battle"];
- const regs=c?db.regs.filter(r=>r.mode===c.mode&&r.platformGroup===c.group):[];
- const faces=regs.slice(0,5).map(r=>db.users.find(u=>u.id===r.userId)).filter(Boolean);
- return `<section class="pvCard pvLive" aria-label="کاستوم در حال برگزاری">
-  <div class="pvCardHead"><div><h2>کاستوم در حال برگزاری</h2><small>${c?esc(MODES[c.mode].name)+" · "+esc(plan.map)+" · "+(c.group==="pc"?"PC":"کنسول"):""}</small></div>
-  <span class="pvLiveBadge">● LIVE</span><button type="button" class="pvMore" onclick="go('maps')">مشاهده همه ‹</button></div>
-  <div class="pvLiveBody">
-   <img class="pvLiveImg" src="${mapImg}" alt="${esc(plan?plan.map:"")}">
-   <div class="pvLiveInfo"><h3>🏆 کاستوم ایران</h3>
-    <div class="pvFaces">${faces.map(u=>`<img src="${safeImg(u.photo)}" alt="" title="${esc(u.displayName)}">`).join("")}<span>👥 ${c?c.people:0} / ${c?c.cap:0} بازیکن</span></div>
-    <div class="pvBar"><i style="width:${c?Math.min(100,c.people/c.cap*100):0}%"></i></div>
-    <div class="pvChips"><span>📍 ${esc(plan?plan.map:"—")}</span><span>🎯 ${c&&c.accepted?"قبول شده ✅":c?c.need+" نفر تا قبول":""}</span><span>🕘 شروع ${plan?customTimeLabel(plan.time):"—"}</span></div>
-   </div>
-   <button type="button" class="pvEnter" onclick="go('maps')">ورود<span>←</span></button>
-  </div>
-  <p class="pvLiveMeta">🟢 ${d.online.length} آنلاین · 👥 ${d.regPeople} نفر توی کاستوم‌ها · ✅ ${d.acceptedCustoms} از ۸ کاستوم تأییدشده · بدون جایزه، فقط برای تفریح</p>
- </section>`}
-function pvDaily(){const p=dailyProg();
- return `<section class="pvCard" aria-label="چالش‌های روزانه">
-  <div class="pvCardHead"><span class="pvHeadIc">🎯</span><div><h2>چالش‌های روزانه</h2><small>۳ چالش امروز · ${dailyDoneCount()} انجام شده</small></div>
-  <button type="button" class="pvMore" onclick="go('challenges')">همه ‹</button></div>
-  ${todaysChallenges().map((c,i)=>{const n=Math.min(p[i]||0,c[3]),done=n>=c[3];
-   return `<button type="button" class="pvChallenge" onclick="go('challenges')">
-    <span class="pvChIc pvCh${i}">${c[0]}</span>
-    <span class="pvChTxt"><b>${esc(c[1])}</b><small>${esc(c[2])}</small>
-     <span class="pvBar"><i style="width:${Math.round(n/c[3]*100)}%"></i></span></span>
-    <span class="pvChCount" dir="ltr">${n} / ${c[3]}</span>
-    <span class="pvChState${done?" done":""}">${done?"✓ انجام شد":"در حال انجام"}</span></button>`}).join("")}
- </section>`}
-function pvBoard(){const rows=db.users.filter(u=>groupOf(u)===platformFilter)
-  .sort((a,b)=>scoreOf(b.id)-scoreOf(a.id)).slice(0,3);
- return `<section class="pvCard" aria-label="لیدربورد">
-  <div class="pvCardHead"><span class="pvHeadIc">🏆</span><div><h2>لیدربورد</h2><small>برترین بازیکن‌های ${platformFilter==="pc"?"PC":"کنسول"}</small></div>
-  <button type="button" class="pvMore" onclick="go('board')">مشاهده همه ‹</button></div>
-  ${rows.length?rows.map((u,i)=>`<button type="button" class="pvRank${i===0?" first":""}" onclick="showPlayer('${u.id}')">
-   <span class="pvMedal pvM${i}">${i+1}</span><img src="${safeImg(u.photo)}" alt="">
-   <span class="pvRankTxt"><b dir="ltr">${esc(u.displayName)}${i===0?" 👑":""}</b><small>${scoreOf(u.id)} امتیاز ⭐ · ${esc(u.platform)}</small></span>
-   <span class="pvTrend">${["▲","▲","▼"][i]}</span></button>`).join("")
-  :`<p class="muted small">هنوز امتیازی ثبت نشده؛ اولین نفر باش.</p>`}
- </section>`}
-function pvTiles(){const d=liveStatusData();
- return `<div class="pvTiles">
-  <button type="button" class="pvTile pvTileCustom" onclick="go('maps')"><b>🎮 کاستوم‌ها</b><small>ساخت و شرکت</small><i>‹</i></button>
-  <button type="button" class="pvTile pvTileFriends" onclick="go('friends')"><b>دوستان آنلاین</b><small>${d.online.length} نفر آنلاین</small>
-   <span class="pvFaces">${d.online.slice(0,4).map(u=>`<img src="${safeImg(u.photo)}" alt="">`).join("")}</span><i>‹</i></button>
- </div>`}
-function home(){return `<div class="pvHome">
- ${pvTop()}
+function home(){const left=3-dailyDoneCount();return `
+ <div class="topRow"><span class="helmet">🪖</span>
+  <div class="logo"><b>PUBG</b><small>BATTLEGROUNDS</small></div>
+  <button type="button" class="dailyPill" onclick="go('challenges')">📅 چالش‌های روزانه${left?`<span class="n">${left}</span>`:""}</button>
+  <button type="button" class="bell" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" style="display:none"></span></button></div>
  ${guestRegisterTop()}
  ${recoveryEmailCardHTML()}
  ${matchReminderCardHTML()}
- <section class="pvHero" style="background-image:linear-gradient(90deg,rgba(10,8,6,.88) 0%,rgba(10,8,6,.55) 48%,rgba(10,8,6,.05) 100%),url(art/hero.jpg)">
-  <h1 dir="ltr">Pubg <span>console</span></h1>
-  <p>تورنمنت پابجی کنسول و PC ایران</p>
-  <div class="pvHeroPlat">
-   <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮 CONSOLE</button>
-   <button type="button" class="${platformFilter==="pc"?"on":""}" onclick="platformFilter='pc';render()">🖥️ PC</button>
-  </div>
-  <button type="button" class="pvStart" onclick="go('maps')"><span>‹</span> شروع بازی</button>
-  <div class="pvCd"><small>⏳ زمان باقی‌مانده</small><b id="cdNum" dir="ltr">${cdText()}</b></div>
+ ${platToggle()}
+ <section class="hero" style="background-image:url(art/hero.jpg)">
+  <h1>تورنمنت پابجی<span class="g">کنسول و PC</span></h1>
+  <p class="sub">رقابت تیمی در نقشه‌های کلاسیک<br>بدون جایزه — فقط برای تفریح و افتخار</p>
+  <div class="heroBot"><div class="cd"><small>⏳ زمان باقی‌مانده</small><b id="cdNum">${cdText()}</b><span>ثانیه&nbsp;&nbsp;دقیقه&nbsp;&nbsp;ساعت&nbsp;&nbsp;روز</span></div>
+  <button type="button" class="goldBtn" onclick="go('tour')">مشاهده قوانین و ثبت‌نام</button></div>
  </section>
- <div class="pvDots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
- ${pvLive()}
- ${pvDaily()}
- ${pvBoard()}
- ${pvTiles()}
- ${homeCollectionsHTML()}
-</div>`}
+ ${liveStatusHTML()}
+ <div class="secHead"><h2>🔥 چالش‌های روزانه</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
+ <div class="mapCards">${dailyMapCards()}</div>
+ ${homeCollectionsHTML()}`}
 
 /* Same-clan custom teams (owner 2026-12-28): team list under every
    custom; clanmates are always teammates (see customTeams in app.js). */
