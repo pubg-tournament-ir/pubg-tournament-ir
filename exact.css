@@ -1043,7 +1043,7 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .liveCustom{min-width:0;overflow:hidden}
 .liveCustom small{display:block;overflow-wrap:anywhere}
 
-/* v92 own player matches Ranked/Normal */
+/* v92 own player matches Ranked/Normal; v93 own bottom-menu section */
 .omRule{border:1.5px dashed var(--gold,#f59e0b);border-radius:14px;padding:10px 12px;line-height:1.9;font-size:13.5px}
 .omRow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .omRow:last-child{border-bottom:0}
@@ -1054,6 +1054,12 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .omKd{text-align:center;flex:none;min-width:52px}
 .omKd b{display:block;font-size:19px;color:var(--gold,#f59e0b)}
 .omKd small{font-size:11px;opacity:.75}
+
+/* v93: seven bottom-menu sections, Ranked has its own place */
+#nav{padding-inline:2px}
+#nav button{padding-inline:1px;font-size:clamp(8.5px,2.45vw,10.5px);letter-spacing:-.2px}
+#nav button .ic{font-size:18px}
+@media(max-width:340px){#nav button{font-size:8px}#nav button .ic{font-size:16px}}
 
 /* v91 boot sentinel: must stay LAST; index reveals only when applied */
 :root{--exactReady:1}

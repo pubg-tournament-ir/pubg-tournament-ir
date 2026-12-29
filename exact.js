@@ -2,9 +2,9 @@
    Old graphics layers (advanced.css/spec.css/screens.*) deleted.
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
-const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["chat","💬","چت"],["settings","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board",ownmatches:"board"}[view]||view;
- const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",chat:"Chat",settings:"Settings"};
+const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["ownmatches","🏅","رنکد"],["friends","👥","دوستان"],["chat","💬","چت"],["settings","⚙️","تنظیمات"]];
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board",ownmatches:"ownmatches"}[view]||view;
+ const EN={home:"Home",board:"Leaderboard",maps:"Customs",ownmatches:"Ranked",friends:"Friends",chat:"Chat",settings:"Settings"};
  $("#nav").innerHTML=NAV6.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
 const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="home")loadServerStatus();if(v==="friends"||v==="settings")loadTeammates();if(v==="ownmatches")loadOwnMatches()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
@@ -48,7 +48,7 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
  <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
- ${ownMatchesEntryHTML()}${roomCodeHomeHTML()}${leagueMiniHTML()}${bestPlayerWeekHTML(platformFilter)}${bestDuoWeekHTML(platformFilter)}${wallMiniHTML()}${championsMiniHTML()}${chickenCongratsHTML()}${chickenMuseumMiniHTML()}${winningPlayerHTML(platformFilter)}${customInviteHTML()}${teammateEntryHTML()}
+ ${roomCodeHomeHTML()}${leagueMiniHTML()}${bestPlayerWeekHTML(platformFilter)}${bestDuoWeekHTML(platformFilter)}${wallMiniHTML()}${championsMiniHTML()}${chickenCongratsHTML()}${chickenMuseumMiniHTML()}${winningPlayerHTML(platformFilter)}${customInviteHTML()}${teammateEntryHTML()}
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
  <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
@@ -4218,7 +4218,7 @@ function omFormHTML(){
   ${mine?`<button type="button" class="miniBtn danger" style="margin-top:8px" onclick="deleteOwnMatch()">🗑️ حذف ثبت ${omTab==="ranked"?"رنکد":"نرمال"} من</button>`:""}
   <p class="muted small" id="omOut"></p></section>`}
 function ownMatchesPage(){
- return `${head("مچ‌های خود پلیرها")}
+ return `<div class="scrHead"><span class="sp"></span><h2>🏅 رنکد</h2><span class="sp"></span></div>
  <section class="card omIntro">
   <h3>🎮 مچ‌های خود پلیرها · Ranked / Normal</h3>
   <p class="muted small">اینجا هر پلیر رنک و KD مچ‌های <b>خودش</b> رو ثبت می‌کنه؛ جدا برای <b>Ranked</b> و <b>Normal</b> و جدا برای کنسول و PC. فقط افتخار، بدون جایزه.</p>
