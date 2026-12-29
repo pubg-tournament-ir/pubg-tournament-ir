@@ -1112,3 +1112,11 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .timeChips{gap:9px}
 .chip.timeChip{min-height:46px;padding:10px 15px;font-size:14px;touch-action:manipulation;cursor:pointer;position:relative;z-index:1}
 .chip.timeChip:active{transform:scale(.97)}
+
+/* v111 premium preview design - menus unchanged */
+body{background:linear-gradient(180deg,#fff7ed,#ffffff 40%,#fff7ed)!important}
+.card,.panel,.box,.collection,.live-card,.challenge,.leader-row{border-radius:22px!important;box-shadow:0 10px 30px rgba(249,115,22,.12)!important;border:1px solid rgba(249,115,22,.18)!important}
+button,.btn{border-radius:16px!important}
+.btn-primary,.primary{background:linear-gradient(135deg,#fb923c,#f97316)!important;color:#fff!important;box-shadow:0 8px 20px rgba(249,115,22,.35)!important}
+.hero,.banner{border-radius:26px!important;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.25)!important}
+h1,h2,h3{letter-spacing:-.02em}
