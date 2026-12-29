@@ -959,9 +959,13 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
    `<div class="row between"><span>🎵 ${en?"Gentle music when entering the lobby":"آهنگ ملایم موقع ورود به لابی"}</span><button type="button" id="lobbyMusicSwitch" class="switch ${lobbyMusicOn()?"on":""}" aria-label="${en?"Lobby entry music":"آهنگ ملایم لابی"}" aria-pressed="${lobbyMusicOn()}" onclick="setLobbyMusic(this)"></button></div>
     <p class="muted small">${en?"When you join the squad (6-person) or lobby voice chat, a soft gentle tune plays just for you, quietly. Turn it off here anytime; it also stops when you leave the chat or a squad song starts.":"وقتی وارد چت صوتی اسکواد (۶ نفره) یا لابی می‌شی، یه آهنگ ملایم و آروم فقط برای خودت پخش می‌شه. هر وقت خواستی از همینجا قطعش کن؛ با خروج از چت یا شروع آهنگ اسکواد هم خودش قطع می‌شه."}</p>
     <div class="chips"><button type="button" class="miniBtn gold" onclick="previewLobbyMusic()">▶️ ${en?"Test gentle music":"تست آهنگ ملایم"}</button><button type="button" class="miniBtn" onclick="stopLobbyEntryMusic();toast('🔇 آهنگ ملایم قطع شد')">⏹️ ${en?"Stop now":"همین الان قطع کن"}</button></div>`)}
- ${setItem("snow","🌦️",en?"Lobby effects":"افکت لابی",weatherLabel(weatherEffect()),
-   `<p class="muted small">${en?"Pick a lobby effect: snow, rain, thunder, tornado, rainbow, sunny, autumn leaves, blossom, moon or the day & night cycle. It plays over Home and the chat lobby, never blocks taps, and your choice is saved on this phone.":"یه افکت برای لابی انتخاب کن: برف، باران، رعدوبرق، گردباد، رنگین‌کمان، آفتابی، برگ پاییزی، شکوفه، ماه یا چرخه روز و شب. روی خانه و لابی چت پخش می‌شه، جلوی ضربه‌زدن رو نمی‌گیره و انتخابت روی همین گوشی ذخیره می‌شه."}</p>
-    <div class="chips">${WEATHER_EFFECTS.map(([id,ic,fa,enName])=>opt(`onclick="setWeatherEffect('${id}')"`,`${ic} ${en?enName:fa}`,weatherEffect()===id)).join("")}</div>
+ ${setItem("snow","🌦️",en?"Lobby effects":"افکت لابی",gpsWeatherActive()?("📍 "+gpsWeatherStatusText(en)):weatherLabel(weatherEffect()),
+   `<div class="row between"><span>📍 ${en?"Real weather by GPS (your location)":"آب‌وهوای واقعی با GPS (جایی که خودت هستی)"}</span><button type="button" id="gpsWeatherSwitch" class="switch ${gpsWeatherOn()?"on":""}" aria-label="${en?"Real weather by GPS":"آب‌وهوای واقعی با GPS"}" aria-pressed="${gpsWeatherOn()}" onclick="setGpsWeather(this)"></button></div>
+    <p class="muted small">${en?"With your permission, the lobby effect matches the real weather where YOU are right now: rain there = rain on screen, snow there = snow, clear night = moon. Each player sees their own place's weather. Only rounded coordinates go to the free weather service; your location is never saved on the site or shown to anyone.":"با اجازه‌ی خودت، افکت لابی می‌شه آب‌وهوای واقعی همون‌جایی که الان هستی: اونجا بارون باشه روی صفحه بارون میاد، برف باشه برف، شب صاف باشه ماه. هر بازیکن آب‌وهوای جای خودش رو می‌بینه. فقط مختصات گرد‌شده برای سرویس رایگان آب‌وهوا فرستاده می‌شه؛ مکان تو هیچ‌وقت توی سایت ذخیره نمی‌شه و به کسی نشون داده نمی‌شه."}</p>
+    <p class="muted small" id="gpsWeatherStatus">📍 ${esc(gpsWeatherStatusText(en))}</p>
+    <div class="chips"><button type="button" class="miniBtn gold" onclick="requestGpsWeather(true)">📍 ${en?"Allow GPS & update weather":"گرفتن دسترسی GPS و به‌روزرسانی آب‌وهوا"}</button></div>
+    <p class="muted small">${en?"Fallback: if GPS is off, permission is denied or the weather cannot load, the manual effect below plays instead. Picking a manual effect turns GPS weather off.":"فالبک: اگه GPS خاموش باشه، اجازه ندی یا آب‌وهوا لود نشه، افکت دستی پایین پخش می‌شه. انتخاب افکت دستی، آب‌وهوای GPS رو خاموش می‌کنه."}</p>
+    <div class="chips">${WEATHER_EFFECTS.map(([id,ic,fa,enName])=>opt(`onclick="setWeatherEffect('${id}')"`,`${ic} ${en?enName:fa}`,manualWeatherEffect()===id)).join("")}</div>
     <div class="chips">${[["low",en?"Light":"کم"],["normal",en?"Normal":"معمولی"],["high",en?"Heavy":"زیاد"]].map(([k,t])=>opt(`onclick="setSnowLevel('${k}')"`,`🌦️ ${t}`,snowLevel()===k)).join("")}
     <button type="button" class="miniBtn gold" onclick="previewSnow()">▶️ ${en?"Preview effect":"تست افکت"}</button></div>`)}
  ${setItem("feedback","💬",en?"Player feedback":"نظرخواهی از بازیکن‌ها",feedbackSummaryValue(),feedbackPanelHTML(en))}
@@ -2541,6 +2545,8 @@ async function loadServerStatus(force){
    on a click-through canvas under the bottom menu/panels. The player
    picks the effect + intensity in Settings -> 🌦️ افکت لابی (saved
    on the phone; default snow, migrating the old snow on/off switch).
+   GPS mode (default on, permission-gated) overrides with the real
+   weather at the player's own location; manual effect is fallback.
    Pauses when the tab is hidden; prefers-reduced-motion gets a still
    frame (and no lightning flash). Pure canvas, no downloads. */
 const WEATHER_EFFECTS=[
@@ -2550,11 +2556,121 @@ const WEATHER_EFFECTS=[
  ["autumn","🍂","پاییزی","Autumn"],["blossom","🌸","شکوفه","Blossom"],
  ["moon","🌙","ماه","Moon"],["daynight","🌗","چرخه روز و شب","Day & night"],
  ["off","🚫","خاموش","Off"]];
-function weatherEffect(){
+function manualWeatherEffect(){
  try{const v=localStorage.getItem("pubg-set-weather");
   if(WEATHER_EFFECTS.some(e=>e[0]===v))return v;
   return localStorage.getItem("pubg-set-snow")==="0"?"off":"snow"}
  catch(e){return"snow"}}
+/* ===== GPS real weather (owner 2026-12-29): each player's lobby
+   effect follows the real weather where that player is, via the
+   phone GPS with their permission. Free Open-Meteo API, no key.
+   Coordinates are rounded to ~1km, sent only to Open-Meteo, never
+   stored on the site/backend or shown to other players; only the
+   resulting effect+temperature are cached on this phone (30 min).
+   Fallback: GPS off / permission denied / API failure -> the manual
+   effect picked in Settings plays instead. Picking a manual effect
+   turns GPS weather off (like the auto day/night theme). No surprise
+   permission prompt on load: we only fetch silently when permission
+   was already granted; the prompt comes from the Settings switch /
+   button tap. */
+let gpsWx={effect:"",temp:null,label:"",at:0,state:"idle",granted:false,busy:false};
+function gpsWeatherOn(){try{return localStorage.getItem("pubg-set-weather-gps")!=="0"}catch(e){return true}}
+function gpsWeatherActive(){return gpsWeatherOn()&&!!gpsWx.effect
+ &&Date.now()-gpsWx.at<45*60*1000}
+function weatherEffect(){return gpsWeatherActive()?gpsWx.effect:manualWeatherEffect()}
+function gpsWeatherStatusText(en){
+ if(!gpsWeatherOn())return en?"GPS weather is off — manual effect is playing.":"آب‌وهوای GPS خاموشه؛ افکت دستی پخش می‌شه.";
+ if(gpsWx.busy)return en?"Getting your location & weather…":"دارم مکان و آب‌وهوات رو می‌گیرم…";
+ if(gpsWeatherActive())return (en?"Your weather now: ":"آب‌وهوای الانِ جای تو: ")
+  +(gpsWx.label||weatherLabel(gpsWx.effect))
+  +(gpsWx.temp!=null?" · "+Math.round(gpsWx.temp)+"°":"")
+  +" — "+weatherLabel(gpsWx.effect);
+ if(gpsWx.state==="denied")return en?"Location permission denied — manual effect is playing. Allow location for this site in your browser settings, then tap the GPS button.":"اجازه‌ی مکان داده نشد؛ افکت دستی پخش می‌شه. توی تنظیمات مرورگر برای این سایت اجازه‌ی مکان رو بده، بعد دکمه‌ی GPS رو بزن.";
+ if(gpsWx.state==="unavailable")return en?"GPS is unavailable on this device/browser — manual effect is playing.":"GPS روی این گوشی/مرورگر در دسترس نیست؛ افکت دستی پخش می‌شه.";
+ if(gpsWx.state==="error")return en?"Weather could not load (weak internet?) — manual effect is playing; it retries by itself.":"آب‌وهوا لود نشد (اینترنت ضعیف؟)؛ افکت دستی پخش می‌شه و خودش دوباره تلاش می‌کنه.";
+ return en?"Tap “Allow GPS” once and the lobby will match your real weather. Until then the manual effect plays.":"یه بار «گرفتن دسترسی GPS» رو بزن تا لابی بشه آب‌وهوای واقعی جای تو؛ تا اون موقع افکت دستی پخش می‌شه."}
+function gpsWxSaveCache(){try{localStorage.setItem("pubg-gps-weather",JSON.stringify(
+ {effect:gpsWx.effect,temp:gpsWx.temp,label:gpsWx.label,at:gpsWx.at}))}catch(e){}}
+function gpsWxLoadCache(){try{const d=JSON.parse(localStorage.getItem("pubg-gps-weather")||"null");
+ if(d&&WEATHER_EFFECTS.some(e=>e[0]===d.effect)&&Date.now()-d.at<45*60*1000){
+  gpsWx.effect=d.effect;gpsWx.temp=d.temp;gpsWx.label=d.label||"";gpsWx.at=d.at}}catch(e){}}
+function gpsWxApply(){snow.previewUntil=Date.now()+8000;
+ if(snow.canvas)snowMakeFlakes();syncSnowLobby();
+ const el=document.getElementById("gpsWeatherStatus");
+ if(el)el.textContent="📍 "+gpsWeatherStatusText(langPref()==="en")}
+function gpsWxMap(code,isDay,temp,wind){
+ const fa=langPref()!=="en";
+ const L=(f,e)=>fa?f:e;
+ if([95,96,99].includes(code))return["thunder",L("رعدوبرق","Thunderstorm")];
+ if([71,73,75,77,85,86].includes(code))return["snow",L("برف","Snow")];
+ if([51,53,55,56,57].includes(code))return["rain",L("نم‌نم باران","Drizzle")];
+ if([61,63,65,66,67,80,81,82].includes(code))return["rain",L("باران","Rain")];
+ if(wind>=60)return["tornado",L("باد خیلی شدید","Very strong wind")];
+ if([45,48].includes(code))return[isDay?"autumn":"moon",L("مه","Fog")];
+ if(code===3)return["daynight",L("ابری","Overcast")];
+ if(wind>=35)return["autumn",L("باد شدید","Strong wind")];
+ if(code===2)return[isDay?"sunny":"moon",L("کمی ابری","Partly cloudy")];
+ return[isDay?"sunny":"moon",isDay?L("صاف و آفتابی","Clear & sunny"):L("شب صاف","Clear night")]}
+async function gpsWxFetch(lat,lon){
+ const url="https://api.open-meteo.com/v1/forecast?latitude="+lat.toFixed(2)
+  +"&longitude="+lon.toFixed(2)
+  +"&current=temperature_2m,weather_code,wind_speed_10m,is_day&timezone=auto";
+ const ctl=("AbortController" in window)?new AbortController():null;
+ const timer=ctl?setTimeout(()=>ctl.abort(),9000):0;
+ try{const r=await fetch(url,ctl?{signal:ctl.signal}:{});
+  if(!r.ok)throw new Error("wx "+r.status);
+  const d=await r.json(),c=d&&d.current;
+  if(!c||c.weather_code==null)throw new Error("wx empty");
+  const[effect,label]=gpsWxMap(Number(c.weather_code),Number(c.is_day)===1,
+   Number(c.temperature_2m),Number(c.wind_speed_10m)||0);
+  gpsWx.effect=effect;gpsWx.label=label;
+  gpsWx.temp=Number.isFinite(Number(c.temperature_2m))?Number(c.temperature_2m):null;
+  gpsWx.at=Date.now();gpsWx.state="ok";gpsWxSaveCache();gpsWxApply();
+  return true}
+ catch(e){gpsWx.state="error";gpsWxApply();return false}
+ finally{if(timer)clearTimeout(timer)}}
+function requestGpsWeather(fromTap){
+ if(!gpsWeatherOn()&&fromTap){try{localStorage.setItem("pubg-set-weather-gps","1")}catch(e){}}
+ if(!("geolocation" in navigator)){gpsWx.state="unavailable";gpsWxApply();
+  if(fromTap){render();toast("📍 GPS روی این مرورگر نیست؛ افکت دستی پخش می‌شه")}return}
+ if(gpsWx.busy)return;gpsWx.busy=true;gpsWxApply();
+ navigator.geolocation.getCurrentPosition(async pos=>{
+   gpsWx.granted=true;gpsWx.busy=false;
+   const ok=await gpsWxFetch(pos.coords.latitude,pos.coords.longitude);
+   if(fromTap){render();
+    toast(ok?("📍 "+gpsWeatherStatusText(langPref()==="en"))
+     :"📍 آب‌وهوا لود نشد؛ افکت دستی پخش می‌شه")}},
+  err=>{gpsWx.busy=false;
+   gpsWx.state=(err&&err.code===1)?"denied":"unavailable";gpsWxApply();
+   if(fromTap){render();
+    toast(gpsWx.state==="denied"
+     ?"📍 اجازه‌ی مکان داده نشد؛ افکت دستی پخش می‌شه"
+     :"📍 GPS پیدا نشد؛ افکت دستی پخش می‌شه")}},
+  {enableHighAccuracy:false,timeout:12000,maximumAge:10*60*1000})}
+function setGpsWeather(btn){
+ const on=!gpsWeatherOn();
+ try{localStorage.setItem("pubg-set-weather-gps",on?"1":"0")}catch(e){}
+ if(btn){btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on))}
+ if(on){toast("📍 آب‌وهوای GPS روشن شد");requestGpsWeather(true)}
+ else{gpsWxApply();render();toast("📍 آب‌وهوای GPS خاموش شد؛ افکت دستی پخش می‌شه")}}
+let gpsWxInitDone=false;
+function initGpsWeather(){
+ if(gpsWxInitDone)return;gpsWxInitDone=true;gpsWxLoadCache();
+ if(!gpsWeatherOn())return;
+ /* Silent refresh only when permission was already granted —
+    never a surprise prompt on page load. */
+ if(navigator.permissions&&navigator.permissions.query){
+  navigator.permissions.query({name:"geolocation"}).then(st=>{
+   if(st.state==="granted"){gpsWx.granted=true;
+    if(!gpsWeatherActive())requestGpsWeather(false)}
+   else if(st.state==="denied")gpsWx.state="denied";
+   st.onchange=()=>{if(st.state==="granted"&&gpsWeatherOn()){
+     gpsWx.granted=true;requestGpsWeather(false)}}}).catch(()=>{})}
+ setInterval(()=>{if(gpsWeatherOn()&&gpsWx.granted&&!document.hidden
+   &&Date.now()-gpsWx.at>30*60*1000)requestGpsWeather(false)},5*60*1000);
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&gpsWeatherOn()&&gpsWx.granted
+   &&Date.now()-gpsWx.at>30*60*1000)requestGpsWeather(false)})}
 function weatherLabel(id){const e=WEATHER_EFFECTS.find(x=>x[0]===id)
  ||WEATHER_EFFECTS[0];return e[1]+" "+(langPref()==="en"?e[3]:e[2])}
 let snow={canvas:null,ctx:null,raf:0,flakes:[],w:0,h:0,previewUntil:0,
@@ -2816,7 +2932,9 @@ function syncSnowLobby(){
 function setWeatherEffect(id){
  if(!WEATHER_EFFECTS.some(e=>e[0]===id))return;
  try{localStorage.setItem("pubg-set-weather",id);
-  localStorage.setItem("pubg-set-snow",id==="off"?"0":"1")}catch(e){}
+  localStorage.setItem("pubg-set-snow",id==="off"?"0":"1");
+  /* Manual pick = GPS weather off, this effect is what plays. */
+  localStorage.setItem("pubg-set-weather-gps","0")}catch(e){}
  snow.previewUntil=Date.now()+8000;
  if(id==="off")stopSnowLobby();
  else{if(snow.canvas)snowMakeFlakes();syncSnowLobby()}
@@ -2830,7 +2948,8 @@ function setSnowLevel(level){
  snow.previewUntil=Date.now()+8000;
  if(snow.canvas)snowMakeFlakes();syncSnowLobby();render()}
 function previewSnow(){snow.previewUntil=Date.now()+8000;
- if(!snowOn()){try{localStorage.setItem("pubg-set-weather","snow");
+ if(!snowOn()&&manualWeatherEffect()==="off"&&!gpsWeatherActive()){
+  try{localStorage.setItem("pubg-set-weather","snow");
   localStorage.setItem("pubg-set-snow","1")}catch(e){}}
  if(snow.canvas)snowMakeFlakes();
  syncSnowLobby();toast(weatherLabel(weatherEffect())+" — توی خانه و چت")}
@@ -3959,6 +4078,6 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
 if(view==="settings"||view==="profile")loadPlayerFeedback();startMatchReminders();
 if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
- if(typeof syncTop==="function")syncTop();syncSnowLobby();if(window.__bootAppReady)__bootAppReady()}
+ if(typeof syncTop==="function")syncTop();initGpsWeather();syncSnowLobby();if(window.__bootAppReady)__bootAppReady()}
 render();flushSupport();if(view==="home")loadServerStatus();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);
