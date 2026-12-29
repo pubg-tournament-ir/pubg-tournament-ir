@@ -709,28 +709,25 @@ const THEMES=[
 {id:"sunrise",fa:"طلوع",en:"Sunrise",ic:"🌅",v:["#fff1e6","#ffe0cc","#fffaf5","#ffd3b3","#ffb98a","#3d1e08","#8a5a3d","#f97316","#ea580c","#fda4af","#fb923c","#c2410c","#431407","#9a3412","#7c2d12","#431407","#fecdd3","#fb923c","#431407"]},
 {id:"morning",fa:"صبح",en:"Morning",ic:"🌤️",v:["#f0f9ff","#e0f2fe","#ffffff","#bae6fd","#7dd3fc","#0c2d48","#4a6b82","#0284c7","#f59e0b","#fde68a","#38bdf8","#0369a1","#082f49","#0369a1","#0c4a6e","#082f49","#fef3c7","#38bdf8","#082f49"]},
 {id:"afternoon",fa:"بعدازظهر",en:"Afternoon",ic:"☀️",v:["#fffbeb","#fef3c7","#ffffff","#fde68a","#fcd34d","#3a2a05","#7a6234","#d97706","#b45309","#fbbf24","#f59e0b","#92400e","#451a03","#92400e","#78350f","#451a03","#fde68a","#f59e0b","#451a03"]},
-{id:"sunset-orange",fa:"غروب",en:"Sunset",ic:"🌇",v:["#2b1408","#3d1e0c","#472410","#6e3a1a","#944d22","#fff4e6","#e8c39a","#f97316","#ea580c","#fbbf24","#fb923c","#fdba74","#170a04","#e8c39a","#ffedd5","#fff4e6","#fed7aa","#f97316","#431407"]},
+{id:"sunset-orange",fa:"غروب",en:"Sunset",ic:"🌇",v:["#fff1e6","#ffe4cc","#fffaf5","#fed7aa","#fdba74","#431407","#7c4a2d","#ea580c","#c2410c","#fbbf24","#fb923c","#9a3412","#431407","#9a3412","#7c2d12","#431407","#ffedd5","#fb923c","#431407"]},
 {id:"night",fa:"شب",en:"Night",ic:"🌙",v:["#070b1a","#0d1430","#111a3d","#1e2a5c","#2c3d80","#eef2ff","#a5b4e8","#818cf8","#6366f1","#fde68a","#a5b4fc","#c7d2fe","#030612","#a5b4e8","#e0e7ff","#eef2ff","#c7d2fe","#818cf8","#1e1b4b"]}];
 function themeById(id){return THEMES.find(t=>t.id===id)||THEMES[0]}
 function themePref(){try{return themeById(localStorage.getItem("pubg-set-theme")).id}catch(e){return"white-orange"}}
-/* Auto day/night sync with the phone (owner 2026-12-29): follows the
-   phone's own light/dark mode live (prefers-color-scheme). Day =
-   white & orange (the main theme), night = dark navy. Default ON;
+/* Auto day/night by the phone CLOCK only (owner fix 2026-12-29):
+   daytime hours are always a LIGHT theme even if the phone itself
+   is in dark mode; dark night theme only 20:00-05:00. Default ON;
    can be disabled in Settings -> Theme, and picking a theme by hand
-   turns auto off so the manual choice sticks. The manual choice is
-   kept untouched underneath and returns when auto is disabled. */
-function autoThemeOn(){try{return localStorage.getItem("pubg-set-auto-theme")!=="0"}catch(e){return true}}
-function systemDark(){try{return !!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)}catch(e){return false}}
+   turns auto off so the manual choice sticks. */
+function autoThemeOn(){try{if(!localStorage.getItem("pubg-theme-hour-v87")){localStorage.setItem("pubg-set-auto-theme","1");localStorage.setItem("pubg-theme-hour-v87","1")}return localStorage.getItem("pubg-set-auto-theme")!=="0"}catch(e){return true}}
 function themeForHour(h){h=(+h||0)%24;
  return h>=5&&h<8?"sunrise":h>=8&&h<12?"morning":
   h>=12&&h<17?"afternoon":h>=17&&h<20?"sunset-orange":"night"}
-function autoThemeId(){/* phone dark mode wins; otherwise phone clock */
- return systemDark()?"night":themeForHour(new Date().getHours())}
+function autoThemeId(){/* clock only: day hours = light, 20-5 = night */
+ return themeForHour(new Date().getHours())}
 function effectiveThemeId(){return autoThemeOn()?autoThemeId():themePref()}
 function autoThemeStateText(){if(!autoThemeOn())return"خاموشه؛ تم دستی خودت فعاله";
  const t=themeById(autoThemeId());
- return systemDark()?`🌙 حالت تیره گوشی روشنه؛ تم «${t.fa}» فعاله`
-  :`${t.ic} ساعت گوشیته؛ تم «${t.fa}» فعاله`}
+ return `${t.ic} طبق ساعت گوشیته؛ تم «${t.fa}» فعاله`}
 function paintThemeSettings(){const t=themeById(effectiveThemeId()),auto=autoThemeOn();
  document.querySelectorAll(".themeBtn").forEach(b=>{const sel=!auto&&b.dataset.theme===themePref();
   b.classList.toggle("sel",sel);b.setAttribute("aria-pressed",String(sel));
@@ -745,12 +742,10 @@ function setAutoTheme(btn){const on=!autoThemeOn();
  try{localStorage.setItem("pubg-set-auto-theme",on?"1":"0")}catch(e){}
  applyTheme();paintThemeSettings();
  const en=langPref()==="en";
- toast(on?(en?"🌗 Auto day/night: on":"🌗 روز و شب خودکار با گوشی: روشن")
+ toast(on?(en?"🌗 Auto day/night by clock: on":"🌗 روز و شب خودکار با ساعت: روشن")
         :(en?"🎨 Auto day/night: off":"🎨 روز و شب خودکار: خاموش"))}
-try{const _darkMq=window.matchMedia("(prefers-color-scheme: dark)");
- const _onDarkChange=()=>{if(autoThemeOn()){applyTheme();paintThemeSettings()}};
- if(_darkMq.addEventListener)_darkMq.addEventListener("change",_onDarkChange);
- else if(_darkMq.addListener)_darkMq.addListener(_onDarkChange)}catch(e){}
+/* re-check the clock every minute so day->night flips while open */
+try{setInterval(()=>{if(autoThemeOn()){applyTheme();paintThemeSettings()}},60000)}catch(e){}
 function themeName(t){return langPref()==="en"?t.en:t.fa}
 function applyTheme(id){const t=themeById(id||effectiveThemeId()),r=document.documentElement.style;
  THEME_KEYS.forEach((k,i)=>r.setProperty("--"+k,t.v[i]));
@@ -970,8 +965,8 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
     <div class="chips"><button type="button" class="miniBtn gold" onclick="previewCustomSound(false)">▶️ ${en?"Test entry sound":"تست صدای ورود"}</button><button type="button" class="miniBtn" onclick="previewCustomSound(true)">🏆 ${en?"Test fanfare":"تست صدای تأیید"}</button></div></div>
     ${notifs().map(([a,b])=>`<div class="chRow"><span><b>${esc(a)}</b><br><span class="muted small" style="white-space:pre-line">${esc(b)}</span></span></div>`).join("")}`)}
  ${setItem("theme","🎨",t.theme,(()=>{const ct=themeById(effectiveThemeId());return `<span class="themePill" style="background:linear-gradient(135deg,${ct.v[16]},${ct.v[17]} 48%,${ct.v[7]});color:${ct.v[18]}">${autoThemeOn()?"🌗 ":""}${ct.ic} ${themeName(ct)}</span>`})(),
-   `<div class="soundRow" style="border-top:0;margin-top:0;padding-top:0"><div class="row between"><span>🌗 ${en?"Auto day/night with phone":"روز و شب خودکار با گوشی"}</span><button type="button" id="autoThemeSwitch" class="switch ${autoThemeOn()?"on":""}" aria-label="${en?"Auto day/night with phone":"روز و شب خودکار با گوشی"}" aria-pressed="${autoThemeOn()}" onclick="setAutoTheme(this)"></button></div>
-    <p class="muted small"><span id="autoThemeState">${autoThemeStateText()}</span><br>${en?"Follows your phone live: 🌅 sunrise 5–8, 🌤️ morning 8–12, ☀️ afternoon 12–17, 🌇 sunset 17–20, 🌙 night 20–5 (and night whenever phone dark mode is on). Turn it off here, or pick a theme below to switch to manual.":"با ساعت و حالت تیره گوشی خودت زنده عوض می‌شه: 🌅 طلوع ۵ تا ۸، 🌤️ صبح ۸ تا ۱۲، ☀️ بعدازظهر ۱۲ تا ۱۷، 🌇 غروب ۱۷ تا ۲۰، 🌙 شب ۲۰ تا ۵ (و هر وقت حالت تیره گوشی روشن باشه، شب). از همینجا خاموشش کن، یا یه تم از پایین انتخاب کن تا دستی بشه."}</p></div>
+   `<div class="soundRow" style="border-top:0;margin-top:0;padding-top:0"><div class="row between"><span>🌗 ${en?"Auto day/night by clock":"روز و شب خودکار با ساعت"}</span><button type="button" id="autoThemeSwitch" class="switch ${autoThemeOn()?"on":""}" aria-label="${en?"Auto day/night by clock":"روز و شب خودکار با ساعت"}" aria-pressed="${autoThemeOn()}" onclick="setAutoTheme(this)"></button></div>
+    <p class="muted small"><span id="autoThemeState">${autoThemeStateText()}</span><br>${en?"By your phone clock: 🌅 sunrise 5–8, 🌤️ morning 8–12, ☀️ afternoon 12–17, 🌇 sunset 17–20 — all light in daytime even if your phone is in dark mode — 🌙 night 20–5. Turn it off here, or pick a theme below to switch to manual.":"فقط با ساعت گوشی عوض می‌شه: 🌅 طلوع ۵ تا ۸، 🌤️ صبح ۸ تا ۱۲، ☀️ بعدازظهر ۱۲ تا ۱۷، 🌇 غروب ۱۷ تا ۲۰ — روزها همیشه روشنه، حتی اگه گوشی روی حالت تیره باشه — 🌙 شب ۲۰ تا ۵. از همینجا خاموشش کن، یا یه تم از پایین انتخاب کن تا دستی بشه."}</p></div>
     <p class="muted small"><b>${THEMES.length} ${en?"themes":"تم"}</b> — ${en?"tap one:":"یکی رو بزن:"}</p><div class="themeGrid">${THEMES.map(th=>{const sel=!autoThemeOn()&&themePref()===th.id;return `<button type="button" class="themeBtn ${sel?"sel":""}" data-theme="${th.id}" aria-pressed="${sel}" onclick="setTheme('${th.id}')"><span class="sw" style="background:linear-gradient(135deg,${th.v[1]} 0 45%,${th.v[7]} 45% 75%,${th.v[8]} 75%)"></span><span>${th.ic} ${themeName(th)}</span><span class="ck">${sel?"✓":""}</span></button>`}).join("")}</div>
     <p class="muted small">${en?THEMES.length+" themes. Your choice is saved on this phone.":THEMES.length+" تم؛ انتخابت روی همین گوشی ذخیره می‌شه."}</p>`)}
  ${setItem("lang","🌐",t.lang,en?"English":"فارسی",

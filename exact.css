@@ -1008,11 +1008,11 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .liveNext{background:var(--soft2);border:1.5px solid var(--accent);border-radius:14px;padding:9px 12px;font-size:13.5px;margin:0 0 6px}
 .liveSub{margin:14px 0 8px;color:var(--head)}
 .livePlayers{display:flex;flex-wrap:wrap;gap:8px}
-.livePlayer{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:76px;padding:9px 4px 7px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);color:var(--txt);cursor:pointer;font:inherit}
+.livePlayer{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:88px;padding:9px 4px 7px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);color:var(--txt);cursor:pointer;font:inherit}
 .livePlayer .avatar{width:42px;height:42px}
 .liveDotSm{position:absolute;top:9px;inset-inline-end:13px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2.5px solid var(--card);box-shadow:0 0 8px #22c55e;animation:srvPulse 1.8s infinite}
 @media(prefers-reduced-motion:reduce){.liveDotSm{animation:none}}
-.livePlayerName{font-weight:900;font-size:12px;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.livePlayerName{font-weight:900;font-size:12px;max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;unicode-bidi:plaintext}
 .livePlayer small{color:var(--mut);font-size:10.5px;font-weight:700}
 .liveMore{align-self:center;font-weight:900;color:var(--head);font-size:13px;padding:6px}
 .liveCustoms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -1020,9 +1020,9 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .liveCustom{display:block;width:100%;text-align:right;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt);padding:9px 11px;cursor:pointer;font:inherit}
 .liveCustom.ok{border-color:#16a34a;background:var(--soft)}
 .liveCustom.mine{outline:2px solid var(--accent);outline-offset:-2px}
-.liveCustomTop{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
-.liveCustomTop b{font-size:13px;color:var(--head)}
-.liveCustomTop span{font-size:11px;font-weight:800;color:var(--mut);white-space:nowrap}
+.liveCustomTop{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.liveCustomTop b{font-size:14px;color:var(--head);white-space:normal;overflow-wrap:normal;word-break:keep-all;line-height:1.5}
+.liveCustomTop span{font-size:11px;font-weight:800;color:var(--mut);white-space:normal;line-height:1.6}
 .liveBar{display:block;height:8px;background:var(--soft2);border-radius:99px;overflow:hidden;margin:7px 0 6px}
 .liveBar i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#f97316);border-radius:99px;transition:width .4s ease}
 .liveCustom.ok .liveBar i{background:linear-gradient(90deg,#16a34a,#4ade80)}
@@ -1038,3 +1038,7 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .recoveryCard .guestRegTxt span{color:var(--mut);font-size:13px;line-height:1.8}
 .forgotBox{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:var(--soft)}
 .forgotBox .goldBtn{margin-top:10px}
+
+/* v87: live cards never squeeze mode names vertical */
+.liveCustom{min-width:0;overflow:hidden}
+.liveCustom small{display:block;overflow-wrap:anywhere}
