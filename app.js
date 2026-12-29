@@ -91,14 +91,14 @@ function customRegIds(mode,group){return new Set(db.regs.filter(r=>r.mode===mode
 function mapVoteCounts(mode,group){const ids=customRegIds(mode,group),c={};db.users.forEach(u=>{const r=u.mapReq;if(ids.has(u.id)&&r?.mode===mode&&MODES[mode].maps.includes(r.map))c[r.map]=(c[r.map]||0)+1});return c}
 function timeVoteCounts(mode,group){const ids=customRegIds(mode,group),c={};db.users.forEach(u=>{const r=u.timeReq;if(ids.has(u.id)&&r?.mode===mode&&r?.group===group&&CUSTOM_TIMES.some(x=>x[0]===r.time))c[r.time]=(c[r.time]||0)+1});return c}
 function drawIndex(seed,n){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)%n}
-function topVoted(counts,order,fallback,seed=""){const votes=Math.max(0,...order.map(k=>counts[k]||0)),tied=order.filter(k=>(counts[k]||0)===votes);return{value:tied.length?tied[drawIndex(seed+"|"+tied.join("|"),tied.length)]:fallback,votes,draw:tied.length>1}}
+function topVoted(counts,order,fallback,seed=""){const votes=Math.max(0,...order.map(k=>counts[k]||0)),tied=order.filter(k=>(counts[k]||0)===votes);return{value:tied.length?tied[drawIndex(seed+"|"+tied.join("|"),tied.length)]:fallback,votes,draw:tied.length>1,tied}}
 function customThresholdAt(mode,group){const regs=db.regs.filter(r=>r.mode===mode&&r.platformGroup===group).slice().sort((a,b)=>(a.at||0)-(b.at||0));let n=0;for(const r of regs){n+=Number(r.size)||0;if(n>=CUSTOM_AUTO_ACCEPT_AT)return r.at||Date.now()}return 0}
 function autoCustomPlan(mode,group=platformFilter){const people=customPeople(mode,group),accepted=people>=CUSTOM_AUTO_ACCEPT_AT;
  const map=topVoted(mapVoteCounts(mode,group),MODES[mode].maps,MODES[mode].maps[0],mode+"|"+group+"|map");
  const time=topVoted(timeVoteCounts(mode,group),CUSTOM_TIMES.map(x=>x[0]),"21:00",mode+"|"+group+"|time");
  let date=null;if(accepted){const base=new Date(customThresholdAt(mode,group)||Date.now());date=new Date(base.getFullYear(),base.getMonth(),base.getDate()+1,...time.value.split(":").map(Number));
   if(date<=new Date()){const t=new Date();date=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1,...time.value.split(":").map(Number))}}
- return{mode,group,people,accepted,map:map.value,mapVotes:map.votes,mapDraw:map.draw,time:time.value,timeVotes:time.votes,timeDraw:time.draw,date}}
+ return{mode,group,people,accepted,map:map.value,mapVotes:map.votes,mapDraw:map.draw,time:time.value,timeVotes:time.votes,timeDraw:time.draw,timeTied:time.tied||[],mapTied:map.tied||[],date}}
 function autoPlanDateText(p){return p.date?p.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای روزی که به ۶ نفر برسد"}
 function customPlanHTML(mode,group=platformFilter){const p=autoCustomPlan(mode,group);
  return p.accepted?`<p class="small" style="font-weight:800;color:#15803d">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(p.map)}</b> (${p.mapVotes} رأی${p.mapDraw?" · 🎲 قرعه‌کشی":""}) · 📅 <b>${autoPlanDateText(p)}</b> · 🕘 ساعت <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی":""}) — خودکار، بدون تأیید مدیر.</p>`

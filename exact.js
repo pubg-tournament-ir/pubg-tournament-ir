@@ -152,7 +152,30 @@ function mapVoteSection(){const lead=mapVoteTally()[0];
 
 /* Step 3: 5 start-time options. Registered players vote while
    registering; Muse picks the most-voted time automatically. */
-function timeVoteSection(){const leadHTML=myModes=>myModes.map(k=>{const p=autoCustomPlan(k,platformFilter);return `<p class="leadMap">🕘 ${esc(MODES[k].name)}: ساعت پیشتاز <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی) · 📅 ${p.accepted?autoPlanDateText(p):"فردای روزی که به ۶ نفر برسد"} — میوز ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}).join("");
+
+/* قرعه‌کشی ساعت (owner 2026-12-29: «قرعه کشی ساعت هم نیست»):
+   always-visible card in the customs collection. The 5 start times are
+   voted on by registered players; tied top times (or all 5 when nobody
+   voted yet) go into a stable deterministic draw, so every phone shows
+   the same chosen time. A single clear winner needs no draw and says so. */
+function timeDrawSection(){
+ const rows=Object.entries(MODES).map(([k,m])=>{
+  const p=autoCustomPlan(k,platformFilter),counts=timeVoteCounts(k,platformFilter);
+  const tied=(p.timeTied&&p.timeTied.length?p.timeTied:[p.time]);
+  const chips=CUSTOM_TIMES.map(([t,label])=>{
+   const n=counts[t]||0,inDraw=tied.includes(t),won=p.time===t;
+   return `<span class="chip ${won?"sel":""}" style="cursor:default">${won?"🏆 ":""}🕘 ${label}${n?` <span class="voteN">${n} رأی</span>`:""}${inDraw&&p.timeDraw?" 🎲":""}</span>`}).join("");
+  const verdict=p.timeDraw
+   ?(p.timeVotes?`🎲 ${tied.length} ساعت هم‌رأی (${p.timeVotes} رأی) رفتن توی قرعه‌کشی؛ ساعت انتخاب‌شده: <b>${customTimeLabel(p.time)}</b>`
+                 :`🎲 هنوز کسی به ساعت رأی نداده؛ هر ۵ ساعت توی قرعه‌کشی‌ان؛ ساعت انتخاب‌شده: <b>${customTimeLabel(p.time)}</b>`)
+   :`✅ ساعت <b>${customTimeLabel(p.time)}</b> با ${p.timeVotes} رأی برنده رأی‌گیریه؛ قرعه‌کشی لازم نیست.`;
+  return `<h4 class="mapVoteMode">${esc(m.name)} · ${platformFilter==="pc"?"PC":"کنسول"} · ${p.people} نفر${p.accepted?" · ✅ قبول شده":""}</h4>
+  <div class="chips">${chips}</div><p class="leadMap">${verdict} · 📅 ${p.accepted?autoPlanDateText(p):"فردای روزی که به ۶ نفر برسد"}</p>`}).join("");
+ return `<section class="card mapVote" id="timeDraw"><h3>🎲 قرعه‌کشی ساعت · Time Draw</h3>
+ <p class="muted small">ساعت شروع هر کاستوم با رأی بازیکن‌های ثبت‌نام‌شده از بین <b>۵ ساعت</b> انتخاب می‌شه: ${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}. اگه چند ساعت هم‌رأی بشن — یا هنوز کسی رأی نداده باشه — بین همونا <b>قرعه‌کشی</b> می‌شه و نتیجه برای همه گوشی‌ها یکیه. رأی ساعتت رو توی مرحله ۳ ثبت‌نام بده 🕘</p>
+ ${rows}</section>`}
+
+function timeVoteSection(){const leadHTML=myModes=>myModes.map(k=>{const p=autoCustomPlan(k,platformFilter);return `<p class="leadMap">🕘 ${esc(MODES[k].name)}: ساعت پیشتاز <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی ساعت":""}) · 📅 ${p.accepted?autoPlanDateText(p):"فردای روزی که به ۶ نفر برسد"} — میوز ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}).join("");
  if(!me())return `<section class="card mapVote" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
   <p class="muted small">اول وارد شو و در تورنمنت ثبت‌نام کن؛ بعدش از ۵ ساعت، ساعتی که می‌تونی آنلاین باشی را انتخاب کن: ${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}.</p>
   <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
@@ -713,6 +736,7 @@ function modesPage(){const pref=me()?localStorage.getItem("pubgModePref:"+meId)|
  <div class="mb"><p class="muted small">${m.desc} · ${m.maps.length} مپ</p>${customStatusHTML(k)}
  <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}</div>
  <div class="secHead"><h2>📦 مجموعه کاستوم</h2></div>
+ ${collectionBox("🕘","قرعه‌کشی ساعت","رأی‌گیری و قرعه‌کشی ساعت شروع کاستوم",timeDrawSection())}
  ${collectionBox("🎲","قرعه‌کشی اسکوادها","قرعه‌کشی دثمچ بین اسکوادها",drawSection())}
  ${collectionBox("📜","تاریخچه کاستوم‌ها","نتیجه‌های تأییدشده و چیکن‌های قبلی",customHistoryHTML())}`}
 
