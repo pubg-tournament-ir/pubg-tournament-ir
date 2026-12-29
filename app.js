@@ -568,12 +568,17 @@ async function pull(){if(!sb)return false;
   if(!error&&data?.created_at)createdAts[meId]=data.created_at}catch(e){}}
  try{const{data,error}=await sb.from("profiles").select("id,time_req,bio,last_seen");
   if(!error)(data||[]).forEach(p=>{timeReqs[p.id]=p.time_req||null;bios[p.id]=p.bio||"";lastSeens[p.id]=p.last_seen||null})}catch(e){}
+ /* Nicknames (لقب) in their own try: until supabase-player-title.sql
+    runs, this fails quietly and titles just come from local copies. */
+ let titles={};
+ try{const{data,error}=await sb.from("profiles").select("id,title");
+  if(!error)(data||[]).forEach(p=>{titles[p.id]=p.title||""})}catch(e){}
  /* Join codes are private: only my own squads' codes come back. */
  try{const{data}=await sb.auth.getSession();
   if(data?.session){const{data:codes,error}=await sb.rpc("my_squad_codes");
    if(!error)(codes||[]).forEach(c=>myCodes[c.squad_id]=c.code)}}catch(e){}
  const friends={};freqs.filter(r=>r.status==="accepted").forEach(r=>{(friends[r.from_user]??=[]).push(r.to_user);(friends[r.to_user]??=[]).push(r.from_user)});
- db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id||"",photo:p.photo_url||"",bio:bios[p.id]||"",lastSeen:lastSeens[p.id]||null,createdAt:createdAts[p.id]||p.created_at||null,friends:friends[p.id]||[],mapReq:p.map_req||null,timeReq:(p.id in timeReqs?timeReqs[p.id]:(db.users.find(u=>u.id===p.id)?.timeReq||null))})),
+ db={users:profiles.map(p=>({id:p.id,displayName:p.display_name,platform:p.platform,pubgId:p.pubg_id||"",photo:p.photo_url||"",bio:bios[p.id]||"",title:titles[p.id]||"",lastSeen:lastSeens[p.id]||null,createdAt:createdAts[p.id]||p.created_at||null,friends:friends[p.id]||[],mapReq:p.map_req||null,timeReq:(p.id in timeReqs?timeReqs[p.id]:(db.users.find(u=>u.id===p.id)?.timeReq||null))})),
  regs:regs.map(r=>({id:r.id,userId:r.user_id,mode:r.mode,platformGroup:r.platform_group,size:r.size,at:r.created_at?Date.parse(r.created_at):0})),
  votes:Object.fromEntries(votes.map(v=>[v.user_id,v.choice])),
  squads:squads.map(s=>({id:s.id,name:s.name,logo:s.logo_url||"",leader:s.leader,code:myCodes[s.id]||"",members:members.filter(m=>m.squad_id===s.id).map(m=>m.user_id)})),
@@ -1125,6 +1130,9 @@ function saveProfile(){const u=me();if(!u)return;
    pubg_id:($("#pPubg")?.value||"").trim().slice(0,80),
    ...(photo?{photo_url:photo}:{})};
   const bioEl=$("#pBio"),bio=bioEl?bioEl.value.trim().slice(0,300):null;
+  const titleEl=$("#pTitle"),title=titleEl?titleEl.value.trim().slice(0,24):null;
+  if(title&&typeof chatHasProfanity==="function"&&chatHasProfanity(title))
+   return alert("🚫 لقبت کلمه نامناسب داره؛ یه لقب دیگه انتخاب کن.");
   if(sb){
    await refreshSessionIfNeeded();
    const{data:sess}=await sb.auth.getSession();
@@ -1136,10 +1144,16 @@ function saveProfile(){const u=me();if(!u)return;
    if(bio!==null){try{localStorage.setItem("pubgBio:"+meId,bio)}catch(e){}
     const{error:be}=await sb.from("profiles").update({bio}).eq("id",meId);
     if(be)console.warn("bio save",be.message)}
+   if(title!==null){try{localStorage.setItem("pubgTitle:"+meId,title)}catch(e){}
+    u.title=title;
+    const{error:te}=await sb.from("profiles").update({title}).eq("id",meId);
+    if(te)console.warn("title save (run supabase-player-title.sql)",te.message)}
    if(typeof toast==="function")toast(photo?"✅ مشخصات و عکس پروفایل ذخیره شد":"✅ مشخصات ذخیره شد");
    return pull()}
   u.displayName=vals.display_name;u.platform=vals.platform;u.pubgId=vals.pubg_id;
-  if(photo)u.photo=photo;if(bio!==null)u.bio=bio;save();render();
+  if(photo)u.photo=photo;if(bio!==null)u.bio=bio;
+  if(title!==null){u.title=title;try{localStorage.setItem("pubgTitle:"+meId,title)}catch(e){}}
+  save();render();
   if(typeof toast==="function")toast("✅ روی همین گوشی ذخیره شد")},{square:true,max:512})}
 async function inviteFriend(squadId,friendId){if(sb){let{error}=await sb.rpc("invite_to_squad",{p_squad:squadId,p_friend:friendId});
  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){

@@ -975,3 +975,26 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .musicVolRow input{flex:1;accent-color:#f97316;min-height:36px;min-width:0}
 .musicVolLbl{font-size:12.5px;font-weight:900;white-space:nowrap}
 .musicVolVal{font-size:12.5px;white-space:nowrap}
+
+/* Owner songs (67) inside squad music panel + custom history (223) */
+.ownerSongs{margin-top:12px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
+.ownerSongs summary{cursor:pointer;font-weight:900;color:var(--head);min-height:36px;display:flex;align-items:center}
+.ownerSongs h5{margin:12px 0 6px;color:var(--head)}
+.ownerSongList{display:grid;gap:6px}
+.ownerSongRow{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1.5px solid var(--line);background:var(--soft);border-radius:12px;padding:7px 10px;min-width:0}
+.ownerSongDl{text-decoration:none;flex:none}
+.histCard h3{margin-top:0}
+.histStats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.histStats span{background:var(--soft);border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:800}
+.histDay{margin:16px 0 8px;color:var(--head);display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.histDay span{font-size:12.5px;color:var(--mut);font-weight:800}
+.histRow{display:flex;gap:8px;align-items:center;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:8px 10px;margin-bottom:6px}
+.histRow.win{border-color:var(--accent);background:var(--soft)}
+.histRow .person{flex:1;min-width:0}
+.histRow .score{flex:none}
+
+/* Nickname/title badge: small beside the name in chat */
+.nickBadge{display:inline-block;vertical-align:middle;font-size:11px;font-weight:900;
+ color:var(--head);background:var(--soft2);border:1.5px solid var(--line);
+ border-radius:99px;padding:1px 8px;margin-inline-start:2px;white-space:nowrap}
+.chatMeta .nickBadge{font-size:10.5px;padding:0 7px}

@@ -172,7 +172,7 @@ function rankedPlayers(tab){return db.users.filter(u=>tab==="all"||groupOf(u)===
 function playersListHTML(){const q=playerQuery.trim().toLowerCase();
  const rows=rankedPlayers(playerTab).filter(({u})=>!q||u.displayName.toLowerCase().includes(q)||String(u.pubgId||"").toLowerCase().includes(q));
  return rows.length?rows.map(({u,st},i)=>`<div class="lbRow playerRow"><span class="score">${st.score} ⭐</span>
-  <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b> ${medalIcons(u.id)}<small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}</small>${statChips(st)}</span></span>
+  <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b>${nickBadgeHTML(u.id)} ${medalIcons(u.id)}<small>${esc(u.platform)}${u.pubgId?" · PUBG ID: "+esc(u.pubgId):""}</small>${statChips(st)}</span></span>
   <span class="rank">${i+1}</span></div>`).join("")
  :'<p class="muted" style="text-align:center;padding:18px">پلیری در این بخش پیدا نشد.</p>'}
 function renderPlayersList(){const el=document.getElementById("playersList");if(el)el.innerHTML=playersListHTML()}
@@ -242,7 +242,7 @@ function board(){const rows=rankedPlayers(lbTab);
   <p class="muted small lbFormula">🏆 امتیاز لیدربورد خودکار حساب می‌شه: <b>هر کیل ۱۰</b>، <b>هر اسیست ۴</b>، هر مرگ ۲- و امتیاز رتبه نهایی؛ فقط از نتایج تاییدشده مدیر. 🏆 <b>تیم برنده هم اسکور می‌گیره:</b> هر عضو تیم برنده (رتبه ۱) +۲۵ اسکور تیمی برای اسکوادش میاره؛ تیم چهارنفره کامل = +۱۰۰.</p>
   <div class="lbHead"><span>امتیاز</span><span>نام پلیر · بازی، کیل و اسیست</span><span style="text-align:center">رتبه</span></div>
   ${rows.length?rows.map(({u,st},i)=>`<div class="lbRow"><span class="score">${st.score} ⭐</span>
-   <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b> ${medalIcons(u.id)}<small>${esc(u.platform)}</small>${statChips(st)}</span></span>
+   <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b>${nickBadgeHTML(u.id)} ${medalIcons(u.id)}<small>${esc(u.platform)}</small>${statChips(st)}</span></span>
    <span class="rank">${i===0&&st.score>0?"👑":i+1}</span></div>`).join(""):'<p class="muted" style="text-align:center;padding:22px">هنوز پلیری ثبت‌نام نکرده.</p>'}
  </section>
  ${monthlyCupHTML(lbTab)}
@@ -614,12 +614,60 @@ function mapsPage(){return `${head("کاستوم‌ها")}
  <button type="button" class="c2" onclick="go('tour')"><span class="ic">🎯</span>Arcade</button>
  <button type="button" class="c3" onclick="go('tour')"><span class="ic">🏆</span>Arena</button></div>`
  :modesPage()}`}
+
+/* --- 223) Custom history (تاریخچه کاستوم‌ها): every approved custom
+   result, newest first, grouped by the day it was recorded, with the
+   chicken winners, K/A/D, rank and score. Mode/map are not stored on
+   result rows, so nothing is invented — grouping is by recording day.
+   Console/PC filter, player search, result photo when there is one.
+   Approved results only; no SQL, no prizes. --- */
+let histTab="all",histQuery="",histShowAll=false;
+function histRankLabel(rp){return +rp>=50?"🍗 رتبه ۱":+rp>=35?"🥈 رتبه ۲":
+ +rp>=25?"🥉 رتبه ۳":+rp>=15?"رتبه ۴ تا ۱۰":"رتبه ۱۱ به بعد"}
+function customHistoryRows(){
+ const q=histQuery.trim().toLowerCase();
+ return db.scores.filter(x=>x.approved)
+  .map(x=>({x,u:db.users.find(u=>u.id===x.userId)}))
+  .filter(r=>r.u&&(histTab==="all"||groupOf(r.u)===histTab)
+   &&(!q||r.u.displayName.toLowerCase().includes(q)))
+  .sort((a,b)=>(+b.x.at||0)-(+a.x.at||0)||scorePoints(b.x)-scorePoints(a.x))}
+function customHistoryListHTML(){
+ const rows=customHistoryRows();
+ if(!rows.length)return `<p class="muted" style="text-align:center;padding:16px">هنوز نتیجه تاییدشده‌ای توی تاریخچه نیست؛ بعد از اولین کاستوم و تایید مدیر، اینجا میاد 📜</p>`;
+ const shown=histShowAll?rows:rows.slice(0,30);
+ const groups={};
+ shown.forEach(r=>{const d=+r.x.at?new Date(+r.x.at).toLocaleDateString("fa-IR",
+   {weekday:"long",day:"numeric",month:"long",year:"numeric"}):"تاریخ نامشخص";
+  (groups[d]=groups[d]||[]).push(r)});
+ return Object.entries(groups).map(([day,list])=>{
+  const wins=list.filter(r=>+r.x.rankPoints>=50);
+  return `<h4 class="histDay">📅 ${esc(day)} <span>${list.length} نتیجه${wins.length?` · 🍗 ${wins.map(r=>esc(r.u.displayName)).join("، ")}`:""}</span></h4>
+  ${list.map(({x,u})=>`<div class="histRow ${+x.rankPoints>=50?"win":""}">
+    <span class="person"><img class="avatar" src="${safeImg(u.photo)}" alt="">
+     <span class="personMain" onclick="showPlayer('${u.id}')"><b>${esc(u.displayName)}</b>
+     <small>${esc(u.platform)} · ${histRankLabel(x.rankPoints)} · 💀 ${+x.kills||0} کیل · 🤝 ${+x.assists||0} اسیست · ☠️ ${+x.deaths||0} مرگ</small></span></span>
+    ${x.photo&&/^https?:|^data:image/.test(x.photo)?`<a class="miniBtn" href="${esc(x.photo)}" target="_blank" rel="noopener">📸 عکس نتیجه</a>`:""}
+    <span class="score">${scorePoints(x)} ⭐</span></div>`).join("")}`}).join("")
+  +(rows.length>30?`<button type="button" class="miniBtn gold wide" style="margin-top:10px" onclick="histShowAll=!histShowAll;render()">${histShowAll?"کمتر نشون بده":"همه تاریخچه رو نشون بده ("+rows.length+" نتیجه)"}</button>`:"")}
+function customHistoryHTML(){
+ const all=db.scores.filter(x=>x.approved);
+ const days=new Set(all.map(x=>+x.at?new Date(+x.at).toDateString():"?")).size;
+ const chickens=all.filter(x=>+x.rankPoints>=50).length;
+ return `<section class="card histCard" id="customHistory">
+  <h3>📜 تاریخچه کاستوم‌ها · Custom History</h3>
+  <p class="muted small">همه کاستوم‌های قبلی و نتیجه‌های تاییدشده مدیر، از تازه‌ترین تا قدیمی‌ترین؛ برنده‌های چیکن 🍗، کیل و اسیست و اسکور هر بازی اینجاست. فقط افتخار، بدون جایزه.</p>
+  <div class="histStats"><span>📅 <b>${days}</b> روز کاستوم</span><span>🎮 <b>${all.length}</b> نتیجه تاییدشده</span><span>🍗 <b>${chickens}</b> چیکن</span></div>
+  ${platformTabs(histTab,"histTab")}
+  <div class="search"><span>🔍</span><input id="histQ" placeholder="جستجوی اسم پلیر توی تاریخچه..." value="${esc(histQuery)}" oninput="histQuery=this.value;document.getElementById('histList').innerHTML=customHistoryListHTML()"></div>
+  <div id="histList">${customHistoryListHTML()}</div>
+ </section>`}
+
 function modesPage(){const pref=me()?localStorage.getItem("pubgModePref:"+meId)||"":"";
  return `<div class="modeNeon" style="margin-bottom:13px">${[["solo","👤","Solo"],["duo","👥","Duo"],["squad","🛡️","Squad"]].map(([k,i,t],j)=>`<button type="button" class="c${j+1}" onclick="pickModePref('${k}')"><span class="ic">${i}</span>${t}${pref===k?" ✓":""}</button>`).join("")}</div>
  <div class="chips">${["tpp","fpp","ranked","casual"].map(k=>`<button type="button" class="chip ${pref===k?"sel":""}" onclick="pickModePref('${k}')">${k.toUpperCase()}${pref===k?" ✓":""}</button>`).join("")}</div>
  ${Object.entries(MODES).map(([k,m])=>`<section class="modeCard"><div class="mh" style="background-image:url(${MODEIMG[k]})"><h3>${m.name}</h3></div>
  <div class="mb"><p class="muted small">${m.desc} · ${m.maps.length} مپ</p>${customStatusHTML(k)}
- <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}${drawSection()}`}
+ <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}${drawSection()}${customHistoryHTML()}`}
 
 /* ===== Settings: ONE page. Every row is a button that opens its panel
    right under itself on this same page — no duplicate cards, no dead rows.
@@ -652,24 +700,64 @@ const THEMES=[
 {id:"fire",fa:"آتشین",en:"Fire",ic:"🔥",v:["#2b0d0d","#3d1212","#471818","#6e2626","#943232","#fff1f1","#e3aaaa","#ef4444","#dc2626","#f87171","#f97316","#fca5a5","#170404","#e3aaaa","#fee2e2","#fff1f1","#fecaca","#f87171","#450a0a"]},
 {id:"neon",fa:"نئون سایبری",en:"Neon cyber",ic:"🕹️",v:["#07131f","#0a1f30","#0d2739","#155e75","#0e7490","#ecfeff","#93c5d8","#06b6d4","#0891b2","#22d3ee","#e879f9","#67e8f9","#020a12","#93c5d8","#a5f3fc","#ecfeff","#a5f3fc","#22d3ee","#083344"]},
 {id:"military",fa:"ارتشی",en:"Military",ic:"🪖",v:["#1c2113","#262d19","#2e3620","#4a5732","#647544","#f4f7e8","#c2cda3","#84cc16","#65a30d","#a3e635","#a3b86b","#bef264","#0d1006","#c2cda3","#e7f0c8","#f4f7e8","#d9f99d","#a3e635","#1a2e05"]},
-{id:"sunset",fa:"غروب",en:"Sunset",ic:"🌇",v:["#2b1230","#3a1840","#421e47","#63305e","#85407a","#fff2f7","#e0b3d6","#f472b6","#db2777","#fb923c","#f472b6","#f9a8d4","#170818","#e0b3d6","#fce7f3","#fff2f7","#fbcfe8","#fb923c","#500724"]}];
+{id:"sunset",fa:"غروب بنفش",en:"Purple sunset",ic:"🌇",v:["#2b1230","#3a1840","#421e47","#63305e","#85407a","#fff2f7","#e0b3d6","#f472b6","#db2777","#fb923c","#f472b6","#f9a8d4","#170818","#e0b3d6","#fce7f3","#fff2f7","#fbcfe8","#fb923c","#500724"]},
+{id:"sunrise",fa:"طلوع",en:"Sunrise",ic:"🌅",v:["#fff1e6","#ffe0cc","#fffaf5","#ffd3b3","#ffb98a","#3d1e08","#8a5a3d","#f97316","#ea580c","#fda4af","#fb923c","#c2410c","#431407","#9a3412","#7c2d12","#431407","#fecdd3","#fb923c","#431407"]},
+{id:"morning",fa:"صبح",en:"Morning",ic:"🌤️",v:["#f0f9ff","#e0f2fe","#ffffff","#bae6fd","#7dd3fc","#0c2d48","#4a6b82","#0284c7","#f59e0b","#fde68a","#38bdf8","#0369a1","#082f49","#0369a1","#0c4a6e","#082f49","#fef3c7","#38bdf8","#082f49"]},
+{id:"afternoon",fa:"بعدازظهر",en:"Afternoon",ic:"☀️",v:["#fffbeb","#fef3c7","#ffffff","#fde68a","#fcd34d","#3a2a05","#7a6234","#d97706","#b45309","#fbbf24","#f59e0b","#92400e","#451a03","#92400e","#78350f","#451a03","#fde68a","#f59e0b","#451a03"]},
+{id:"sunset-orange",fa:"غروب",en:"Sunset",ic:"🌇",v:["#2b1408","#3d1e0c","#472410","#6e3a1a","#944d22","#fff4e6","#e8c39a","#f97316","#ea580c","#fbbf24","#fb923c","#fdba74","#170a04","#e8c39a","#ffedd5","#fff4e6","#fed7aa","#f97316","#431407"]},
+{id:"night",fa:"شب",en:"Night",ic:"🌙",v:["#070b1a","#0d1430","#111a3d","#1e2a5c","#2c3d80","#eef2ff","#a5b4e8","#818cf8","#6366f1","#fde68a","#a5b4fc","#c7d2fe","#030612","#a5b4e8","#e0e7ff","#eef2ff","#c7d2fe","#818cf8","#1e1b4b"]}];
 function themeById(id){return THEMES.find(t=>t.id===id)||THEMES[0]}
 function themePref(){try{return themeById(localStorage.getItem("pubg-set-theme")).id}catch(e){return"white-orange"}}
+/* Auto day/night sync with the phone (owner 2026-12-29): follows the
+   phone's own light/dark mode live (prefers-color-scheme). Day =
+   white & orange (the main theme), night = dark navy. Default ON;
+   can be disabled in Settings -> Theme, and picking a theme by hand
+   turns auto off so the manual choice sticks. The manual choice is
+   kept untouched underneath and returns when auto is disabled. */
+function autoThemeOn(){try{return localStorage.getItem("pubg-set-auto-theme")!=="0"}catch(e){return true}}
+function systemDark(){try{return !!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)}catch(e){return false}}
+function themeForHour(h){h=(+h||0)%24;
+ return h>=5&&h<8?"sunrise":h>=8&&h<12?"morning":
+  h>=12&&h<17?"afternoon":h>=17&&h<20?"sunset-orange":"night"}
+function autoThemeId(){/* phone dark mode wins; otherwise phone clock */
+ return systemDark()?"night":themeForHour(new Date().getHours())}
+function effectiveThemeId(){return autoThemeOn()?autoThemeId():themePref()}
+function autoThemeStateText(){if(!autoThemeOn())return"خاموشه؛ تم دستی خودت فعاله";
+ const t=themeById(autoThemeId());
+ return systemDark()?`🌙 حالت تیره گوشی روشنه؛ تم «${t.fa}» فعاله`
+  :`${t.ic} ساعت گوشیته؛ تم «${t.fa}» فعاله`}
+function paintThemeSettings(){const t=themeById(effectiveThemeId()),auto=autoThemeOn();
+ document.querySelectorAll(".themeBtn").forEach(b=>{const sel=!auto&&b.dataset.theme===themePref();
+  b.classList.toggle("sel",sel);b.setAttribute("aria-pressed",String(sel));
+  const ck=b.querySelector(".ck");if(ck)ck.textContent=sel?"✓":""});
+ const sw=document.getElementById("autoThemeSwitch");
+ if(sw){sw.classList.toggle("on",auto);sw.setAttribute("aria-pressed",String(auto))}
+ const v=document.getElementById("setVal-theme");
+ if(v)v.innerHTML=`<span class="themePill" style="background:linear-gradient(135deg,${t.v[16]},${t.v[17]} 48%,${t.v[7]});color:${t.v[18]}">${auto?"🌗 ":""}${t.ic} ${themeName(t)}</span>`;
+ const st=document.getElementById("autoThemeState");
+ if(st)st.textContent=autoThemeStateText()}
+function setAutoTheme(btn){const on=!autoThemeOn();
+ try{localStorage.setItem("pubg-set-auto-theme",on?"1":"0")}catch(e){}
+ applyTheme();paintThemeSettings();
+ const en=langPref()==="en";
+ toast(on?(en?"🌗 Auto day/night: on":"🌗 روز و شب خودکار با گوشی: روشن")
+        :(en?"🎨 Auto day/night: off":"🎨 روز و شب خودکار: خاموش"))}
+try{const _darkMq=window.matchMedia("(prefers-color-scheme: dark)");
+ const _onDarkChange=()=>{if(autoThemeOn()){applyTheme();paintThemeSettings()}};
+ if(_darkMq.addEventListener)_darkMq.addEventListener("change",_onDarkChange);
+ else if(_darkMq.addListener)_darkMq.addListener(_onDarkChange)}catch(e){}
 function themeName(t){return langPref()==="en"?t.en:t.fa}
-function applyTheme(id){const t=themeById(id||themePref()),r=document.documentElement.style;
+function applyTheme(id){const t=themeById(id||effectiveThemeId()),r=document.documentElement.style;
  THEME_KEYS.forEach((k,i)=>r.setProperty("--"+k,t.v[i]));
  r.setProperty("--bg",t.v[0]);
  r.setProperty("--rgb",`linear-gradient(90deg,${t.v[1]},${t.v[10]},${t.v[7]},${t.v[8]},${t.v[9]},${t.v[1]})`);
  document.documentElement.dataset.theme=t.id;if(document.body)document.body.dataset.theme=t.id;
  const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t.v[7]);
  return t}
-function setTheme(id){const t=applyTheme(id);
- try{localStorage.setItem("pubg-set-theme",t.id)}catch(e){}
- document.querySelectorAll(".themeBtn").forEach(b=>{const sel=b.dataset.theme===t.id;
-  b.classList.toggle("sel",sel);b.setAttribute("aria-pressed",String(sel));
-  const ck=b.querySelector(".ck");if(ck)ck.textContent=sel?"✓":""});
- const v=document.getElementById("setVal-theme");
- if(v)v.innerHTML=`<span class="themePill" style="background:linear-gradient(135deg,${t.v[16]},${t.v[17]} 48%,${t.v[7]});color:${t.v[18]}">${t.ic} ${themeName(t)}</span>`;
+function setTheme(id){/* picking a theme by hand disables auto day/night */
+ try{localStorage.setItem("pubg-set-theme",themeById(id).id);
+     localStorage.setItem("pubg-set-auto-theme","0")}catch(e){}
+ const t=applyTheme();paintThemeSettings();
  toast("🎨 "+themeName(t)+" ✓")}
 function applyQuality(){const q=qualityPref();document.body.dataset.quality=q;document.body.classList.remove("q-high","q-medium","q-low");document.body.classList.add("q-"+q)}
 let setOpen="account";
@@ -773,6 +861,10 @@ function accountPanel(){const u=me(),en=langPref()==="en";
   <label>${en?"Platform":"پلتفرم"}</label><select class="plain" id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select>
   <label>PUBG ID</label><input class="plain" id="pPubg" value="${esc(u.pubgId||"")}">
   <label>Bio</label><input class="plain" id="pBio" maxlength="300" value="${esc(u.bio||localStorage.getItem("pubgBio:"+meId)||"")}">
+  <label>${en?"Nickname / title (small beside your name in chat)":"لقب (کوچک کنار اسمت توی چت میاد)"}</label>
+  <input class="plain" id="pTitle" maxlength="24" placeholder="${en?"e.g. 👑 Chicken King":"مثلاً 👑 سلطان چیکن"}" value="${esc(nicknameOf(u.id))}">
+  <div class="chips" style="margin-top:7px">${NICK_PRESETS.map(n=>`<button type="button" class="chip" onclick="pickNickname(decodeURIComponent('${jsArg(n)}'))">${esc(n)}</button>`).join("")}</div>
+  <p class="muted small">${en?"Pick a preset or write your own, then Save details. It shows small beside your name in global and squad chat.":"یکی از اینا رو انتخاب کن یا لقب خودت رو بنویس، بعد «ذخیره مشخصات» رو بزن. لقبت کوچک کنار اسمت توی چت سراسری و چت اسکواد دیده می‌شه."}</p>
   <div class="photoUpload">
    <label class="photoUploadBtn" for="pPhoto" aria-label="${en?"Change profile photo":"عوض کردن عکس پروفایل"}">
     <img id="pPhotoPrev" class="avatar photoUploadImg" src="${safeImg(u.photo)}" alt="">
@@ -840,8 +932,10 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
     <p class="muted small">${en?"Plays when you successfully join a custom; a bigger fanfare when it reaches 6 and is auto-accepted.":"وقتی با موفقیت وارد کاستوم بشی پخش می‌شه؛ وقتی کاستوم به ۶ نفر برسه و خودکار تأیید بشه، صدای بزرگ‌تری میاد."}</p>
     <div class="chips"><button type="button" class="miniBtn gold" onclick="previewCustomSound(false)">▶️ ${en?"Test entry sound":"تست صدای ورود"}</button><button type="button" class="miniBtn" onclick="previewCustomSound(true)">🏆 ${en?"Test fanfare":"تست صدای تأیید"}</button></div></div>
     ${notifs().map(([a,b])=>`<div class="chRow"><span><b>${esc(a)}</b><br><span class="muted small" style="white-space:pre-line">${esc(b)}</span></span></div>`).join("")}`)}
- ${setItem("theme","🎨",t.theme,(()=>{const ct=themeById(themePref());return `<span class="themePill" style="background:linear-gradient(135deg,${ct.v[16]},${ct.v[17]} 48%,${ct.v[7]});color:${ct.v[18]}">${ct.ic} ${themeName(ct)}</span>`})(),
-   `<p class="muted small"><b>${THEMES.length} ${en?"themes":"تم"}</b> — ${en?"tap one:":"یکی رو بزن:"}</p><div class="themeGrid">${THEMES.map(th=>{const sel=themePref()===th.id;return `<button type="button" class="themeBtn ${sel?"sel":""}" data-theme="${th.id}" aria-pressed="${sel}" onclick="setTheme('${th.id}')"><span class="sw" style="background:linear-gradient(135deg,${th.v[1]} 0 45%,${th.v[7]} 45% 75%,${th.v[8]} 75%)"></span><span>${th.ic} ${themeName(th)}</span><span class="ck">${sel?"✓":""}</span></button>`}).join("")}</div>
+ ${setItem("theme","🎨",t.theme,(()=>{const ct=themeById(effectiveThemeId());return `<span class="themePill" style="background:linear-gradient(135deg,${ct.v[16]},${ct.v[17]} 48%,${ct.v[7]});color:${ct.v[18]}">${autoThemeOn()?"🌗 ":""}${ct.ic} ${themeName(ct)}</span>`})(),
+   `<div class="soundRow" style="border-top:0;margin-top:0;padding-top:0"><div class="row between"><span>🌗 ${en?"Auto day/night with phone":"روز و شب خودکار با گوشی"}</span><button type="button" id="autoThemeSwitch" class="switch ${autoThemeOn()?"on":""}" aria-label="${en?"Auto day/night with phone":"روز و شب خودکار با گوشی"}" aria-pressed="${autoThemeOn()}" onclick="setAutoTheme(this)"></button></div>
+    <p class="muted small"><span id="autoThemeState">${autoThemeStateText()}</span><br>${en?"Follows your phone live: 🌅 sunrise 5–8, 🌤️ morning 8–12, ☀️ afternoon 12–17, 🌇 sunset 17–20, 🌙 night 20–5 (and night whenever phone dark mode is on). Turn it off here, or pick a theme below to switch to manual.":"با ساعت و حالت تیره گوشی خودت زنده عوض می‌شه: 🌅 طلوع ۵ تا ۸، 🌤️ صبح ۸ تا ۱۲، ☀️ بعدازظهر ۱۲ تا ۱۷، 🌇 غروب ۱۷ تا ۲۰، 🌙 شب ۲۰ تا ۵ (و هر وقت حالت تیره گوشی روشن باشه، شب). از همینجا خاموشش کن، یا یه تم از پایین انتخاب کن تا دستی بشه."}</p></div>
+    <p class="muted small"><b>${THEMES.length} ${en?"themes":"تم"}</b> — ${en?"tap one:":"یکی رو بزن:"}</p><div class="themeGrid">${THEMES.map(th=>{const sel=!autoThemeOn()&&themePref()===th.id;return `<button type="button" class="themeBtn ${sel?"sel":""}" data-theme="${th.id}" aria-pressed="${sel}" onclick="setTheme('${th.id}')"><span class="sw" style="background:linear-gradient(135deg,${th.v[1]} 0 45%,${th.v[7]} 45% 75%,${th.v[8]} 75%)"></span><span>${th.ic} ${themeName(th)}</span><span class="ck">${sel?"✓":""}</span></button>`}).join("")}</div>
     <p class="muted small">${en?THEMES.length+" themes. Your choice is saved on this phone.":THEMES.length+" تم؛ انتخابت روی همین گوشی ذخیره می‌شه."}</p>`)}
  ${setItem("lang","🌐",t.lang,en?"English":"فارسی",
    `<div class="chips">${opt(`onclick="setLang('fa')"`,`🇮🇷 فارسی`,!en)}${opt(`onclick="setLang('en')"`,`🇬🇧 English`,en)}</div>
@@ -860,6 +954,10 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
     <p class="muted small" id="supOut"></p>
     <div class="chips"><button type="button" class="optBtn" onclick="go('tour')">${en?"Tournament rules":"قوانین تورنمنت"}</button>
     <button type="button" class="optBtn" onclick="copySiteLink()">${en?"Copy site link":"کپی لینک سایت"}</button></div>`)}
+ ${setItem("lobbymusic","🎵",en?"Lobby entry music":"آهنگ ملایم لابی",lobbyMusicOn()?(en?"On":"روشن"):(en?"Off":"خاموش"),
+   `<div class="row between"><span>🎵 ${en?"Gentle music when entering the lobby":"آهنگ ملایم موقع ورود به لابی"}</span><button type="button" id="lobbyMusicSwitch" class="switch ${lobbyMusicOn()?"on":""}" aria-label="${en?"Lobby entry music":"آهنگ ملایم لابی"}" aria-pressed="${lobbyMusicOn()}" onclick="setLobbyMusic(this)"></button></div>
+    <p class="muted small">${en?"When you join the squad (6-person) or lobby voice chat, a soft gentle tune plays just for you, quietly. Turn it off here anytime; it also stops when you leave the chat or a squad song starts.":"وقتی وارد چت صوتی اسکواد (۶ نفره) یا لابی می‌شی، یه آهنگ ملایم و آروم فقط برای خودت پخش می‌شه. هر وقت خواستی از همینجا قطعش کن؛ با خروج از چت یا شروع آهنگ اسکواد هم خودش قطع می‌شه."}</p>
+    <div class="chips"><button type="button" class="miniBtn gold" onclick="previewLobbyMusic()">▶️ ${en?"Test gentle music":"تست آهنگ ملایم"}</button><button type="button" class="miniBtn" onclick="stopLobbyEntryMusic();toast('🔇 آهنگ ملایم قطع شد')">⏹️ ${en?"Stop now":"همین الان قطع کن"}</button></div>`)}
  ${setItem("feedback","💬",en?"Player feedback":"نظرخواهی از بازیکن‌ها",feedbackSummaryValue(),feedbackPanelHTML(en))}
  ${setItem("about","ℹ️",t.about,"",
    `<p class="muted small"><b>Pubg console</b> · Console / PC<br>${en?"Friendly PUBG tournaments for Iran's console and PC community. No prizes — just for fun and ranking.":"تورنمنت دوستانه پابجی برای جامعه کنسول و PC ایران. بدون جایزه — فقط برای تفریح و رتبه."}</p>
@@ -1008,10 +1106,30 @@ function chatBanNoticeHTML(){return `<div class="chatBanNotice" role="alert">
   <b>🚫 از چت سراسری بن شدی</b>
   <p>به‌خاطر فحش دادن نمی‌تونی پیام بفرستی. این بن خودکار برداشته نمی‌شه و فقط وقتی مدیر از پنل مدیریت آزادت کنه، دوباره می‌تونی چت کنی.</p>
  </div>`}
+
+/* Player nickname/title (لقب, owner 2026-12-29): the player sets his
+   own nickname in Settings -> Account; it shows small beside his name
+   in global chat and squad chat (and on leaderboard/profile). Stored
+   in profiles.title (supabase-player-title.sql) with a local copy so
+   it shows on his own phone even before that SQL runs. Max 24 chars,
+   profanity-checked like chat. */
+const NICK_PRESETS=["👑 سلطان چیکن","🎯 اسنایپر","🔥 کیلر","🛡️ دیوار اسکواد",
+ "🧡 رفیق لابی","⚡ سریع‌ترین","🌙 شب‌بیدار","🍗 چیکن‌خور"];
+function nicknameOf(userId){
+ const u=(db.users||[]).find(x=>x.id===userId);
+ if(u&&(u.title||"").trim())return u.title.trim().slice(0,24);
+ if(userId&&typeof meId!=="undefined"&&userId===meId){
+  try{return (localStorage.getItem("pubgTitle:"+meId)||"").trim().slice(0,24)}catch(e){}}
+ return ""}
+function nickBadgeHTML(userId){const n=nicknameOf(userId);
+ return n?` <span class="nickBadge">${esc(n)}</span>`:""}
+function pickNickname(v){const el=document.getElementById("pTitle");
+ if(el){el.value=v;el.focus()}}
+
 function chatTime(ts){try{return new Date(ts).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
 function chatMsgHTML(m){const own=me()&&m.user_id===meId;
  return `<div class="chatMsg ${own?"own":""}"><div class="chatBubble">
-  <div class="chatMeta"><b>${esc(m.display_name||"بازیکن")}</b><span>${esc(m.platform||"")}${m.created_at?" · "+chatTime(m.created_at):""}</span></div>
+  <div class="chatMeta"><b>${esc(m.display_name||"بازیکن")}</b>${nickBadgeHTML(m.user_id)}<span>${esc(m.platform||"")}${m.created_at?" · "+chatTime(m.created_at):""}</span></div>
   <p>${esc(m.message)}</p>
   ${own?`<button type="button" class="chatDel" onclick="deleteChatMsg('${m.id}')" aria-label="حذف پیام من">🗑️ حذف</button>`:""}
  </div></div>`}
@@ -1130,7 +1248,7 @@ function selectSquadChat(id){if(!mySquads().some(s=>s.id===id))return;
  render();loadSquadChat()}
 function squadChatMsgHTML(m,s){const own=me()&&m.user_id===meId,leader=s&&s.leader===meId;
  return `<div class="chatMsg ${own?"own":""}"><div class="chatBubble">
-  <div class="chatMeta"><b>${esc(m.display_name||"بازیکن")}${s&&s.leader===m.user_id?" 👑":""}</b><span>${esc(m.platform||"")}${m.created_at?" · "+chatTime(m.created_at):""}</span></div>
+  <div class="chatMeta"><b>${esc(m.display_name||"بازیکن")}${s&&s.leader===m.user_id?" 👑":""}</b>${nickBadgeHTML(m.user_id)}<span>${esc(m.platform||"")}${m.created_at?" · "+chatTime(m.created_at):""}</span></div>
   <p>${esc(m.message)}</p>
   ${own||leader?`<button type="button" class="chatDel" onclick="deleteSquadChatMsg('${m.id}')" aria-label="حذف پیام">🗑️ حذف</button>`:""}
  </div></div>`}
@@ -1409,6 +1527,7 @@ async function joinVoiceRoom(room,label,video,cap){
     res()}
    else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT")rej(new Error(st))}));
   toast(`🎙️ وارد چت ${video?"تصویری":"صوتی"} ${label} شدی`);paintVoicePanel();
+  startLobbyEntryMusic();
  }catch(e){
   const denied=/NotAllowed|Permission|denied/i.test(e.name+" "+e.message);
   toast(denied?"دسترسی میکروفون رد شد؛ از تنظیمات مرورگر اجازه میکروفون بده 🎤":
@@ -1420,6 +1539,7 @@ function toggleVoiceMute(){voice.muted=!voice.muted;
  voice.stream?.getAudioTracks().forEach(t=>t.enabled=!voice.muted);
  paintVoicePanel();toast(voice.muted?"🔇 میکروفونت خاموش شد":"🎤 میکروفونت روشن شد")}
 async function leaveVoice(silent){
+ stopLobbyEntryMusic();
  if(music.playing){music.playing=false;musicBroadcast(true);try{musicEl().pause()}catch(e){}}
  music.remote=null;
  Object.keys(voice.peers).forEach(id=>{try{voice.peers[id].close()}catch(e){}});
@@ -1511,6 +1631,7 @@ function onMusicSignal(p){if(!p||p.from===meId||!musicInSquadCall())return;
  if(p.kind!=="state")return;
  music.remote={from:p.from,name:p.name||"بازیکن",title:p.title||"",
   singer:p.singer||"",playing:!!p.playing,trackId:p.trackId||""};
+ if(music.remote.playing)stopLobbyEntryMusic();
  reconcileRemoteMusic(p.from);paintMusicPanel()}
 function reconcileRemoteMusic(id){const pc=voice.peers[id];
  if(!pc||!music.remote||music.remote.from!==id||!music.remote.trackId)return;
@@ -1533,6 +1654,7 @@ async function musicPlay(i){if(i!=null)music.idx=i;
  if(!t)return toast("اول از گوشی آهنگ انتخاب کن 🎵");
  if(musicInSquadCall()&&music.remote?.playing&&music.remote.from!==meId)
   return toast(`🎵 ${music.remote.name} داره آهنگ می‌ذاره؛ صبر کن تموم شه یا ازش بخواه قطع کنه`);
+ stopLobbyEntryMusic();
  ensureMusicGraph();const el=musicEl();
  if(el.dataset.trackId!==t.id){el.src=t.url;el.dataset.trackId=t.id}
  try{await el.play()}catch(e){return toast("پخش شروع نشد؛ دوباره دکمه پخش رو بزن ▶️")}
@@ -1582,6 +1704,107 @@ function clearMusicTracks(){musicStop();
 function paintMusicPanel(){const el=document.getElementById("musicPanel");
  const s=selectedSquad();if(!el||!s)return;
  el.outerHTML=musicPanelHTML(s);updateMusicProgress()}
+
+/* ===== Gentle lobby entry music (owner 2026-12-29: «یه چیزی بزار کسی
+   که میاد لابی براش یه آهنگ ملایم پخش بشه و بتونه قطعش کنه از منوی
+   تنظیمات»). An original soft pad made live with WebAudio — no audio
+   file, no download, works offline, very quiet, local only (never
+   broadcast to the squad). Starts when the player joins the squad
+   (6-person) or lobby voice chat; stops on leaving, when a squad
+   song starts, or from Settings -> 🎵 آهنگ ملایم لابی (default on,
+   switch saved on this phone). ===== */
+let lobbyMusic={playing:false,ctx:null,master:null,timer:null,step:0};
+function lobbyMusicOn(){try{return localStorage.getItem("pubg-set-lobby-music")!=="0"}catch(e){return true}}
+function lobbyMusicChord(ctx,out,freqs,at,dur){
+ freqs.forEach((fr,i)=>{
+  const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+  o.type=i?"sine":"triangle";o.frequency.value=fr;
+  f.type="lowpass";f.frequency.value=900;
+  g.gain.setValueAtTime(0.0001,at);
+  g.gain.exponentialRampToValueAtTime(i?0.16:0.22,at+1.1);
+  g.gain.setValueAtTime(i?0.16:0.22,at+dur-1.2);
+  g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+  o.connect(f);f.connect(g);g.connect(out);
+  o.start(at);o.stop(at+dur+0.1)});
+ /* one soft high note, sparse */
+ const o=ctx.createOscillator(),g=ctx.createGain();
+ o.type="sine";o.frequency.value=freqs[freqs.length-1]*2;
+ g.gain.setValueAtTime(0.0001,at+0.7);
+ g.gain.exponentialRampToValueAtTime(0.045,at+1.0);
+ g.gain.exponentialRampToValueAtTime(0.0001,at+2.6);
+ o.connect(g);g.connect(out);o.start(at+0.7);o.stop(at+2.8)}
+const LOBBY_CHORDS=[[220,261.63,329.63],[174.61,220,261.63],
+ [196,246.94,293.66],[164.81,196,246.94]];
+function startLobbyEntryMusic(force){
+ if(lobbyMusic.playing)return true;
+ if(!force&&!lobbyMusicOn())return false;
+ if(!force&&(music.playing||music.remote?.playing))return false;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+ try{
+  if(!lobbyMusic.ctx)lobbyMusic.ctx=new AC();
+  const ctx=lobbyMusic.ctx;ctx.resume?.().catch(()=>{});
+  const master=ctx.createGain();
+  master.gain.setValueAtTime(0.0001,ctx.currentTime);
+  master.gain.exponentialRampToValueAtTime(0.10,ctx.currentTime+2);
+  const comp=ctx.createDynamicsCompressor();
+  master.connect(comp);comp.connect(ctx.destination);
+  lobbyMusic.master=master;lobbyMusic.playing=true;lobbyMusic.step=0;
+  const playStep=()=>{if(!lobbyMusic.playing)return;
+   lobbyMusicChord(ctx,master,LOBBY_CHORDS[lobbyMusic.step%LOBBY_CHORDS.length],
+    ctx.currentTime+0.05,4.4);lobbyMusic.step++};
+  playStep();
+  lobbyMusic.timer=setInterval(playStep,4000);
+  if(typeof paintMusicPanel==="function")paintMusicPanel();return true;
+ }catch(e){console.warn("lobby music",e);lobbyMusic.playing=false;return false}}
+function stopLobbyEntryMusic(){
+ if(lobbyMusic.timer){clearInterval(lobbyMusic.timer);lobbyMusic.timer=null}
+ if(lobbyMusic.master&&lobbyMusic.ctx){
+  const m=lobbyMusic.master,t=lobbyMusic.ctx.currentTime;
+  try{m.gain.cancelScheduledValues(t);
+   m.gain.setValueAtTime(Math.max(m.gain.value,0.0001),t);
+   m.gain.exponentialRampToValueAtTime(0.0001,t+0.7);
+   setTimeout(()=>{try{m.disconnect()}catch(e){}},900)}catch(e){}}
+ lobbyMusic.master=null;
+ if(lobbyMusic.playing){lobbyMusic.playing=false;
+  if(typeof paintMusicPanel==="function")paintMusicPanel()}
+ else lobbyMusic.playing=false}
+function setLobbyMusic(btn){const on=!lobbyMusicOn();
+ try{localStorage.setItem("pubg-set-lobby-music",on?"1":"0")}catch(e){}
+ if(btn){btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on))}
+ const v=document.getElementById("setVal-lobbymusic");
+ if(v)v.textContent=on?(langPref()==="en"?"On":"روشن"):(langPref()==="en"?"Off":"خاموش");
+ if(on){if(typeof voice!=="undefined"&&voice.on)startLobbyEntryMusic()}
+ else stopLobbyEntryMusic();
+ toast(on?"🎵 آهنگ ملایم لابی: روشن":"🔇 آهنگ ملایم لابی: خاموش")}
+function previewLobbyMusic(){
+ if(lobbyMusic.playing){stopLobbyEntryMusic();toast("🔇 آهنگ ملایم قطع شد");return}
+ toast(startLobbyEntryMusic(true)?"🎵 آهنگ ملایم لابی — دوباره تست رو بزن تا قطع شه"
+  :"صدا روی این مرورگر در دسترس نیست")}
+
+/* Owner's own song list (2026-12-29): 67 songs he uploaded himself —
+   31 on Files.ir (names only, no direct link was given), 15 Picofile
+   download pages, 21 FileSaver links (FileSaver keeps them ~23 hours
+   from 2026-12-29, so those links expire). They are listed ONLY in
+   the squad (6-person) music panel, never global chat. The links are
+   download pages, not direct audio, so to play one for the squad the
+   player downloads it and picks it with «انتخاب آهنگ از گوشی» above;
+   nothing copyrighted is hosted on the site itself. */
+const OWNER_SONGS=[["تحمل کن","ابی","","فایلز"],["Too Baroon Ke Rafti","سیاوش قمیشی","","فایلز"],["Rooze Barfi","سیاوش قمیشی","","فایلز"],["Ghorbat","سیاوش قمیشی","","فایلز"],["Navazesh","سیاوش قمیشی","","فایلز"],["Lanat","سیاوش قمیشی","","فایلز"],["Gozasht","سیاوش قمیشی","","فایلز"],["Jazireh","سیاوش قمیشی","","فایلز"],["Ghame Paeez","سیاوش قمیشی","","فایلز"],["Divooneh","سیاوش قمیشی","","فایلز"],["Faseleh","سیاوش قمیشی","","فایلز"],["Ashegh","سیاوش قمیشی","","فایلز"],["Kolle Donyami","معین","","فایلز"],["Pol","ابی","","فایلز"],["Neghab","سیاوش قمیشی","","فایلز"],["Bigharar","معین","","فایلز"],["Parandeh","معین و سیاوش قمیشی","","فایلز"],["Dasht Poonehaye Vahshi","معین","","فایلز"],["Del Sookhteh","معین","","فایلز"],["Ravy","هایده","","فایلز"],["وای به حالش","هایده","","فایلز"],["Soghati","هایده","","فایلز"],["افسانه هستی","هایده","","فایلز"],["راز دل","هایده","","فایلز"],["Ey Zendegi Salam","هایده","","فایلز"],["Bahuneh","هایده","","فایلز"],["عروسک","هایده","","فایلز"],["Sia Cheshmoon","هایده","","فایلز"],["Shabe Eshgh","هایده","","فایلز"],["Nagoo Nemiyam","هایده","","فایلز"],["Gole Sang","هایده","","فایلز"],["Hekayat","سیاوش قمیشی","https://www.picofile.com/f/TOEfTv327q/01-Hekayat.mp3","پیکوفایل"],["Zemzeme","سیاوش قمیشی","https://www.picofile.com/f/ie5ltnaiCe/11-Siavash-Ghomayshi-Zemzeme.mp3","پیکوفایل"],["Saffar","سیاوش قمیشی","https://www.picofile.com/f/epxwlTUtgg/05-Saffar.mp3","پیکوفایل"],["Eshareh","سیاوش قمیشی","https://www.picofile.com/f/OvsWSInzci/7-Eshareh.mp3","پیکوفایل"],["Divone","سیاوش قمیشی","https://www.picofile.com/f/lhhW8e1ivt/28-Siavash-Ghomayshi-Divone.mp3","پیکوفایل"],["Alame Eshgh","سیاوش قمیشی","https://www.picofile.com/f/FVC9SWZ5wT/02-Alame-Eshgh.mp3","پیکوفایل"],["Asal Banoo","سیاوش قمیشی","https://www.picofile.com/f/U8zPQ8IAgA/Asal-Banoo-Siavash-Ghomayshi.mp3","پیکوفایل"],["Ghoroub","سیاوش قمیشی","https://www.picofile.com/f/bymFo5NayL/01-Ghoroub.mp3","پیکوفایل"],["Aghaghy","سیاوش قمیشی","https://www.picofile.com/f/clyuawCj4p/05-Aghaghy.mp3","پیکوفایل"],["Gale","سیاوش قمیشی","https://www.picofile.com/f/LJTWFKXyHV/27-Siavash-Ghomayshi-Gale.mp3","پیکوفایل"],["Bn Bast","سیاوش قمیشی","https://www.picofile.com/f/6BYNzDfE0k/16-Siavash-Ghomayshi-Bn-Bast.mp3","پیکوفایل"],["Akhareh Ghesseh","سیاوش قمیشی","https://www.picofile.com/f/1oR8WIf6Ip/03-Akhareh-Ghesseh.mp3","پیکوفایل"],["Bi To","سیاوش قمیشی","https://www.picofile.com/f/WsDBTEgAjW/01-Siavash-Ghomayshi-Bi-To.mp3","پیکوفایل"],["Panjereh","سیاوش قمیشی","https://www.picofile.com/f/QFhRG0qhqM/05-Panjereh.mp3","پیکوفایل"],["Marham","سیاوش قمیشی","https://www.picofile.com/f/KN5EObpM2F/17-Siavash-Ghomayshi-Marham.mp3","پیکوفایل"],["Do Rahi","ابی","https://filesaver.ir/d/th6wqqYNHEB","فایل‌سیور"],["Nagoo Be Man","ابی","https://filesaver.ir/d/h5DERKDiNXn","فایل‌سیور"],["Pooste Shir","ابی","https://filesaver.ir/d/u4WiKjLRRnW","فایل‌سیور"],["Hamdam","ابی","https://filesaver.ir/d/MXz98eJWe2U","فایل‌سیور"],["Do Panjareh","ابی","https://filesaver.ir/d/h7Fa4HKC2bQ","فایل‌سیور"],["Gheseh Eshgh","ابی","https://filesaver.ir/d/LpSmBiJQ9ed","فایل‌سیور"],["In Akharin Bare","ابی","https://filesaver.ir/d/s5pfjbxXs3M","فایل‌سیور"],["Khanom Gol","ابی","https://filesaver.ir/d/jYAUgkMY69d","فایل‌سیور"],["Royaye Ma","ابی","https://filesaver.ir/d/icitqPYC2du","فایل‌سیور"],["Lalehzaar","ابی","https://filesaver.ir/d/U54GkzsT7bT","فایل‌سیور"],["Do Rahi (۲)","ابی","https://filesaver.ir/d/dF9dJqH6u7z","فایل‌سیور"],["Harighe Sabz","ابی","https://filesaver.ir/d/Da2LKgehp2x","فایل‌سیور"],["Kheyli Gharibi Vase Man","ابی","https://filesaver.ir/d/7AZL4LqWcnd","فایل‌سیور"],["Setarehaye Sorbi","ابی","https://filesaver.ir/d/EmfYRQJAkW3","فایل‌سیور"],["Navazesh","ابی","https://filesaver.ir/d/LXbKcPep9FC","فایل‌سیور"],["Aadat","ابی","https://filesaver.ir/d/DuYrCYBepth","فایل‌سیور"],["Gole Sang","هایده","https://filesaver.ir/d/JHKVAYQkzB8","فایل‌سیور"],["Noono Paniro Sabzi","ابی","https://filesaver.ir/d/AF3BZUXWJk3","فایل‌سیور"],["Ba To","ابی","https://filesaver.ir/d/XhXSaLe4gUh","فایل‌سیور"],["Sia Cheshmoon","هایده","https://filesaver.ir/d/8uFaE6eR3zC","فایل‌سیور"],["Nagoo Nemiyam","هایده","https://filesaver.ir/d/rRaqdei3XyK","فایل‌سیور"]];
+function ownerSongsHTML(){
+ const bySinger={};
+ OWNER_SONGS.forEach(([title,singer,url,src])=>{
+  (bySinger[singer]=bySinger[singer]||[]).push([title,url,src])});
+ return `<details class="ownerSongs">
+  <summary>🎶 آهنگ‌های من (${OWNER_SONGS.length} آهنگ) — سیاوش قمیشی، ابی، هایده، معین</summary>
+  <p class="muted small">این لیست فقط داخل چت ۶ نفره اسکواده، نه چت جهانی. لینک‌ها صفحه دانلودن؛ آهنگ رو دانلود کن و با «انتخاب آهنگ از گوشی» برای اسکواد پخش کن. ⚠️ لینک‌های فایل‌سیور فقط حدود ۲۳ ساعت می‌مونن (از ۲۹ آذر) و بعدش حذف می‌شن؛ آهنگ‌های «فایلز» لینک مستقیم ندارن و داخل حساب فایلز خودتن.</p>
+  ${Object.entries(bySinger).map(([singer,list])=>`
+   <h5>🎤 ${esc(singer)} (${list.length})</h5>
+   <div class="ownerSongList">${list.map(([title,url,src])=>`
+    <div class="ownerSongRow"><span class="musicRowTxt"><b>${esc(title)}</b><small>${esc(src)}</small></span>
+    ${url?`<a class="miniBtn gold ownerSongDl" href="${esc(url)}" target="_blank" rel="noopener">⬇️ دانلود</a>`
+         :`<span class="muted small">داخل فایلز</span>`}</div>`).join("")}</div>`).join("")}
+ </details>`}
+
 function musicPanelHTML(s){const inCall=musicInSquadCall()&&voice.room==="squad:"+s.id;
  const cur=music.tracks[music.idx]||null;
  const remote=music.remote&&music.remote.from!==meId?music.remote:null;
@@ -1616,12 +1839,16 @@ function musicPanelHTML(s){const inCall=musicInSquadCall()&&voice.room==="squad:
   <div class="musicSeekRow"><span id="musicTime" class="musicTime">۰:۰۰ / ۰:۰۰</span>
    <input id="musicSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="جلو و عقب بردن آهنگ" oninput="musicSeek(this.value)"></div>
   <button type="button" class="miniBtn" onclick="clearMusicTracks()">🗑️ پاک کردن همه آهنگ‌ها</button>`:""}
+  ${lobbyMusic.playing?`<p class="musicNow">🎵 آهنگ ملایم لابی داره برای خودت پخش می‌شه
+   <button type="button" class="miniBtn" onclick="stopLobbyEntryMusic()">⏹️ قطعش کن</button>
+   <span class="muted small">خاموش‌کردن همیشگی: تنظیمات ← 🎵 آهنگ ملایم لابی</span></p>`:""}
   <div class="musicVolRow">
    <button type="button" class="miniBtn gold" onclick="toggleMusicMute()" aria-label="بی‌صدا کردن آهنگ">${music.volume>0?"🔊":"🔇"}</button>
    <span class="musicVolLbl">صدای آهنگ برای من</span>
    <input id="musicVolume" type="range" min="0" max="100" step="1" value="${vol}" aria-label="کم و زیاد کردن صدای آهنگ" oninput="setMusicVolume(this.value/100)">
    <b class="musicVolVal">${vol}٪</b>
   </div>
+  ${ownerSongsHTML()}
  </div>`}
 
 /* ===== Deathmatch squad draw (قرعه‌کشی اسکوادها برای کاستوم دثمچ) =====
@@ -2319,7 +2546,7 @@ function profile3DHTML(u){
     <div class="p3dShine" aria-hidden="true"></div>
     <div class="p3dTop"><span class="p3dBrand">🪖 Pubg console</span><span class="p3dRank">${rk[0]} ${rk[1]}</span></div>
     <img class="p3dAvatar" src="${safeImg(u.photo)}" alt="">
-    <div class="p3dName">${esc(u.displayName)}</div>
+    <div class="p3dName">${esc(u.displayName)}${nickBadgeHTML(u.id)}</div>
     <div class="p3dSub">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")}${pos?` · رتبه لیدربورد ${pos}`:""}</div>
     <div class="p3dStats">${stat(st.matches,"بازی")}${stat(st.kills,"کیل")}${stat(st.assists,"اسیست")}${stat(st.kd,"K/D")}${stat(st.wins,"برد")}${stat(st.score+" ⭐","امتیاز")}</div>
     <div class="p3dMedals">${got.length?got.slice(0,8).map(m=>`<span title="${esc(m.name)}">${m.ic}</span>`).join(""):"🎖️ هنوز مدالی نگرفته"}</div>
