@@ -389,14 +389,10 @@ async function checkNews(): Promise<string[]> {
 const HELP = [
   "🏆 <b>Pubg tournament</b>",
   "",
-  "🏆 /customs — وضعیت کاستوم‌ها و تعداد شرکت‌کننده‌ها",
-  "🗳️ /poll — نتیجه نظرسنجی کاستوم بعدی",
-  "🎮 /site — لینک سایت تورنمنت",
-  "🔔 /subscribe — وقتی کاستوم قبول شد خبرم کن",
-  "🔕 /unsubscribe — دیگه خبرم نکن",
-  "",
+  "از دکمه‌های پایین استفاده کن 👇",
   "ثبت‌نام و رأی دادن داخل خود سایته؛ اینجا فقط خبر و وضعیت رو می‌بینی 🪖",
-].join("\n");
+].join("
+");
 
 function addressedToBot(chat: any, rawText: string, replyTo: any): boolean {
   if (chat?.type === "private") return true;
@@ -428,7 +424,7 @@ async function answerQuestion(rawText: string): Promise<string> {
     return "👑 رئیس این بات <b>Amirooo91</b> ـه.";
   }
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
-    return "سلام پسر 🪖 من Pubg tournament‌ام؛ /customs بزن وضعیت کاستوم‌ها رو ببین.";
+    return "سلام پسر 🪖 من Pubg tournament‌ام؛ از دکمه‌های پایین وضعیت کاستوم‌ها رو ببین.";
   }
   return "سؤالت رو شنیدم پسر 👂\n\n" + HELP;
 }
@@ -460,8 +456,15 @@ async function handleCommand(
   const arg = rest.join(" ").trim();
 
   switch (cmd) {
-    case "/start":
+    case "/start": {
+      // Welcome message only the very first time.
+      const { data: seen } = await admin.from("telegram_subscribers")
+        .select("chat_id").eq("chat_id", chat.id).maybeSingle();
       await subscribe(chat, from);
+      if (seen) {
+        await reply("سلام پسر 🪖 از دکمه‌های پایین استفاده کن 👇");
+        break;
+      }
       await reply(
         [
           `سلام ${esc(from?.first_name || "بازیکن")}! 🪖`,
@@ -473,6 +476,7 @@ async function handleCommand(
         ].join("\n"),
       );
       break;
+    }
     case "/help":
       await reply( HELP);
       break;
@@ -493,7 +497,7 @@ async function handleCommand(
       break;
     case "/unsubscribe":
       await unsubscribe(chat.id);
-      await reply( "🔕 باشه، دیگه اعلان نمی‌فرستم. هر وقت خواستی /subscribe بزن.");
+      await reply( "🔕 باشه، دیگه اعلان نمی‌فرستم. هر وقت خواستی از دکمه پایین خبرم کن.");
       break;
     case "/id":
       await reply(
