@@ -544,7 +544,7 @@ async function aiAnswer(rawText: string): Promise<string | null> {
       clearTimeout(timer);
       const j: any = await r.json().catch(() => null);
       const text = String(j?.choices?.[0]?.message?.content || "").trim();
-      if (text && !/free limit|pollinations/i.test(text)) {
+      if (text && !/free limit|pollinations|torneoquet/i.test(text)) {
         return esc(text.slice(0, 3000));
       }
     } catch { /* try next model */ }
@@ -557,6 +557,9 @@ async function answerQuestion(rawText: string, chat?: any): Promise<string> {
   const g = await googleText(rawText);
   if (g) return g;
   if (/(آب و هوا|هوا چطور|دما|بارون|باران|برف)/.test(t)) return await weatherText(rawText);
+  if (/(به همه سلام|سلام کن به همه|به بچه‌ها سلام|به بچه ها سلام)/.test(t)) {
+    return "سلام قهرمان‌های پابجی کنسول و PC ایران 🪖✨\nبه خونه‌ی خودتون خوش اومدید؛ اینجا جای رفاقت، کاستوم‌های خفن و رقابت سالمه 🏆🎮\nاسکوادتون رو جمع کنید، آماده‌ی نبرد باشید و اسمتون رو بالای لیدربورد بنویسید 🧡";
+  }
   if (/(قانون|قوانین|مقررات)/.test(t)) return RULES;
   if (/(راهنما|چیکار می‌تونی|چیکار میتونی|چه کاری|ویژگی|امکانات|کمک)/.test(t)) return FEATURES;
   if (/(آمار|چند نفر|چند عضو|اعضا)/.test(t)) return await siteStatsText(chat);
