@@ -1031,5 +1031,3 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 /* 272) Snow lobby canvas: above cards, below nav/panels, no taps */
 #snowLobby{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:40;pointer-events:none}
 
-/* Lobby animals canvas: above weather, below nav/panels, no taps */
-#lobbyAnimals{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:41;pointer-events:none}
