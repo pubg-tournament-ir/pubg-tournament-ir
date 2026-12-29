@@ -178,17 +178,8 @@ async function finishWorking(
   // then the answer replaces it.
   const wait = startedAt ? minMs - (Date.now() - startedAt) : 0;
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  // Icon first, then the answer arrives as a brand-new message.
   if (workingId) {
-    const e: any = await tg("editMessageText", {
-      chat_id: chatId,
-      message_id: workingId,
-      text,
-      parse_mode: "HTML",
-      disable_web_page_preview: true,
-      ...(keyboard ? { reply_markup: mainKeyboard() } : {}),
-    });
-    if (e?.ok) return e;
-    // Animation messages cannot become text: delete, then answer.
     await tg("deleteMessage", { chat_id: chatId, message_id: workingId });
   }
   return await send(chatId, text, keyboard);
