@@ -89,7 +89,15 @@ const CUSTOM_TIMES=[["15:30","۳:۳۰ بعدازظهر"],["18:00","۶ عصر"],[
 const customTimeLabel=t=>(CUSTOM_TIMES.find(x=>x[0]===t)||[])[1]||t;
 function customRegIds(mode,group){return new Set(db.regs.filter(r=>r.mode===mode&&r.platformGroup===group).map(r=>r.userId))}
 function mapVoteCounts(mode,group){const ids=customRegIds(mode,group),c={};db.users.forEach(u=>{const r=u.mapReq;if(ids.has(u.id)&&r?.mode===mode&&MODES[mode].maps.includes(r.map))c[r.map]=(c[r.map]||0)+1});return c}
-function timeVoteCounts(mode,group){const ids=customRegIds(mode,group),c={};db.users.forEach(u=>{const r=u.timeReq;if(ids.has(u.id)&&r?.mode===mode&&r?.group===group&&CUSTOM_TIMES.some(x=>x[0]===r.time))c[r.time]=(c[r.time]||0)+1});return c}
+/* Time votes are PER CUSTOM (v105 fix, owner 2026-12-29: «باز نمیتونم
+   برای ساعت بازی رای بدم»): a player registered in two customs keeps a
+   separate time vote in each. profiles.time_req stores the latest vote
+   at top level (back-compat) plus votes{"mode|group":{mode,group,time}};
+   legacy single-vote rows still count. */
+function timeReqEntry(u,mode,group){const r=u?.timeReq;if(!r)return null;
+ const v=r.votes?.[mode+"|"+group];if(v?.time)return v;
+ return(r.mode===mode&&r.group===group&&r.time)?r:null}
+function timeVoteCounts(mode,group){const ids=customRegIds(mode,group),c={};db.users.forEach(u=>{if(!ids.has(u.id))return;const r=timeReqEntry(u,mode,group);if(r&&CUSTOM_TIMES.some(x=>x[0]===r.time))c[r.time]=(c[r.time]||0)+1});return c}
 function drawIndex(seed,n){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)%n}
 function topVoted(counts,order,fallback,seed=""){const votes=Math.max(0,...order.map(k=>counts[k]||0)),tied=order.filter(k=>(counts[k]||0)===votes);return{value:tied.length?tied[drawIndex(seed+"|"+tied.join("|"),tied.length)]:fallback,votes,draw:tied.length>1,tied}}
 function customThresholdAt(mode,group){const regs=db.regs.filter(r=>r.mode===mode&&r.platformGroup===group).slice().sort((a,b)=>(a.at||0)-(b.at||0));let n=0;for(const r of regs){n+=Number(r.size)||0;if(n>=CUSTOM_AUTO_ACCEPT_AT)return r.at||Date.now()}return 0}
@@ -672,8 +680,45 @@ const needAuth=()=>{if(!me()){go("auth");return true}return false};
 async function vote(o){if(needAuth())return;if(sbReady){const{error}=await sb.from("votes").upsert({user_id:meId,choice:o});if(!error)return pull()}db.votes[meId]=o;save();render()}
 async function mapReq(mode,map){if(needAuth())return;if(!db.regs.some(r=>r.userId===meId&&r.mode===mode))return alert("اول در تورنمنت ثبت‌نام کن؛ بعدش جداگانه درخواست مپ بده");const v=(me().mapReq?.mode===mode&&me().mapReq?.map===map)?null:{mode,map};
  if(sbReady){const{error}=await sb.from("profiles").update({map_req:v}).eq("id",meId);if(!error)return pull()}me().mapReq=v;save();render()}
-async function timeReq(mode,time){if(needAuth())return;if(!db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===platformFilter))return alert("اول در تورنمنت ثبت‌نام کن؛ بعدش ساعت شروع را انتخاب کن");const v=(me().timeReq?.mode===mode&&me().timeReq?.group===platformFilter&&me().timeReq?.time===time)?null:{mode,group:platformFilter,time};
- if(sbReady){const{error}=await sb.from("profiles").update({time_req:v}).eq("id",meId);if(!error)return pull();console.warn("time_req column pending SQL",error.message)}me().timeReq=v;save();render()}
+/* v105 time-vote fix: (1) one vote PER custom, so voting for the
+   accepted Instate no longer wipes a Deathmatch vote (and vice versa);
+   (2) tapping the already-chosen time keeps it instead of silently
+   withdrawing the vote; (3) the write is VERIFIED with .select() —
+   before, an expired session made RLS update zero rows with no error,
+   then pull() erased the tap, so voting looked impossible;
+   (4) instant optimistic paint + toast, honest alert if it truly fails. */
+async function timeReq(mode,time,group){
+ if(needAuth())return;
+ group=group||platformFilter;
+ /* Registered in this mode on the other platform section? Vote there. */
+ if(!db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===group)){
+  const alt=db.regs.find(r=>r.userId===meId&&r.mode===mode);
+  if(alt)group=alt.platformGroup;
+  else return alert("اول در همین کاستوم ثبت‌نام کن؛ بعدش هر ساعتی رو می‌تونی انتخاب کنی 🕘")}
+ const cur=timeReqEntry(me(),mode,group);
+ if(cur?.time===time){if(typeof toast==="function")toast("🕘 رأی ساعتت همینه و ثبت شده: "+customTimeLabel(time));return}
+ const votes={...(me().timeReq?.votes||{})};
+ if(me().timeReq?.mode&&me().timeReq?.time&&!votes[me().timeReq.mode+"|"+me().timeReq.group])
+  votes[me().timeReq.mode+"|"+me().timeReq.group]={mode:me().timeReq.mode,group:me().timeReq.group,time:me().timeReq.time};
+ votes[mode+"|"+group]={mode,group,time};
+ const v={mode,group,time,votes,updatedAt:Date.now()};
+ const prev=me().timeReq||null;
+ me().timeReq=v;save();render();
+ if(typeof toast==="function")toast("🕘 رأی ساعتت ثبت شد: "+customTimeLabel(time));
+ if(!sb)return;
+ try{
+  let sess=null;try{const{data}=await sb.auth.getSession();sess=data?.session||null}catch(e){}
+  if(!sess?.user?.id||sess.user.id!==meId)sess=await refreshSessionIfNeeded();
+  if(!sess?.user?.id||sess.user.id!==meId){
+   alert("نشست ورودت تموم شده؛ یه بار دوباره وارد شو و بعد ساعت رو بزن تا رأیت روی سایت ثبت بشه 🔐");return go("auth")}
+  const{data,error}=await sb.from("profiles").update({time_req:v}).eq("id",meId).select("id,time_req");
+  const saved=data?.[0]?.time_req;
+  if(error||!saved||timeReqEntry({timeReq:saved},mode,group)?.time!==time)
+   throw new Error(error?.message||"رأی روی سرور ثبت نشد");
+  pull();
+ }catch(e){console.warn("time vote failed",e?.message||e);
+  me().timeReq=prev;save();render();
+  alert("رأی ساعت ثبت نشد؛ اینترنتت رو چک کن و دوباره روی ساعت بزن 🕘")}}
 async function registerMode(mode){if(typeof primeCustomEntrySound==="function")primeCustomEntrySound();if(needAuth())return;const size=Number($("#size-"+mode).value);
  if(groupOf(me())!==platformFilter)return alert("بخش کنسول و PC جداست؛ پلتفرم پروفایلت با این بخش یکی نیست");const capN=mode==="battle"?([32,64].includes(Number(db.settings.battleCap))?Number(db.settings.battleCap):32):MODES[mode].cap,peopleN=db.regs.filter(r=>r.mode===mode&&r.platformGroup===platformFilter).reduce((x,r)=>x+r.size,0);if(peopleN+size>capN)return alert("ظرفیت این مود پر شده");if(db.regs.some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===platformFilter))return alert("قبلاً در این مود ثبت‌نام کردی");
  if(sbReady){const{error}=await sb.from("registrations").insert({user_id:meId,mode,platform_group:platformFilter,size});if(error)return alert("ثبت‌نام نشد: "+error.message);await pull()}

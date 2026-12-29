@@ -1107,3 +1107,8 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .omRankChip.top{border-color:var(--gold,#f59e0b);background:linear-gradient(135deg,var(--soft2),var(--soft));box-shadow:0 4px 14px color-mix(in srgb,var(--gold,#f59e0b) 25%,transparent)}
 .omRankArrow{color:var(--accent);font-weight:900}
 .omLadderNote{margin-top:8px;line-height:1.9}
+
+/* v105: big, unmistakable time-vote tap targets */
+.timeChips{gap:9px}
+.chip.timeChip{min-height:46px;padding:10px 15px;font-size:14px;touch-action:manipulation;cursor:pointer;position:relative;z-index:1}
+.chip.timeChip:active{transform:scale(.97)}

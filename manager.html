@@ -208,7 +208,7 @@ const MODE_MAPS_M={deathmatch:["Palace","Market","Mountain","Docks","Paradise Re
 function drawIndexM(seed,n){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)%n}
 function topDrawM(counts,order,seed){const votes=Math.max(0,...order.map(k=>counts[k]||0)),tied=order.filter(k=>(counts[k]||0)===votes);return{value:tied[drawIndexM(seed+"|"+tied.join("|"),tied.length)],votes,draw:tied.length>1}}
 function autoPlanM(mode,g){const regs=db.regs.filter(r=>r.mode===mode&&r.platformGroup===g),n=regs.reduce((a,r)=>a+(Number(r.size)||0),0),ids=new Set(regs.map(r=>r.userId));
- const mc={},tc={};db.users.forEach(u=>{if(!ids.has(u.id))return;if(u.mapReq?.mode===mode&&MODE_MAPS_M[mode].includes(u.mapReq.map))mc[u.mapReq.map]=(mc[u.mapReq.map]||0)+1;if(u.timeReq?.mode===mode&&u.timeReq?.group===g)tc[u.timeReq.time]=(tc[u.timeReq.time]||0)+1});
+ const mc={},tc={};db.users.forEach(u=>{if(!ids.has(u.id))return;if(u.mapReq?.mode===mode&&MODE_MAPS_M[mode].includes(u.mapReq.map))mc[u.mapReq.map]=(mc[u.mapReq.map]||0)+1;const tr=u.timeReq?.votes?.[mode+"|"+g]||((u.timeReq?.mode===mode&&u.timeReq?.group===g)?u.timeReq:null);if(tr?.time&&CUSTOM_TIMES_M.includes(tr.time))tc[tr.time]=(tc[tr.time]||0)+1});
  const mapPick=topDrawM(mc,MODE_MAPS_M[mode],mode+"|"+g+"|map"),timePick=topDrawM(tc,CUSTOM_TIMES_M,mode+"|"+g+"|time"),map=mapPick.value,time=timePick.value;let date=null;
  if(n>=CUSTOM_AUTO_ACCEPT_AT){let c=0,at=Date.now();for(const r of regs.slice().sort((a,b)=>(a.at||0)-(b.at||0))){c+=Number(r.size)||0;if(c>=CUSTOM_AUTO_ACCEPT_AT){at=r.at||Date.now();break}}
   const b=new Date(at);date=new Date(b.getFullYear(),b.getMonth(),b.getDate()+1,...time.split(":").map(Number));

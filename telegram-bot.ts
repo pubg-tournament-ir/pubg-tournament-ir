@@ -1,0 +1,553 @@
+// MuseKochoolooBot — Telegram bot for Pubg console (free, no server).
+//
+// Runs as a Supabase Edge Function with a Telegram webhook, so nothing
+// has to stay online and nothing is bought. The bot token is NEVER in
+// this file, in GitHub, or in the site: it lives only in Supabase
+// Edge Function secrets (see README-TELEGRAM-BOT.md).
+//
+// Required secrets (Supabase Dashboard → Edge Functions → Secrets):
+//   TELEGRAM_BOT_TOKEN       from BotFather (secret; never commit it)
+//   TELEGRAM_WEBHOOK_SECRET  long random string you invent yourself;
+//                            Telegram sends it back in a header and
+//                            this function rejects anything without it
+// Optional secrets:
+//   TELEGRAM_ADMIN_CHAT_IDS  comma-separated numeric chat ids allowed
+//                            to use /announce (send /id to the bot to
+//                            learn your own id, then set this secret)
+//   SITE_URL                 defaults to the live tournament site
+// SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.
+//
+// Deploy notes:
+//   * Function name must be exactly "telegram-bot".
+//   * Turn OFF "Verify JWT" for this function: Telegram cannot send a
+//     Supabase JWT. The webhook secret header is the authentication.
+//   * Run supabase-telegram-bot.sql once in the SQL Editor first.
+//   * After deploying + setting secrets, call the setup action once
+//     (README-TELEGRAM-BOT.md) to register the webhook with Telegram.
+//
+// Endpoints (all POST):
+//   (no query)              Telegram webhook updates
+//   ?action=setup           header x-setup-secret = webhook secret;
+//                           registers webhook + commands + description
+//   ?action=check-customs   same header; announces newly accepted
+//                           customs (reached 6) to subscribers, once
+//
+// Honest limit: this is a command/announcement bot for the site. It is
+// not Muse itself and cannot chat like Muse; no AI API is wired in.
+
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") || "";
+const ADMIN_IDS = new Set(
+  (Deno.env.get("TELEGRAM_ADMIN_CHAT_IDS") || "")
+    .split(",").map((s) => s.trim()).filter(Boolean),
+);
+const SITE_URL = (Deno.env.get("SITE_URL") ||
+  "https://pubg-tournament-ir.github.io/pubg-tournament-ir/")
+  .replace(/\/?$/, "/");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+
+const admin = createClient(
+  SUPABASE_URL,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
+  { auth: { persistSession: false } },
+);
+
+const MODES: Record<string, { name: string; cap: number; icon: string }> = {
+  deathmatch: { name: "Deathmatch", cap: 16, icon: "💥" },
+  instate: { name: "Instate Battle Royale", cap: 32, icon: "⚔️" },
+  battle: { name: "Battle Royale", cap: 32, icon: "🪂" },
+  sniper: { name: "Sniper · بهترین اسنایپر", cap: 16, icon: "🎯" },
+};
+const POLL_OPTIONS = [
+  "Deathmatch",
+  "Instate Battle Royale",
+  "Battle Royale",
+  "Sniper",
+];
+const ACCEPT_AT = 6; // custom auto-accepts when registrations reach 6
+// Owner rules (2026-12-29): Amirooo91 is the boss of this bot; group
+// talk is completely separate from his private discussions and no
+// private information is ever sent to a group; whoever harasses the
+// bot gets no answer; while working, Muse's own animated icon shows
+// and is then replaced by the answer.
+const OWNER_USERNAME = "amirooo91";
+const BOT_USERNAME = "museckochooloobot";
+const WORKING_ANIMATION_URL = SITE_URL + "muse-working.mp4";
+const isOwner = (from: any) =>
+  String(from?.username || "").toLowerCase() === OWNER_USERNAME;
+const isAdmin = (chat: any, from: any) =>
+  isOwner(from) || ADMIN_IDS.has(String(chat?.id)) ||
+  ADMIN_IDS.has(String(from?.id));
+const ABUSE =
+  /(فحش|کیر|کسکش|مادرجنده|حرومزاده|گوه|ریدم|خفه شو|احمق|خر|سگ|بی‌شرف|بیشرف|fuck|shit|bitch|asshole)/i;
+const isAbuse = (t: string) => ABUSE.test(t);
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+function esc(s: unknown): string {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Constant-time-ish comparison for the webhook/setup secret.
+function secretOk(given: string | null): boolean {
+  if (!WEBHOOK_SECRET || !given || given.length !== WEBHOOK_SECRET.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) {
+    diff |= given.charCodeAt(i) ^ WEBHOOK_SECRET.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function tg(method: string, payload: Record<string, unknown>) {
+  if (!BOT_TOKEN) return { ok: false, description: "token-not-configured" };
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return await r.json().catch(() => ({ ok: false }));
+  } catch {
+    return { ok: false, description: "network" };
+  }
+}
+
+function mainKeyboard() {
+  return {
+    inline_keyboard: [
+      [{ text: "🎮 ورود به سایت تورنمنت", url: SITE_URL }],
+      [
+        { text: "🏆 کاستوم‌ها", callback_data: "customs" },
+        { text: "🗳️ نظرسنجی", callback_data: "poll" },
+      ],
+      [
+        { text: "🔔 خبرم کن", callback_data: "subscribe" },
+        { text: "🔕 خبرم نکن", callback_data: "unsubscribe" },
+      ],
+    ],
+  };
+}
+
+async function send(chatId: number | string, text: string, keyboard = true) {
+  return await tg("sendMessage", {
+    chat_id: chatId,
+    text,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+    ...(keyboard ? { reply_markup: mainKeyboard() } : {}),
+  });
+}
+
+// While working: Muse's animated icon; the answer replaces it.
+async function sendWorking(chatId: number | string): Promise<number | null> {
+  await tg("sendChatAction", { chat_id: chatId, action: "typing" });
+  const r: any = await tg("sendAnimation", {
+    chat_id: chatId,
+    animation: WORKING_ANIMATION_URL,
+    caption: "🌀 دارم چک می‌کنم…",
+  });
+  if (r?.ok && r.result?.message_id) return r.result.message_id;
+  const t: any = await tg("sendMessage", {
+    chat_id: chatId,
+    text: "🌀 دارم چک می‌کنم…",
+  });
+  return t?.result?.message_id ?? null;
+}
+async function finishWorking(
+  chatId: number | string,
+  workingId: number | null,
+  text: string,
+  keyboard = true,
+) {
+  if (workingId) {
+    const e: any = await tg("editMessageText", {
+      chat_id: chatId,
+      message_id: workingId,
+      text,
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
+      ...(keyboard ? { reply_markup: mainKeyboard() } : {}),
+    });
+    if (e?.ok) return e;
+    // Animation messages cannot become text: delete, then answer.
+    await tg("deleteMessage", { chat_id: chatId, message_id: workingId });
+  }
+  return await send(chatId, text, keyboard);
+}
+
+async function subscribe(chat: any, from: any): Promise<void> {
+  await admin.from("telegram_subscribers").upsert({
+    chat_id: chat.id,
+    chat_type: String(chat.type || "private"),
+    username: from?.username || chat.username || null,
+    first_name: from?.first_name || chat.first_name || chat.title || null,
+    subscribed: true,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "chat_id" });
+}
+
+async function unsubscribe(chatId: number): Promise<void> {
+  await admin.from("telegram_subscribers")
+    .update({ subscribed: false, updated_at: new Date().toISOString() })
+    .eq("chat_id", chatId);
+}
+
+type RegRow = { mode: string; platform_group: string; size: number };
+
+async function registrationTotals(): Promise<Map<string, number>> {
+  const totals = new Map<string, number>();
+  const { data } = await admin.from("registrations")
+    .select("mode,platform_group,size");
+  for (const r of (data || []) as RegRow[]) {
+    const key = `${r.mode}|${r.platform_group}`;
+    totals.set(key, (totals.get(key) || 0) + (Number(r.size) || 1));
+  }
+  return totals;
+}
+
+async function customsText(): Promise<string> {
+  const totals = await registrationTotals();
+  const lines = [
+    "🏆 <b>کاستوم‌های Pubg console</b>",
+    `هر کاستوم وقتی به <b>${ACCEPT_AT} نفر</b> برسه خودکار قبول می‌شه ✅`,
+    "",
+  ];
+  for (const platform of ["console", "pc"]) {
+    lines.push(platform === "console" ? "🎮 <b>کنسول</b>" : "🖥️ <b>PC</b>");
+    for (const [mode, m] of Object.entries(MODES)) {
+      const n = totals.get(`${mode}|${platform}`) || 0;
+      const state = n >= ACCEPT_AT
+        ? "✅ قبول شده"
+        : n > 0
+        ? `⏳ ${ACCEPT_AT - n} نفر دیگه تا قبول شدن`
+        : "هنوز کسی ثبت‌نام نکرده";
+      lines.push(`${m.icon} ${esc(m.name)}: <b>${n}</b> از ${m.cap} نفر — ${state}`);
+    }
+    lines.push("");
+  }
+  lines.push("ثبت‌نام، درخواست مپ و انتخاب ساعت داخل سایته 👇");
+  return lines.join("\n");
+}
+
+async function pollText(): Promise<string> {
+  const { data } = await admin.from("votes").select("choice");
+  const counts = new Map<string, number>();
+  for (const v of data || []) {
+    counts.set(v.choice, (counts.get(v.choice) || 0) + 1);
+  }
+  const total = (data || []).length;
+  const lines = [
+    "🗳️ <b>نظرسنجی: کاستوم بعدی چی باشه؟</b>",
+    `تا الان <b>${total}</b> رأی ثبت شده. هر گزینه به ${ACCEPT_AT} رأی برسه خودکار تأیید می‌شه ✅`,
+    "",
+  ];
+  for (const opt of POLL_OPTIONS) {
+    const n = counts.get(opt) || 0;
+    const pc = total ? Math.round((n / total) * 100) : 0;
+    lines.push(
+      `• ${esc(opt)}: <b>${n}</b> رأی · ${pc}%${n >= ACCEPT_AT ? " · ✅ تأیید شد" : ""}`,
+    );
+  }
+  lines.push("", "رأی دادن داخل سایته 👇");
+  return lines.join("\n");
+}
+
+async function broadcast(text: string): Promise<{ sent: number; failed: number }> {
+  const { data } = await admin.from("telegram_subscribers")
+    .select("chat_id").eq("subscribed", true);
+  let sent = 0, failed = 0;
+  for (const row of data || []) {
+    const r: any = await send(row.chat_id, text);
+    if (r?.ok) {
+      sent++;
+    } else {
+      failed++;
+      // 403 = user blocked the bot / chat gone: stop sending there.
+      if (r?.error_code === 403) await unsubscribe(row.chat_id);
+    }
+  }
+  return { sent, failed };
+}
+
+// Announce each accepted custom exactly once. If nobody is subscribed
+// yet, do not burn the one-time announcement: it stays pending until
+// there is at least one subscriber.
+async function checkAcceptedCustoms(): Promise<string[]> {
+  const totals = await registrationTotals();
+  const announced: string[] = [];
+  for (const [key, n] of totals.entries()) {
+    if (n < ACCEPT_AT) continue;
+    const [mode, platform] = key.split("|");
+    const { data: already } = await admin.from("telegram_custom_alerts")
+      .select("alert_key").eq("alert_key", key).maybeSingle();
+    if (already) continue;
+    const { count } = await admin.from("telegram_subscribers")
+      .select("chat_id", { count: "exact", head: true })
+      .eq("subscribed", true);
+    if (!count) continue;
+    // Claim first, then send: a duplicate run cannot double-announce.
+    const { error } = await admin.from("telegram_custom_alerts")
+      .insert({ alert_key: key });
+    if (error) continue;
+    const m = MODES[mode];
+    await broadcast(
+      [
+        "📣 <b>کاستوم قبول شد!</b> ✅",
+        "",
+        `${m?.icon || "🎮"} <b>${esc(m?.name || mode)}</b> — ${platform === "pc" ? "🖥️ PC" : "🎮 کنسول"}`,
+        `👥 ${n} نفر ثبت‌نام کردن و کاستوم به حد قبول شدن (${ACCEPT_AT} نفر) رسید.`,
+        "",
+        "مپ و ساعت با رأی شرکت‌کننده‌ها داخل سایت مشخص می‌شه؛ اگه هنوز شرکت نکردی، از بخش کاستوم‌ها ثبت‌نام کن 👇",
+      ].join("\n"),
+    );
+    announced.push(key);
+  }
+  return announced;
+}
+
+const HELP = [
+  "🤖 <b>دستیار تورنمنت پابجی کنسول و PC ایران</b>",
+  "",
+  "🏆 /customs — وضعیت کاستوم‌ها و تعداد شرکت‌کننده‌ها",
+  "🗳️ /poll — نتیجه نظرسنجی کاستوم بعدی",
+  "🎮 /site — لینک سایت تورنمنت",
+  "🔔 /subscribe — وقتی کاستوم قبول شد خبرم کن",
+  "🔕 /unsubscribe — دیگه خبرم نکن",
+  "",
+  "ثبت‌نام و رأی دادن داخل خود سایته؛ اینجا فقط خبر و وضعیت رو می‌بینی 🪖",
+].join("\n");
+
+function addressedToBot(chat: any, rawText: string, replyTo: any): boolean {
+  if (chat?.type === "private") return true;
+  const t = rawText.toLowerCase();
+  if (t.includes("@" + BOT_USERNAME)) return true;
+  if (String(replyTo?.from?.username || "").toLowerCase() === BOT_USERNAME) {
+    return true;
+  }
+  return /^\/(start|help|customs|poll|site|subscribe|unsubscribe|id|announce|check)(@|\s|$)/i
+    .test(rawText.trim());
+}
+
+async function answerQuestion(rawText: string): Promise<string> {
+  const t = rawText.toLowerCase();
+  if (/(کاستوم|شرکت|ثبت‌نام|ثبت نام|بازی کی|کی شروع)/.test(t)) {
+    return await customsText();
+  }
+  if (/(نظرسنجی|رأی|رای)/.test(t)) return await pollText();
+  if (/(سایت|لینک|آدرس)/.test(t)) {
+    return `🎮 <b>سایت تورنمنت پابجی</b>\n${esc(SITE_URL)}`;
+  }
+  if (/(ساعت|مپ|نقشه)/.test(t)) {
+    return "🗺️🕘 مپ و ساعت هر کاستوم با رأی بازیکن‌های ثبت‌نام‌شده داخل سایت مشخص می‌شه؛ بعد از ثبت‌نام، بالای صفحه کاستوم‌ها روی ساعت بزن تا رأیت ثبت بشه.";
+  }
+  if (/(جایزه|پول|یوسی|uc)/i.test(t)) {
+    return "🏆 اینجا جایزه‌ای نیست پسر؛ فقط برای تفریح و رتبه‌ست 🪖";
+  }
+  if (/(رئیس|مدیر|صاحب)/.test(t)) {
+    return "👑 رئیس این بات <b>Amirooo91</b> ـه.";
+  }
+  if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
+    return "سلام پسر 🪖 من دستیار تورنمنت پابجی‌ام؛ /customs بزن وضعیت کاستوم‌ها رو ببین.";
+  }
+  return "سؤالت رو شنیدم پسر 👂\n\n" + HELP;
+}
+
+async function handleCommand(
+  chat: any,
+  from: any,
+  rawText: string,
+  replyTo?: any,
+): Promise<void> {
+  // Harassment gets silence. Group chatter not addressed to the bot
+  // is ignored too: group matters stay separate, nothing private
+  // is ever carried into a group.
+  if (!isOwner(from) && isAbuse(rawText)) return;
+  if (!addressedToBot(chat, rawText, replyTo)) return;
+  const workingId = await sendWorking(chat.id);
+  const reply = (text: string, keyboard = true) =>
+    finishWorking(chat.id, workingId, text, keyboard);
+  const text = rawText.trim();
+  const [head, ...rest] = text.split(/\s+/);
+  // "/customs@MuseKochoolooBot" in groups → "/customs"
+  const cmd = head.split("@")[0].toLowerCase();
+  const arg = rest.join(" ").trim();
+
+  switch (cmd) {
+    case "/start":
+      await subscribe(chat, from);
+      await reply(
+        [
+          `سلام ${esc(from?.first_name || "بازیکن")}! 🪖`,
+          "",
+          "من دستیار <b>Pubg console</b>‌ام؛ تورنمنت پابجی کنسول و PC ایران 🎮",
+          "از این به بعد وقتی یه کاستوم قبول بشه بهت خبر می‌دم 🔔",
+          "",
+          HELP,
+        ].join("\n"),
+      );
+      break;
+    case "/help":
+      await reply( HELP);
+      break;
+    case "/customs":
+      await reply( await customsText());
+      break;
+    case "/poll":
+      await reply( await pollText());
+      break;
+    case "/site":
+      await reply(
+        `🎮 <b>سایت تورنمنت پابجی</b>\n${esc(SITE_URL)}\n\nثبت‌نام کن، اسکوادت رو جمع کن و اسمت رو بالای لیدربورد بنویس 🏆`,
+      );
+      break;
+    case "/subscribe":
+      await subscribe(chat, from);
+      await reply( "🔔 چشم! وقتی کاستوم قبول شد خبرت می‌کنم ✅");
+      break;
+    case "/unsubscribe":
+      await unsubscribe(chat.id);
+      await reply( "🔕 باشه، دیگه اعلان نمی‌فرستم. هر وقت خواستی /subscribe بزن.");
+      break;
+    case "/id":
+      await reply(
+        `🆔 آیدی عددی این چت: <code>${esc(chat.id)}</code>`,
+        false,
+      );
+      break;
+    case "/announce": {
+      if (!isAdmin(chat, from)) {
+        await reply( "⛔ این دستور فقط برای مدیر سایته.", false);
+        break;
+      }
+      if (!arg) {
+        await reply( "متن اطلاعیه رو بعد از دستور بنویس:\n/announce متن تو", false);
+        break;
+      }
+      const r = await broadcast(`📣 <b>اطلاعیه تورنمنت</b>\n\n${esc(arg.slice(0, 3500))}`);
+      await reply( `✅ اطلاعیه برای ${r.sent} نفر فرستاده شد${r.failed ? ` (${r.failed} تا نرسید)` : ""}.`, false);
+      break;
+    }
+    case "/check": {
+      if (!isAdmin(chat, from)) {
+        await reply( "⛔ این دستور فقط برای مدیر سایته.", false);
+        break;
+      }
+      const done = await checkAcceptedCustoms();
+      await reply(
+        done.length
+          ? `📣 اعلان قبول شدن برای ${done.length} کاستوم فرستاده شد.`
+          : "کاستوم تازه‌قبول‌شده‌ای برای اعلام نیست.",
+        false,
+      );
+      break;
+    }
+    default:
+      await reply(await answerQuestion(text));
+  }
+}
+
+async function handleCallback(cq: any): Promise<void> {
+  const chat = cq.message?.chat;
+  if (!chat) return;
+  await tg("answerCallbackQuery", { callback_query_id: cq.id });
+  const data = String(cq.data || "");
+  const workingId = await sendWorking(chat.id);
+  const reply = (text: string) => finishWorking(chat.id, workingId, text);
+  if (data === "customs") await reply(await customsText());
+  else if (data === "poll") await reply(await pollText());
+  else if (data === "subscribe") {
+    await subscribe(chat, cq.from);
+    await reply("🔔 چشم! وقتی کاستوم قبول شد خبرت می‌کنم ✅");
+  } else if (data === "unsubscribe") {
+    await unsubscribe(chat.id);
+    await reply("🔕 باشه، دیگه اعلان نمی‌فرستم.");
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  if (!BOT_TOKEN || !WEBHOOK_SECRET) {
+    return json({ error: "bot-not-configured" }, 503);
+  }
+  const url = new URL(req.url);
+  const action = url.searchParams.get("action") || "";
+
+  try {
+    if (action === "setup" || action === "check-customs") {
+      if (!secretOk(req.headers.get("x-setup-secret"))) {
+        return json({ error: "forbidden" }, 403);
+      }
+      if (action === "check-customs") {
+        return json({ ok: true, announced: await checkAcceptedCustoms() });
+      }
+      const hookUrl = `${SUPABASE_URL}/functions/v1/telegram-bot`;
+      const hook: any = await tg("setWebhook", {
+        url: hookUrl,
+        secret_token: WEBHOOK_SECRET,
+        allowed_updates: ["message", "callback_query"],
+        drop_pending_updates: true,
+      });
+      const commands: any = await tg("setMyCommands", {
+        commands: [
+          { command: "start", description: "شروع و عضویت در اعلان‌ها" },
+          { command: "customs", description: "وضعیت کاستوم‌ها" },
+          { command: "poll", description: "نظرسنجی کاستوم بعدی" },
+          { command: "site", description: "لینک سایت تورنمنت" },
+          { command: "subscribe", description: "خبرم کن" },
+          { command: "unsubscribe", description: "خبرم نکن" },
+          { command: "help", description: "راهنما" },
+        ],
+      });
+      const desc: any = await tg("setMyDescription", {
+        description:
+          "دستیار تورنمنت پابجی کنسول و PC ایران 🎮 وضعیت کاستوم‌ها و نظرسنجی رو ببین و وقتی کاستوم قبول شد خبرت می‌کنیم. ثبت‌نام داخل سایته: " +
+          SITE_URL,
+      });
+      const short: any = await tg("setMyShortDescription", {
+        short_description: "تورنمنت پابجی کنسول و PC ایران — اعلان کاستوم قبول‌شده 🏆",
+      });
+      return json({
+        ok: !!hook?.ok,
+        webhook: !!hook?.ok,
+        commands: !!commands?.ok,
+        description: !!desc?.ok,
+        shortDescription: !!short?.ok,
+      });
+    }
+
+    // Telegram webhook: reject anything Telegram did not sign with
+    // the secret we registered in setWebhook.
+    if (!secretOk(req.headers.get("x-telegram-bot-api-secret-token"))) {
+      return json({ error: "forbidden" }, 403);
+    }
+    const update = await req.json().catch(() => null);
+    if (!update) return json({ ok: true });
+
+    if (update.callback_query) {
+      await handleCallback(update.callback_query);
+    } else if (update.message?.text && !update.message.from?.is_bot) {
+      await handleCommand(
+        update.message.chat,
+        update.message.from,
+        String(update.message.text),
+        update.message.reply_to_message,
+      );
+      // Opportunistic check: a freshly accepted custom is announced
+      // on the next bot interaction even without a cron job.
+      await checkAcceptedCustoms().catch(() => []);
+    }
+    return json({ ok: true });
+  } catch {
+    // Always 200 to Telegram so it does not retry-storm the webhook.
+    return json({ ok: true });
+  }
+});

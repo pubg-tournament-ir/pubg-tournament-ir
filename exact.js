@@ -6,7 +6,7 @@ const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["map
 function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board",ownmatches:"ownmatches",poll:"home"}[view]||view;
  const EN={home:"Home",board:"Leaderboard",maps:"Customs",ownmatches:"Match",friends:"Friends",chat:"Chat",settings:"Settings"};
  $("#nav").innerHTML=NAV6.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
-const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="home")loadServerStatus();if(v==="friends"||v==="settings")loadTeammates();if(v==="ownmatches")loadOwnMatches()};
+const _goExact=go;go=function(v){if(v==="maps")mapTab="modes";if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="home")loadServerStatus();if(v==="friends"||v==="settings")loadTeammates();if(v==="ownmatches")loadOwnMatches()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
@@ -124,7 +124,7 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
  const topPoll=acceptedModes.length?`<section class="mapTimeTop" id="mapTimePoll" aria-label="نظرسنجی مپ و ساعت">
   <div class="secHead mapTimeTopHead"><h2>🗳️ نظرسنجی مپ و ساعت</h2><span class="mapTimeTopBadge">✅ کاستوم قبول شد</span></div>
   <p class="muted small mapTimeTopNote">کاستوم <b>${acceptedModes.map(k=>esc(MODES[k].name)).join("، ")}</b> قبول شده ✅ نظرسنجی مپ و ساعت جدا و بالای بالا اومد تا راحت پیداش کنی؛ رأیت رو همینجا بده 👇</p>
-  ${mapTimePoll}</section>`:"";
+  ${mapTimePoll}${timeDrawSection("Top")}</section>`:"";
  return `${head("جزئیات تورنمنت")}${topPoll}
  <section class="hero" style="background-image:url(art/mode-battle.jpg);min-height:250px">
   <h1>تورنمنت پابجی<span class="g">کنسول و PC</span></h1></section>
@@ -182,36 +182,52 @@ function mapVoteSection(){const lead=mapVoteTally()[0];
    voted on by registered players; tied top times (or all 5 when nobody
    voted yet) go into a stable deterministic draw, so every phone shows
    the same chosen time. A single clear winner needs no draw and says so. */
-function timeDrawSection(){
+function timeDrawSection(idSuffix=""){
  const rows=Object.entries(MODES).map(([k,m])=>{
   const p=autoCustomPlan(k,platformFilter),counts=timeVoteCounts(k,platformFilter);
   const tied=(p.timeTied&&p.timeTied.length?p.timeTied:[p.time]);
+  /* v106 (owner screenshot 2026-12-29): these chips LOOKED tappable but
+     were dead spans — tapping here did nothing («باز نمیتونم برای ساعت
+     بازی رای بدم»). Registered players now vote right here too. */
+  const canVote=!!me()&&db.regs.some(r=>r.userId===meId&&r.mode===k&&r.platformGroup===platformFilter);
+  const myVote=canVote?timeReqEntry(me(),k,platformFilter):null;
   const chips=CUSTOM_TIMES.map(([t,label])=>{
-   const n=counts[t]||0,inDraw=tied.includes(t),won=p.time===t;
-   return `<span class="chip ${won?"sel":""}" style="cursor:default">${won?"🏆 ":""}🕘 ${label}${n?` <span class="voteN">${n} رأی</span>`:""}${inDraw&&p.timeDraw?" 🎲":""}</span>`}).join("");
+   const n=counts[t]||0,inDraw=tied.includes(t),won=p.time===t,sel=myVote?.time===t;
+   const inner=`${won?"🏆 ":""}🕘 ${label}${sel?" ✓ رأی تو":""}${n?` <span class="voteN">${n} رأی</span>`:""}${inDraw&&p.timeDraw?" 🎲":""}`;
+   return canVote
+    ?`<button type="button" class="chip timeChip ${sel?"sel":""}" aria-pressed="${sel}" onclick="timeReq('${k}','${t}','${platformFilter}')">${inner}</button>`
+    :`<span class="chip ${won?"sel":""}" style="cursor:default">${inner}</span>`}).join("");
   const verdict=p.timeDraw
    ?(p.timeVotes?`🎲 ${tied.length} ساعت هم‌رأی (${p.timeVotes} رأی) رفتن توی قرعه‌کشی؛ ساعت انتخاب‌شده: <b>${customTimeLabel(p.time)}</b>`
                  :`🎲 هنوز کسی به ساعت رأی نداده؛ هر ۵ ساعت توی قرعه‌کشی‌ان؛ ساعت انتخاب‌شده: <b>${customTimeLabel(p.time)}</b>`)
    :`✅ ساعت <b>${customTimeLabel(p.time)}</b> با ${p.timeVotes} رأی برنده رأی‌گیریه؛ قرعه‌کشی لازم نیست.`;
   return `<h4 class="mapVoteMode">${esc(m.name)} · ${platformFilter==="pc"?"PC":"کنسول"} · ${p.people} نفر${p.accepted?" · ✅ قبول شده":""}</h4>
   <div class="chips">${chips}</div><p class="leadMap">${verdict} · 📅 ${p.accepted?autoPlanDateText(p):"فردای روزی که به ۶ نفر برسد"}</p>`}).join("");
- return `<section class="card mapVote" id="timeDraw"><h3>🎲 قرعه‌کشی ساعت · Time Draw</h3>
- <p class="muted small">ساعت شروع هر کاستوم با رأی بازیکن‌های ثبت‌نام‌شده از بین <b>۵ ساعت</b> انتخاب می‌شه: ${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}. اگه چند ساعت هم‌رأی بشن — یا هنوز کسی رأی نداده باشه — بین همونا <b>قرعه‌کشی</b> می‌شه و نتیجه برای همه گوشی‌ها یکیه. رأی ساعتت رو توی مرحله ۳ ثبت‌نام بده 🕘</p>
+ return `<section class="card mapVote" id="timeDraw${idSuffix}"><h3>🎲 قرعه‌کشی ساعت · Time Draw</h3>
+ <p class="muted small">ساعت شروع هر کاستوم با رأی بازیکن‌های ثبت‌نام‌شده از بین <b>۵ ساعت</b> انتخاب می‌شه. <b>همینجا روی ساعت بزن تا رأیت ثبت بشه</b> ✅ اگه چند ساعت هم‌رأی بشن — یا هنوز کسی رأی نداده باشه — بین همونا <b>قرعه‌کشی</b> می‌شه و نتیجه برای همه گوشی‌ها یکیه 🕘</p>
  ${rows}</section>`}
 
-function timeVoteSection(){const leadHTML=myModes=>myModes.map(k=>{const p=autoCustomPlan(k,platformFilter);return `<p class="leadMap">🕘 ${esc(MODES[k].name)}: ساعت پیشتاز <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی ساعت":""}) · 📅 ${p.accepted?autoPlanDateText(p):"فردای روزی که به ۶ نفر برسد"} — میوز ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند.</p>`}).join("");
+function timeVoteSection(){
+ /* v105: show every custom THIS player registered in (current platform
+    first; if the toggle is on the other platform, their registered
+    customs still show with buttons, never a locked dead-end), one
+    separate time vote per custom, big tap targets. */
+ const leadHTML=rows=>rows.map(({mode:k,group:g})=>{const p=autoCustomPlan(k,g);return `<p class="leadMap">🕘 ${esc(MODES[k].name)} (${g==="pc"?"PC":"کنسول"}): ساعت پیشتاز <b>${customTimeLabel(p.time)}</b> (${p.timeVotes} رأی${p.timeDraw?" · 🎲 قرعه‌کشی ساعت":""}) · 📅 ${p.accepted?autoPlanDateText(p):"فردای روزی که به ۶ نفر برسد"}</p>`}).join("");
  if(!me())return `<section class="card mapVote" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
   <p class="muted small">اول وارد شو و در تورنمنت ثبت‌نام کن؛ بعدش از ۵ ساعت، ساعتی که می‌تونی آنلاین باشی را انتخاب کن: ${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}.</p>
   <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
- const myModes=[...new Set(db.regs.filter(r=>r.userId===meId&&r.platformGroup===platformFilter).map(r=>r.mode))];
- if(!myModes.length)return `<section class="card mapVote locked" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
-  <p class="muted small">🔒 اول در مرحله ۱ تورنمنت ثبت‌نام کن؛ بعدش اینجا از ۵ ساعت (${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}) یکی را انتخاب می‌کنی تا همه بتونن آنلاین باشن.</p></section>`;
+ const mine=db.regs.filter(r=>r.userId===meId);
+ const seen=new Set(),rows=[];
+ mine.filter(r=>r.platformGroup===platformFilter).concat(mine.filter(r=>r.platformGroup!==platformFilter))
+  .forEach(r=>{const key=r.mode+"|"+r.platformGroup;if(!seen.has(key)){seen.add(key);rows.push({mode:r.mode,group:r.platformGroup})}});
+ if(!rows.length)return `<section class="card mapVote locked" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
+  <p class="muted small">🔒 اول در مرحله ۱ تورنمنت ثبت‌نام کن؛ بعدش اینجا از ۵ ساعت (${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}) هر ساعتی رو می‌تونی انتخاب کنی.</p></section>`;
  return `<section class="card mapVote" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
-  <p class="muted small">از این <b>۵ ساعت</b> یکی را بزن که می‌تونی آنلاین باشی. هر بازیکن فقط یک رأی داره؛ روی ساعت دیگه بزنی رأیت عوض می‌شه، روی همون ساعت دوباره بزنی پس گرفته می‌شه. وقتی کاستوم به ۶ نفر رسید، میوز بدون تأیید مدیر قبولش می‌کند، مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ را <b>روز بعد</b> می‌گذارد.</p>
-  ${me().timeReq?`<p class="leadMap">ساعت فعلی تو: <b>${customTimeLabel(me().timeReq.time)}</b> (${esc(MODES[me().timeReq.mode]?.name||me().timeReq.mode)}) ✓</p>`:""}
-  ${myModes.map(k=>{const counts=timeVoteCounts(k,platformFilter);return `<h4 class="mapVoteMode">${esc(MODES[k].name)}</h4><div class="chips">${CUSTOM_TIMES.map(([t,label])=>{const n=counts[t]||0,sel=me().timeReq?.mode===k&&me().timeReq?.group===platformFilter&&me().timeReq?.time===t;
-   return `<button type="button" class="chip ${sel?"sel":""}" aria-pressed="${sel}" onclick="timeReq('${k}','${t}')">🕘 ${label}${sel?" ✓":""}${n?` <span class="voteN">${n} رأی</span>`:""}</button>`}).join("")}</div>`}).join("")}
-  ${leadHTML(myModes)}</section>`}
+  <p class="muted small">روی ساعت بزن تا رأیت ثبت بشه ✅ برای <b>هر کاستوم جدا</b> می‌تونی ساعت انتخاب کنی؛ روی ساعت دیگه بزنی رأیت عوض می‌شه و رأی کاستوم‌های دیگه‌ت سر جاش می‌مونه.</p>
+  ${rows.map(({mode:k,group:g})=>{const counts=timeVoteCounts(k,g),my=timeReqEntry(me(),k,g);
+   return `<h4 class="mapVoteMode">${esc(MODES[k].name)} · ${g==="pc"?"PC":"کنسول"}${my?` — ساعت تو: <b>${customTimeLabel(my.time)}</b> ✓`:" — هنوز ساعت انتخاب نکردی"}</h4><div class="chips timeChips">${CUSTOM_TIMES.map(([t,label])=>{const n=counts[t]||0,sel=my?.time===t;
+   return `<button type="button" class="chip timeChip ${sel?"sel":""}" aria-pressed="${sel}" onclick="timeReq('${k}','${t}','${g}')">🕘 ${label}${sel?" ✓ رأی تو":""}${n?` <span class="voteN">${n} رأی</span>`:""}</button>`}).join("")}</div>`}).join("")}
+  ${leadHTML(rows)}</section>`}
 
 function auth(showHead=true,inSettings=false){const d=authDraft(),reg=authMode!=="login";const F=(ic,inner)=>`<div class="field"><span class="ic">${ic}</span>${inner}</div>`;
  return `${showHead?head(reg?"ثبت‌نام در تورنمنت":"ورود به حساب"):""}
@@ -596,7 +612,7 @@ function challengesPage(){const p=dailyProg(),done=dailyDoneCount();
   ${me()?(isDone?'<span class="ck">تکمیل شد</span>':`<button type="button" class="miniBtn gold" onclick="markDailyCompleted(${i})">Mark as Completed</button>`):`<button type="button" class="miniBtn gold" onclick="go('auth')">ورود</button>`}</div>`}).join("")}</section>`}
 function showDaily(){go("challenges")}
 
-let mapTab="maps",secretMap="Erangel";
+let mapTab="modes" /* v108 owner: tapping Customs must open customs first, not maps */,secretMap="Erangel";
 /* Secret rooms: numbered locations follow ImmortalBoost (Update 44.2, Dec 2026),
    cross-checked with Noobs2pro (verified Update 42.3). Keys spawn randomly as
    world loot; there is no fixed key location. */
