@@ -153,6 +153,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <div class="footer"><div><b>Pubg console 🪖</b><div class="muted">بک‌آپ بدون یوزرنیم و رمز بازیکن‌هاست.</div></div><div class="actions" style="margin:0"><button onclick="backup()">⬇️ دانلود فایل بک‌آپ سایت</button><a class="btn ghost" href="./">بازگشت به سایت</a></div></div>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script>
+try{const _ref=new URL(window.PUBG_CONFIG.supabaseUrl).hostname.split(".")[0];localStorage.removeItem("sb-"+_ref+"-auth-token")}catch(e){}
 const H="5c0d6c6c2f24a2a601c711d083041c1583990eeba336f097857dd1d035b43579";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeImg=(u,fallback="")=>{u=String(u||"").trim();
@@ -181,7 +182,7 @@ async function saveChallenge(){const title=document.getElementById("chTitle").va
  if(!title)return alert("عنوان چالش را بنویس");
  const list=JSON.parse(localStorage.getItem("pubgManagerChallenges")||"[]");list.push({title,desc,date});localStorage.setItem("pubgManagerChallenges",JSON.stringify(list));
  let msg="ذخیره محلی شد. برای انتشار مشترک، در Supabase جدول daily_challenges ثبت کن (نوشتن عمومی به‌خاطر امنیت بسته است).";
- try{if(window.supabase&&window.PUBG_CONFIG?.supabaseUrl){const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
+ try{if(window.supabase&&window.PUBG_CONFIG?.supabaseUrl){const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:window.localStorage,storageKey:"pubg-console-auth"}});
   const{error}=await sb.from("daily_challenges").insert({challenge_date:date,title,description:desc});
   if(!error)msg="✅ در Supabase ذخیره و منتشر شد."}}catch(e){}
  document.getElementById("chMsg").textContent=msg;renderReports()}
@@ -298,7 +299,7 @@ async function deleteSquadManager(id){
      The manager password alone is only a browser gate, so it must never
      authorize deleting other people's squads; RLS allows the leader. */
   const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,
-   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,
+   {auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,
           storage:window.localStorage,storageKey:"pubg-console-auth"}});
   const{data:sessData}=await sb.auth.getSession(),session=sessData?.session;
   if(!session?.user)
@@ -320,7 +321,7 @@ async function deleteSquadManager(id){
    :"اسکواد حذف نشد؛ دوباره تلاش کن. ("+m+")");
  }finally{deletingSquadManager=false}}
 
-async function pullShared(){try{if(!window.supabase||!window.PUBG_CONFIG?.supabaseUrl)return;const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
+async function pullShared(){try{if(!window.supabase||!window.PUBG_CONFIG?.supabaseUrl)return;const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:window.localStorage,storageKey:"pubg-console-auth"}});
 const q=async(t,c="*")=>{const{data,error}=await sb.from(t).select(c);if(error)throw error;return data};
 const settled=await Promise.allSettled([q("profiles","id,display_name,platform,pubg_id,map_req"),q("registrations"),q("squads","id,name,logo_url,leader,created_at"),q("squad_members"),q("scores"),q("settings")]);
 const[profiles,regs,squads,members,scores,settings]=settled.map(r=>r.status==="fulfilled"?r.value:[]);
@@ -332,7 +333,7 @@ scores:scores.map(x=>({userId:x.user_id,kills:x.kills,assists:x.assists,deaths:x
 settings:settings[0]?{start:(settings[0].start_at||"").slice(0,16),map:settings[0].map||"",battleCap:settings[0].battle_cap}:{}};
 if(document.getElementById("panel").style.display!=="none")show()}catch(e){console.warn(e)}}
 async function pullSupport(){const el=document.getElementById("supportMsgs");if(!el)return;
- try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
+ try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:window.localStorage,storageKey:"pubg-console-auth"}});
  const{data,error}=await sb.from("support_messages").select("*").order("created_at",{ascending:false}).limit(50);
  if(error)throw error;
  el.innerHTML=data.length?data.map(m=>`<div class="voteRow"><span><b>${esc(m.name||"مهمان")}</b> <span class="muted">${esc(m.platform||"")} ${esc(m.pubg_id||"")} · ${esc((m.created_at||"").slice(0,16).replace("T"," "))}</span><br>${esc(m.message)}</span></div>`).join(""):'<p class="muted">هنوز پیامی نیامده.</p>'}
@@ -372,7 +373,7 @@ async function pullVisitors(){const el=document.getElementById("visitorLogs"),st
      password is only a browser gate, so the log itself is readable
      only by an account listed in visitor_log_admins (RLS). */
   const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,
-   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,
+   {auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,
           storage:window.localStorage,storageKey:"pubg-console-auth"}});
   const{data:sessData}=await sb.auth.getSession(),session=sessData?.session;
   if(!session?.user)return note("برای دیدن لاگ بازدید، روی همین دستگاه یک بار در خود سایت با حساب مدیر وارد شو، بعد این پنل را تازه کن.");
@@ -398,21 +399,21 @@ async function pullVisitors(){const el=document.getElementById("visitorLogs"),st
   note("لاگ بازدید هنوز فعال نشده؛ supabase-visitor-log.sql را یک بار در Supabase SQL Editor اجرا کن، بعد حساب مدیر را در visitor_log_admins اضافه کن.")}}
 setInterval(()=>{if(document.getElementById("panel")?.style.display!=="none")pullVisitors()},30000);
 async function pullVideos(){const el=document.getElementById("playerVideos");if(!el)return;
- try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
+ try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:window.localStorage,storageKey:"pubg-console-auth"}});
  const{data,error}=await sb.from("player_videos").select("*").order("created_at",{ascending:false}).limit(50);
  if(error)throw error;
  el.innerHTML=data.length?data.map(v=>`<div class="voteRow"><span><b>${esc(v.display_name||"بازیکن")}</b> <span class="muted">${esc(v.platform||"")} · ${esc(v.category)} · ${esc(String(v.duration_sec||0))}s · ${esc((v.created_at||"").slice(0,16).replace("T"," "))}</span><br>${esc(v.caption||"")}<br><a href="${esc(sb.storage.from("player-videos").getPublicUrl(v.storage_path).data.publicUrl)}" target="_blank" rel="noopener">▶️ دیدن ویدیو</a></span></div>`).join(""):'<p class="muted">هنوز ویدیویی آپلود نشده.</p>'}
  catch(e){el.innerHTML='<p class="muted">بخش ویدیو هنوز فعال نشده؛ supabase-videos.sql را یک بار در Supabase SQL Editor اجرا کن.</p>'}}
 
 async function pullChat(){const el=document.getElementById("chatMsgs");if(!el)return;
- try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey);
+ try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:window.localStorage,storageKey:"pubg-console-auth"}});
  const{data,error}=await sb.from("global_chat_messages").select("*").order("created_at",{ascending:false}).limit(50);
  if(error)throw error;
  el.innerHTML=data.length?data.map(m=>`<div class="voteRow"><span><b>${esc(m.display_name||"بازیکن")}</b> <span class="muted">${esc(m.platform||"")} · ${esc((m.created_at||"").slice(0,16).replace("T"," "))}</span><br>${esc(m.message)}</span></div>`).join(""):'<p class="muted">هنوز پیامی در چت نیست.</p>'}
  catch(e){el.innerHTML='<p class="muted">چت سراسری هنوز فعال نشده؛ supabase-chat.sql را یک بار در Supabase SQL Editor اجرا کن.</p>'}}
 
 function chatBanClient(){return window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,
- {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,
+ {auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,
         storage:window.localStorage,storageKey:"pubg-console-auth"}})}
 async function pullChatBans(){const el=document.getElementById("chatBans");if(!el)return;
  const note=m=>{el.innerHTML='<p class="muted">'+m+'</p>'};

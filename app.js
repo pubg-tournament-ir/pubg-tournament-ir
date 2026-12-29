@@ -43,7 +43,11 @@ let meId=localStorage.getItem("pubgMe")||"", view="home", platformFilter="consol
    The password itself is never stored. */
 function deviceKind(){try{return(matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))?"phone":"pc"}catch(e){return"pc"}}
 function rememberMe(){if(!meId)return;try{localStorage.setItem("pubgMe",meId);
- localStorage.setItem("pubgRemember",JSON.stringify({id:meId,device:deviceKind(),at:Date.now()}))}catch(e){}}
+ localStorage.setItem("pubgRemember",JSON.stringify({id:meId,device:deviceKind(),at:Date.now()}))}catch(e){}
+ /* Ask the phone browser not to evict this site's storage under
+    pressure (that eviction looks exactly like "the site forgot me
+    after a few hours"). Best-effort; unsupported browsers ignore it. */
+ try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}}
 function forgetMe(){meId="";try{localStorage.removeItem("pubgMe");localStorage.removeItem("pubgRemember")}catch(e){}}
 /* Welcome bell window (owner 2026-12-28): each player's welcome
    message shows only during the first day after signup. The account
@@ -296,7 +300,11 @@ try{if(window.supabase&&window.PUBG_CONFIG?.supabaseUrl){
  try{const ref=new URL(window.PUBG_CONFIG.supabaseUrl).hostname.split(".")[0],
   oldKey="sb-"+ref+"-auth-token";
   if(!localStorage.getItem("pubg-console-auth")&&localStorage.getItem(oldKey))
-   localStorage.setItem("pubg-console-auth",localStorage.getItem(oldKey))}catch(e){}
+   localStorage.setItem("pubg-console-auth",localStorage.getItem(oldKey));
+  /* Never leave the stale copy behind: refresh tokens are single-use,
+     and any client still reading the old default key would present a
+     spent token hours later, which revokes the whole session. */
+  localStorage.removeItem(oldKey)}catch(e){}
  sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,
          storage:window.localStorage,storageKey:"pubg-console-auth"}})}}catch(e){sb=null}
@@ -575,35 +583,76 @@ async function pull(){if(!sb)return false;
  scores:scores.map(s=>({id:s.id,userId:s.user_id,kills:s.kills,assists:s.assists,deaths:s.deaths,rankPoints:s.rank_points,photo:s.photo_url||"",photoRole:s.submitted_by_role||"",approved:s.approved,at:s.created_at?Date.parse(s.created_at):0})),
  settings:settings[0]?{start:settings[0].start_at?settings[0].start_at.slice(0,16):"",map:settings[0].map||"",battleCap:settings[0].battle_cap}:{start:"",map:"",battleCap:32}};
  sbReady=true;badge(true);save();if(!formBusy())render();return true}catch(e){sbReady=false;badge(false);return false}}
-async function refreshSessionIfNeeded(){if(!sb)return;
- try{const{data,error}=await sb.auth.getSession(),sess=data?.session;
-  if(!sess){/* Online + no session + a Supabase (uuid) remembered id means
-     the session is really gone: forget it instead of a zombie login.
-     Local fallback accounts (non-uuid ids) and offline visits keep it. */
-   if(!error&&navigator.onLine&&/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(meId||""))forgetMe();
-   return}
-  if(sess.user?.id){meId=sess.user.id;rememberMe();rememberAccountCreated(sess.user)}
-  /* Refresh a little before expiry so a returning player never hits a
-     dead token (phones suspend timers while the app is closed). */
-  if(sess.expires_at&&sess.expires_at*1000-Date.now()<5*60*1000){
-   const{data:r}=await sb.auth.refreshSession();
-   if(r?.session?.user?.id){meId=r.session.user.id;rememberMe();rememberAccountCreated(r.session.user)}}}catch(e){/* offline: keep remembered device */}}
+/* Session restore (fixed 2026-12-29, owner: «بعد از چند ساعت منو
+   یادش رفت»): the access token lives ~1 hour, so a player returning
+   after a few hours depends on ONE clean refresh-token exchange.
+   The old code broke that three ways: (a) it fired its own
+   refreshSession() on top of supabase-js auto-refresh/getSession
+   refresh, and concurrent use of a single-use refresh token can get
+   the whole session revoked; (b) a single transient network failure
+   (weak Iranian mobile data) made it forget the device at once;
+   (c) touchPresence() called getSession() synchronously inside
+   onAuthStateChange, which supabase-js warns can deadlock/loop the
+   auth lock. Now: restore is single-flight, getSession() performs
+   the expired-token refresh itself, transient failures retry while
+   the stored session still exists, and the device is forgotten only
+   when the stored session is really gone or the player logs out. */
+let sessionRestorePromise=null,explicitLogout=false;
+function storedAuthSession(){try{return localStorage.getItem("pubg-console-auth")}catch(e){return null}}
+function refreshSessionIfNeeded(){
+ if(!sb)return Promise.resolve(null);
+ if(sessionRestorePromise)return sessionRestorePromise;
+ sessionRestorePromise=(async()=>{
+  for(let attempt=0;attempt<3;attempt++){
+   try{const{data,error}=await sb.auth.getSession();let sess=data?.session||null;
+    /* Only if getSession handed back an already-expired session
+       (internal refresh did not run) do we refresh manually, and
+       still inside this single-flight so nothing races it. */
+    if(sess?.expires_at&&sess.expires_at*1000<=Date.now()){
+     const{data:r,error:rErr}=await sb.auth.refreshSession();
+     if(r?.session)sess=r.session;else if(rErr&&attempt<2&&storedAuthSession()){
+      await new Promise(res=>setTimeout(res,900*(attempt+1)));continue}}
+    if(sess?.user?.id){meId=sess.user.id;rememberMe();
+     rememberAccountCreated(sess.user);return sess}
+    if(error&&attempt<2&&storedAuthSession()){
+     await new Promise(res=>setTimeout(res,900*(attempt+1)));continue}
+    break
+   }catch(e){/* offline/transient: keep remembered device, retry */
+    if(attempt<2&&storedAuthSession())
+     await new Promise(res=>setTimeout(res,900*(attempt+1)))}
+  }
+  /* Forget only a truly-gone session (stored token removed/revoked),
+     never a merely unreachable one. Local fallback accounts (non-uuid
+     ids) and offline visits keep their remembered login. */
+  if(navigator.onLine&&!storedAuthSession()
+     &&/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(meId||""))forgetMe();
+  return null
+ })().finally(()=>{sessionRestorePromise=null});
+ return sessionRestorePromise}
 async function sbInit(){if(!sb){badge(false);logVisit();return}
  try{sb.auth.onAuthStateChange((event,session)=>{
    if(session?.user?.id&&(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="USER_UPDATED")){
     rememberAccountCreated(session.user);
-    if(meId!==session.user.id){meId=session.user.id;rememberMe();if(!formBusy())render()}else rememberMe();
-    touchPresence(event!=="TOKEN_REFRESHED")}
-   else if(event==="SIGNED_OUT"&&meId){forgetMe();if(!formBusy())render()}})}catch(e){}
+    const changed=meId!==session.user.id;meId=session.user.id;rememberMe();
+    /* Defer: calling auth-backed helpers synchronously inside this
+       callback can deadlock supabase-js' auth lock / loop refreshes. */
+    setTimeout(()=>{if(changed&&!formBusy())render();
+     touchPresence(event!=="TOKEN_REFRESHED")},0)}
+   else if(event==="SIGNED_OUT"&&meId){
+    if(explicitLogout||!storedAuthSession()){
+     forgetMe();setTimeout(()=>{if(!formBusy())render()},0)}
+    else setTimeout(()=>refreshSessionIfNeeded(),0)}})}catch(e){}
  await refreshSessionIfNeeded();
- logVisit();addEventListener("online",()=>{flushVisits();touchPresence(true);if(!document.hidden)pull()});
+ logVisit();addEventListener("online",()=>{flushVisits();
+  refreshSessionIfNeeded().then(()=>{touchPresence(true);if(!document.hidden)pull()})});
  await pull();touchPresence(true);
  setInterval(()=>{if(!document.hidden)pull()},20000);
  /* Heartbeat even in a background tab (timers are suspended when the
     phone locks, so last_seen then ages out and friends see offline). */
  setInterval(()=>touchPresence(false),60000);
  document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden){refreshSessionIfNeeded();touchPresence(true);pull()}});
+  if(!document.hidden)refreshSessionIfNeeded()
+   .then(()=>{touchPresence(true);pull()})});
  /* Same device, another tab: signing in/out there applies here too. */
  addEventListener("storage",e=>{if(e.key==="pubgMe"||e.key==="pubg-console-auth"){
    const id=rememberedMe();if(id!==meId){meId=id;if(!formBusy())render()}}})}
@@ -1119,7 +1168,10 @@ async function teamAnswer(id,ok){const t=db.teamFinder.find(x=>x.id===id),s=db.s
    await sb.from("team_finder").update({status:ok&&s?"عضو تیم "+s.name+" شدی":"رد شد"}).eq("id",id);
    if(ok&&s)await sb.from("squad_members").insert({squad_id:s.id,user_id:meId});error=null}
   if(error)return alert("پاسخ تیم ثبت نشد؛ دوباره تلاش کن.");return pull()}if(t){if(ok&&s){if(!s.members.includes(meId))s.members.push(meId);t.status="عضو تیم "+s.name+" شدی"}else t.status="رد شد";save();render()}}
-async function logout(){await goOffline();
- try{await sb?.auth.signOut()}catch(e){}
- forgetMe();clearAuthDraft();go("home")}
+async function logout(){await goOffline();explicitLogout=true;
+ /* scope:"local": logging out on this phone/PC must not revoke the
+    remembered login on the player's other devices (the supabase-js
+    default "global" does exactly that, hours later at refresh). */
+ try{await sb?.auth.signOut({scope:"local"})}catch(e){}
+ forgetMe();clearAuthDraft();explicitLogout=false;go("home")}
 sbInit();
