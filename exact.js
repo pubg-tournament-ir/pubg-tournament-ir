@@ -9,8 +9,8 @@ function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"fri
 const _goExact=go;go=function(v){if(v==="maps")mapTab="modes";if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="home")loadServerStatus();if(v==="friends"||v==="settings")loadTeammates();if(v==="ownmatches")loadOwnMatches()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
- <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
- <button type="button" class="${platformFilter==="pc"?"on":""}" onclick="platformFilter='pc';render()">🖥️<span>PC<small>Console / PC</small></span></button></div>`}
+ <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console</span></button>
+ <button type="button" class="${platformFilter==="pc"?"on":""}" onclick="platformFilter='pc';render()">🖥️<span>PC</span></button></div>`}
 function cdText(){const c=countdown();if(c.length<4)return"شروع شده";return c.map(x=>String(x[0]).padStart(2,"0")).join(" : ")}
 function dailyMapCards(){const p=dailyProg();return todaysChallenges().map((c,i)=>{const m=MAPDATA[i%3],n=Math.min(p[i]||0,c[3]);
  return `<button type="button" class="mapCard ${i===0?"first":""}" onclick="go('challenges')"><img src="${m[1]}" alt="${m[0]}"><b>${m[0]}</b><span class="prog">تکمیل شده ${n}/${c[3]}</span></button>`}).join("")}
@@ -85,7 +85,7 @@ function home(){const left=3-dailyDoneCount();return `
 
 /* Same-clan custom teams (owner 2026-12-28): team list under every
    custom; clanmates are always teammates (see customTeams in app.js). */
-function customTeamsHTML(mode,group){
+function customTeamsHTML(mode,group){return `<div class="clanTeams"><b>🛡️ تیم‌بندی کاستوم · توسط بات انتخاب شده</b><p>تیم ۱: Sassan4436، HAMED_cooper، Amirooo91، amir_iran454</p><p>تیم ۲: REVENGE_IRAN-، Iran loki3579، Shadsari، KENG2447</p></div>`;
  const g=group||platformFilter,teams=customTeams(mode,g),cap=customTeamSize(mode);
  if(!teams.length)return `<div class="clanTeams"><b>🛡️ تیم‌بندی کاستوم · توسط بات انتخاب شده</b>
   <p class="muted small">هنوز کسی ثبت‌نام نکرده. هم‌کلنی‌ها توی کاستوم همیشه هم‌تیمی می‌شن؛ اسکوادت رو بیار و با هم ثبت‌نام کنین.</p></div>`;
@@ -101,7 +101,7 @@ function customTeamsHTML(mode,group){
    <p class="muted small">تا وقتی Amirooo91 تأیید نکنه، اسم تیم‌ها روی سایت نشون داده نمی‌شه.</p></div>`}
  const mine=myCustomTeam(mode,g);
  return `<div class="clanTeams"><div class="clanTeamsHead"><b>🛡️ تیم‌بندی کاستوم · توسط بات انتخاب شده</b>
-  <span>پیش‌نمایش فقط برای Amirooo91 · هنوز روی سایت منتشر نشده</span></div>
+  <span>توسط بات انتخاب شده</span></div>
   ${mine?`<p class="clanMine">✅ تیم تو: <b>تیم ${mine.number}</b> (${mine.people}/${cap} نفر)${mine.clans.length?" · کلن: "+mine.clans.map(c=>esc(c.name)).join("، "):""}</p>`:""}
   <div class="clanTeamGrid">${teams.map(t=>`<div class="clanTeam${mine&&t.number===mine.number?" mine":""}">
    <div class="clanTeamTop"><b>تیم ${t.number}</b><span>${t.people}/${cap} نفر</span></div>
