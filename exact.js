@@ -41,10 +41,8 @@ function pollPage(){return `${head("🗳️ نظرسنجی")}
  <section class="card omIntro"><h3>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h3>
  <p class="muted small">این بخش <b>جدا</b>ست؛ نظرسنجی توی بخش کاستوم‌ها نیست. اینجا فقط رأی می‌دی کاستوم بعدی کدوم مود باشه؛ ثبت‌نام کاستوم از بخش «کاستوم‌ها»ست.</p></section>
  ${pollCardHTML()}`}
-function pollEntryHTML(){const total=Object.values(db.votes||{}).length;
- return `<div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2><button type="button" onclick="go('poll')">مشاهده همه ‹</button></div>
- <section class="card videoEntry"><p class="muted">نظرسنجی بخش جدای خودشه؛ بزن روش تا مستقیم صفحه نظرسنجی باز بشه و رأی بدی${total?` · تا الان <b>${total}</b> رأی ثبت شده`:""} 🗳️</p>
- <button type="button" class="goldBtn wide" onclick="go('poll')">🗳️ رفتن به نظرسنجی و رأی دادن</button></section>`}
+function pollEntryHTML(){/* v98: doorway only, NOT a second poll. The one complete poll is pollPage(). No vote counts/options here. */
+ return `<button type="button" class="goldBtn wide" onclick="go('poll')">🗳️ نظرسنجی کامل: کاستوم بعدی چی باشه؟</button>`}
 
 /* v95 collections (owner 2026-12-29: «صفحه هوم رو خیلی شلوغ کردی
    اونم چیز هایی که داره رو ببر توی یه مجموعه» + «قسمت کاستوم هم
