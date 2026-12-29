@@ -380,7 +380,7 @@ async function checkNews(): Promise<string[]> {
 const HELP = [
   "🏆 <b>Pubg tournament</b>",
   "",
-  "از دکمه‌های پایین استفاده کن 👇",
+  "هرچی می‌خوای همینجا بنویس؛ مثلاً کاستوم، سایت، نظرسنجی 🪖",
   "ثبت‌نام و رأی دادن داخل خود سایته؛ اینجا فقط خبر و وضعیت رو می‌بینی 🪖",
 ].join("
 ");
@@ -452,7 +452,7 @@ async function answerQuestion(rawText: string): Promise<string> {
     return "📰 خبرهای تازه پابجی و سایت هر نیم ساعت همینجا داخل گروه میاد؛ خبرهای سایت هم داخل خود سایت هست 🎮";
   }
   if (/(لیدربورد|رتبه|امتیاز|کی بهترین|بهترین بازیکن)/.test(t)) {
-    return "🏆 لیدربورد و رتبه‌ها داخل سایته؛ از دکمه ورود به سایت برو ببین کی بالاست 🪖";
+    return "🏆 لیدربورد و رتبه‌ها داخل سایته؛ از سایت برو ببین کی بالاست 🪖";
   }
   if (/(اسکواد|تیم|هم‌تیمی|هم تیمی|کلن)/.test(t)) {
     return "👥 اسکواد و هم‌تیمی داخل سایت مدیریت می‌شه؛ هم‌کلنی‌ها توی کاستوم با هم یار می‌شن 🎮";
@@ -467,7 +467,7 @@ async function answerQuestion(rawText: string): Promise<string> {
     return "من میوزم 🪖 دستیار Pubg tournament؛ کاستوم، نظرسنجی، خبر و سایت با منه 🎮";
   }
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
-    return "سلام پسر 🪖 از دکمه‌های پایین وضعیت کاستوم‌ها رو ببین 👇";
+    return "سلام پسر 🪖 چه کاری از دستم برمیاد؟";
   }
   const ai = await aiAnswer(rawText);
   if (ai) return ai;
@@ -501,7 +501,7 @@ async function handleCommand(
     /@MuseKochoolooBot|کوچولو|میوز|muse|pubg tournament/i.test(rawText);
   const workingId = calledByName ? null : await sendWorking(chat.id);
   const isTask = rawText.trim().startsWith("/");
-  const reply = (text: string, keyboard = true) =>
+  const reply = (text: string, keyboard = false) =>
     finishWorking(
       chat.id,
       workingId,
@@ -525,7 +525,7 @@ async function handleCommand(
         .select("chat_id").eq("chat_id", chat.id).maybeSingle();
       await subscribe(chat, from);
       if (seen) {
-        await reply("سلام قهرمان 🪖✨\nبه خونه‌ی پابجی‌بازهای کنسول و PC ایران خوش اومدی؛ جایی که اسکوادها جمع می‌شن، کاستوم‌ها داغ می‌شن و اسم‌ها بالای لیدربورد می‌درخشن 🏆🧡\nمن Pubg tournament‌ام، کنارت‌ام تا از کاستوم و خبرها جا نمونی 🎮\n\nاز دکمه‌های پایین استفاده کن 👇");
+        await reply("سلام قهرمان 🪖✨\nبه خونه‌ی پابجی‌بازهای کنسول و PC ایران خوش اومدی؛ جایی که اسکوادها جمع می‌شن، کاستوم‌ها داغ می‌شن و اسم‌ها بالای لیدربورد می‌درخشن 🏆🧡\nمن Pubg tournament‌ام، کنارت‌ام تا از کاستوم و خبرها جا نمونی 🎮");
         break;
       }
       await reply(
@@ -558,7 +558,7 @@ async function handleCommand(
       break;
     case "/unsubscribe":
       await unsubscribe(chat.id);
-      await reply( "🔕 باشه، دیگه اعلان نمی‌فرستم. هر وقت خواستی از دکمه پایین خبرم کن.");
+      await reply( "🔕 باشه، دیگه اعلان نمی‌فرستم. هر وقت خواستی بنویس خبرم کن.");
       break;
     case "/id":
       await reply(
