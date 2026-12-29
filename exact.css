@@ -1042,3 +1042,5 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 /* v87: live cards never squeeze mode names vertical */
 .liveCustom{min-width:0;overflow:hidden}
 .liveCustom small{display:block;overflow-wrap:anywhere}
+/* v91 boot sentinel: must stay LAST; index reveals only when applied */
+:root{--exactReady:1}
