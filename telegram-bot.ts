@@ -512,7 +512,8 @@ Deno.serve(async (req) => {
           { command: "help", description: "راهنما" },
         ],
       });
-      const name: any = await tg("setMyName", { name: "Pubg tournament", language_code: "fa" });
+      const name: any = await tg("setMyName", { name: "Pubg tournament" });
+      await tg("setMyName", { name: "Pubg tournament", language_code: "fa" });
       const desc: any = await tg("setMyDescription", {
         description:
           "Pubg tournament 🎮 تورنمنت پابجی کنسول و PC ایران. اینجا وضعیت کاستوم‌ها و نظرسنجی رو ببین و خبر قبول شدن کاستوم رو بگیر؛ ثبت‌نام کاستوم فقط داخل سایته: " +
