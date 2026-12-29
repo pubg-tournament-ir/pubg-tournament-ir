@@ -87,7 +87,7 @@ function home(){const left=3-dailyDoneCount();return `
    custom; clanmates are always teammates (see customTeams in app.js). */
 function customTeamsHTML(mode,group){
  const g=group||platformFilter,teams=customTeams(mode,g),cap=customTeamSize(mode);
- if(!teams.length)return `<div class="clanTeams"><b>🛡️ تیم‌بندی کاستوم</b>
+ if(!teams.length)return `<div class="clanTeams"><b>🛡️ تیم‌بندی کاستوم · توسط بات انتخاب شده</b>
   <p class="muted small">هنوز کسی ثبت‌نام نکرده. هم‌کلنی‌ها توی کاستوم همیشه هم‌تیمی می‌شن؛ اسکوادت رو بیار و با هم ثبت‌نام کنین.</p></div>`;
  /* Owner rule (2026-12-28/29): drawn squads are sent to Amirooo91
     FIRST and are not published on the site until he approves them.
@@ -95,12 +95,12 @@ function customTeamsHTML(mode,group){
     that teaming is ready and waiting for his approval, with no names. */
  const ownerPreview=true;
  if(!ownerPreview){const people=teams.reduce((a,t)=>a+t.people,0);
-  return `<div class="clanTeams"><div class="clanTeamsHead"><b>🛡️ تیم‌بندی کاستوم</b>
+  return `<div class="clanTeams"><div class="clanTeamsHead"><b>🛡️ تیم‌بندی کاستوم · توسط بات انتخاب شده</b>
    <span>هم‌کلنی‌ها هم‌تیمی‌ان · هر تیم حداکثر ${cap} نفر</span></div>
    <p class="clanMine">⏳ تیم‌بندی ${people} نفر در ${teams.length} تیم آماده‌ست؛ اول برای <b>Amirooo91</b> فرستاده می‌شه و بعد از تأیید اون روی سایت میاد.</p>
    <p class="muted small">تا وقتی Amirooo91 تأیید نکنه، اسم تیم‌ها روی سایت نشون داده نمی‌شه.</p></div>`}
  const mine=myCustomTeam(mode,g);
- return `<div class="clanTeams"><div class="clanTeamsHead"><b>🛡️ تیم‌بندی کاستوم</b>
+ return `<div class="clanTeams"><div class="clanTeamsHead"><b>🛡️ تیم‌بندی کاستوم · توسط بات انتخاب شده</b>
   <span>پیش‌نمایش فقط برای Amirooo91 · هنوز روی سایت منتشر نشده</span></div>
   ${mine?`<p class="clanMine">✅ تیم تو: <b>تیم ${mine.number}</b> (${mine.people}/${cap} نفر)${mine.clans.length?" · کلن: "+mine.clans.map(c=>esc(c.name)).join("، "):""}</p>`:""}
   <div class="clanTeamGrid">${teams.map(t=>`<div class="clanTeam${mine&&t.number===mine.number?" mine":""}">
