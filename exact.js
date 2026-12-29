@@ -1141,7 +1141,7 @@ function videoPublicUrl(path){try{return sb.storage.from("player-videos").getPub
 async function uploadPlayerVideo(){if(uploadingVideo)return;
  if(!me())return go("auth");
  if(typeof sb==="undefined"||!sb)return toast("بک‌اند وصل نیست");
- const f=document.getElementById("vidFile")?.files[0];
+ const files=[...(document.getElementById("vidFile")?.files||[])];for(const f of files){
  const caption=(document.getElementById("vidCaption")?.value||"").trim().slice(0,120);
  if(!f)return toast("اول یه ویدیو انتخاب کن 🎬");
  if(!/^video\//.test(f.type)&&!/\.(mp4|webm|mov|m4v)$/i.test(f.name))return toast("فقط فایل ویدیو (MP4/WebM/MOV) قبول می‌شه");
@@ -1158,7 +1158,7 @@ async function uploadPlayerVideo(){if(uploadingVideo)return;
    caption,storage_path:path,duration_sec:Math.round(dur),size_bytes:f.size};
   const ins=await sb.from("player_videos").insert(row);
   if(ins.error){await sb.storage.from("player-videos").remove([path]);throw ins.error}
-  toast("ویدیوت آپلود شد 🎬✅");uploadingVideo=false;await loadPlayerVideos(true);render()}
+  toast("ویدیوت آپلود شد 🎬✅")}uploadingVideo=false;await loadPlayerVideos(true);render()}
  catch(e){uploadingVideo=false;render();
   toast(/bucket|not found|relation|does not exist/i.test(e.message||"")?
    "بخش ویدیو هنوز فعال نشده؛ به مدیر بگو supabase-videos.sql رو اجرا کنه":
@@ -1179,7 +1179,7 @@ function videosPage(){const u=me();
   <label class="fld"><span>توضیح کوتاه (اختیاری) · Caption</span>
   <input id="vidCaption" maxlength="120" placeholder="مثلاً: لحظه آخر بازی…"></label>
   <label class="fld"><span>فایل ویدیو · Video file (MP4/WebM/MOV)</span>
-  <input id="vidFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/*"></label>
+  <input id="vidFile" type="file" multiple accept="video/mp4,video/webm,video/quicktime,video/*"></label>
   <button type="button" class="goldBtn wide" ${uploadingVideo?"disabled":""} onclick="uploadPlayerVideo()">${uploadingVideo?"⏳ در حال آپلود… وایسا":"🎬 آپلود ویدیو"}</button>`
  :`<p class="muted">برای آپلود اول وارد شو.</p><br><button type="button" class="goldBtn" onclick="go('auth')">ورود / ثبت‌نام</button>`}
  </section>
