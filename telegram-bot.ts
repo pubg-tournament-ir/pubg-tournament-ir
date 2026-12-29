@@ -526,7 +526,8 @@ function variedChat(): string {
   return `${pick(a)} ${pick(b)}؛ ${pick(c)}`;
 }
 
-async function aiAnswer(rawText: string): Promise<string | null> {
+const chatHistory = new Map<string, {role:string;content:string}[]>();
+async function aiAnswer(rawText: string, chatKey = "x"): Promise<string | null> {
   // Free AI chat; try several models so random questions get answered.
   for (const model of ["openai-fast"]) {
     try {
@@ -543,10 +544,11 @@ async function aiAnswer(rawText: string): Promise<string | null> {
             {
               role: "system",
               content:
-                "تو میوز (Muse) هستی، دستیار فارسی‌زبان تورنمنت پابجی کنسول و PC ایران (Pubg tournament). رئیس تو Amirooo91 است. به هر سؤالی راحت و صمیمی مثل چت جواب بده، کوتاه و مفید، به فارسی. هر بار با جمله‌بندی تازه جواب بده و جواب تکراری نده. سایت تورنمنت: " +
+                "تو میوز (Muse) هستی، دستیار فارسی‌زبان تورنمنت پابجی کنسول و PC ایران (Pubg tournament). رئیس تو Amirooo91 است. با همه راحت و صمیمی مثل چت حرف بزن و به هر سؤال و کاری که از دستت برمی‌آید جواب بده و انجام بده، کوتاه و مفید، به فارسی. هر بار با جمله‌بندی تازه جواب بده و جواب تکراری نده. سایت تورنمنت: " +
                 SITE_URL +
                 " کاستوم‌ها با ۶ نفر قبول می‌شوند، جایزه‌ای نیست و فقط برای تفریح است، ثبت‌نام فقط داخل سایت است. اطلاعات خصوصی هیچ‌کس را نگو و حدس نزن. اگر کاری از دستت برنمی‌آید (عکس، ویدیو، فایل، طراحی) صادقانه بگو این کار از دستم برنمیاد و باید به خود میوز داخل برنامه بگویند. اگر چیزی را نمی‌دانی صادقانه بگو.",
             },
+            ...(chatHistory.get(chatKey) || []),
             { role: "user", content: rawText.slice(0, 1000) },
           ],
         }),
@@ -555,6 +557,10 @@ async function aiAnswer(rawText: string): Promise<string | null> {
       const j: any = await r.json().catch(() => null);
       const text = String(j?.choices?.[0]?.message?.content || "").trim();
       if (text && !/free limit|pollinations|torneoquet/i.test(text)) {
+        const h = chatHistory.get(chatKey) || [];
+        h.push({ role: "user", content: rawText.slice(0, 500) });
+        h.push({ role: "assistant", content: text.slice(0, 500) });
+        chatHistory.set(chatKey, h.slice(-8));
         return esc(text.slice(0, 3000));
       }
     } catch { /* try next model */ }
@@ -626,7 +632,7 @@ async function answerQuestion(rawText: string, chat?: any): Promise<string> {
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
     return variedChat();
   }
-  const ai = await aiAnswer(rawText);
+  const ai = await aiAnswer(rawText, String(chat?.id || "x"));
   if (ai) return ai;
   return variedChat() + "\nدرباره کاستوم، نظرسنجی، سایت، مپ و ساعت یا خبرها هم دقیق جواب می‌دم 🪖";
 }
