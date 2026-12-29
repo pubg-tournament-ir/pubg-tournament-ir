@@ -273,13 +273,21 @@ function customTeamsM(mode,g){
 function customTeamsTextM(mode,g){
  const teams=customTeamsM(mode,g);
  if(!teams.length)return"";
- return `<br><span class="muted">🛡️ تیم‌بندی (هم‌کلنی‌ها هم‌تیمی): ${teams.map(t=>
+ return `<br><span class="muted">🛡️ پیش‌نمایش تیم‌بندی برای Amirooo91 — اول برای اون بفرست، تا تأییدش روی سایت منتشر نمی‌شه: ${teams.map(t=>
   `<b>تیم ${t.number}</b> (${t.people}/${t.capacity}) ${t.entries.map(e=>
    esc(e.user?.displayName||"بازیکن")+(e.size>1?" +"+(e.size-1):"")
    +(e.clan?" ["+esc(e.clan.name)+"]":"")).join("، ")}`).join(" · ")}</span>`}
+function customTeamsPlainM(mode,g){const teams=customTeamsM(mode,g);
+ if(!teams.length)return"";
+ return "🛡️ تیم‌بندی "+MODE_NAMES[mode]+" · "+(g==="pc"?"PC":"کنسول")+"\n"+
+  teams.map(t=>"تیم "+t.number+" ("+t.people+"/"+t.capacity+"): "+
+   t.entries.map(e=>(e.user?.displayName||"بازیکن")+(e.size>1?" +"+(e.size-1):"")+(e.clan?" ["+e.clan.name+"]":"")).join("، ")).join("\n")}
+async function copyTeamsM(mode,g){const text=customTeamsPlainM(mode,g);if(!text)return;
+ try{await navigator.clipboard.writeText(text);alert("تیم‌بندی کپی شد؛ اول برای Amirooo91 بفرست و تا تأییدش روی سایت نذار ✅")}
+ catch(e){prompt("تیم‌بندی رو کپی کن و اول برای Amirooo91 بفرست:",text)}}
 function renderAutoCustoms(){const el=document.getElementById("autoCustoms");if(!el)return;
  const rows=Object.keys(MODE_NAMES).flatMap(mode=>["console","pc"].map(g=>({mode,g,...autoPlanM(mode,g)})));
- el.innerHTML=rows.map(x=>`<div class="voteRow ${x.ok?"top":""}"><span>${x.ok?"✅":"⏳"} <b>${esc(MODE_NAMES[x.mode])}</b> <span class="muted">· ${x.g==="pc"?"PC":"کنسول"}</span><br><span class="muted">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(x.map)}</b> (${x.mapVotes} رأی${x.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت رأی‌گیری/قرعه‌کشی: <b>${esc(x.time)}</b> (${x.timeVotes} رأی${x.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 ${x.date?x.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای رسیدن به ۶ نفر"}${customTeamsTextM(x.mode,x.g)}</span></span><span class="n">${x.n} نفر${x.ok?" — خودکار تأیید شد، بدون تأیید مدیر":" — "+(CUSTOM_AUTO_ACCEPT_AT-x.n)+" نفر تا تأیید خودکار"}</span></div>`).join("")}
+ el.innerHTML=rows.map(x=>`<div class="voteRow ${x.ok?"top":""}"><span>${x.ok?"✅":"⏳"} <b>${esc(MODE_NAMES[x.mode])}</b> <span class="muted">· ${x.g==="pc"?"PC":"کنسول"}</span><br><span class="muted">🗺️ مپ رأی‌گیری/قرعه‌کشی: <b>${esc(x.map)}</b> (${x.mapVotes} رأی${x.mapDraw?" · 🎲 قرعه‌کشی":""}) · 🕘 ساعت رأی‌گیری/قرعه‌کشی: <b>${esc(x.time)}</b> (${x.timeVotes} رأی${x.timeDraw?" · 🎲 قرعه‌کشی":""}) · 📅 ${x.date?x.date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}):"فردای رسیدن به ۶ نفر"}${customTeamsTextM(x.mode,x.g)}${x.n?`<br><button type="button" onclick="copyTeamsM('${x.mode}','${x.g}')">📋 کپی تیم‌بندی برای فرستادن به Amirooo91</button>`:""}</span></span><span class="n">${x.n} نفر${x.ok?" — خودکار تأیید شد، بدون تأیید مدیر":" — "+(CUSTOM_AUTO_ACCEPT_AT-x.n)+" نفر تا تأیید خودکار"}</span></div>`).join("")}
 function renderReports(){const el=document.getElementById("reports");if(!el)return;
  const approved=db.scores.filter(s=>s.approved).length,pending=db.scores.length-approved;
  el.innerHTML=`<p>Users · کاربران: <b>${db.users.length}</b> · Squads: <b>${db.squads.length}</b> · Registrations: <b>${db.regs.length}</b><br>
