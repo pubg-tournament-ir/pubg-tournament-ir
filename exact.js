@@ -1158,11 +1158,11 @@ async function uploadPlayerVideo(){if(uploadingVideo)return;
    caption,storage_path:path,duration_sec:Math.round(dur),size_bytes:f.size};
   const ins=await sb.from("player_videos").insert(row);
   if(ins.error){await sb.storage.from("player-videos").remove([path]);throw ins.error}
-  toast("ویدیوت آپلود شد 🎬✅")}uploadingVideo=false;await loadPlayerVideos(true);render()}
+  toast("ویدیوت آپلود شد 🎬✅");uploadingVideo=false;await loadPlayerVideos(true);render()}
  catch(e){uploadingVideo=false;render();
   toast(/bucket|not found|relation|does not exist/i.test(e.message||"")?
    "بخش ویدیو هنوز فعال نشده؛ به مدیر بگو supabase-videos.sql رو اجرا کنه":
-   "آپلود نشد: "+(e.message||"خطا"))}}
+   "آپلود نشد: "+(e.message||"خطا"))}}}
 async function deletePlayerVideo(id,path){if(!confirm("ویدیوت حذف بشه؟"))return;
  try{await sb.storage.from("player-videos").remove([path]);
   const{error}=await sb.from("player_videos").delete().eq("id",id);if(error)throw error;
