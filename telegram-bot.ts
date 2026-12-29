@@ -519,7 +519,7 @@ async function googleText(rawText: string): Promise<string | null> {
 
 async function aiAnswer(rawText: string): Promise<string | null> {
   // Free AI chat; try several models so random questions get answered.
-  for (const model of ["openai-fast", "openai", "mistral"]) {
+  for (const model of ["openai-fast"]) {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 15000);
