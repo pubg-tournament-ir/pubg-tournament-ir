@@ -2,9 +2,9 @@
    Old graphics layers (advanced.css/spec.css/screens.*) deleted.
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
-const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["ownmatches","🏅","رنکد"],["friends","👥","دوستان"],["chat","💬","چت"],["settings","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board",ownmatches:"ownmatches"}[view]||view;
- const EN={home:"Home",board:"Leaderboard",maps:"Customs",ownmatches:"Ranked",friends:"Friends",chat:"Chat",settings:"Settings"};
+const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["ownmatches","🏅","Match"],["friends","👥","دوستان"],["chat","💬","چت"],["settings","⚙️","تنظیمات"]];
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board",ownmatches:"ownmatches",poll:"home"}[view]||view;
+ const EN={home:"Home",board:"Leaderboard",maps:"Customs",ownmatches:"Match",friends:"Friends",chat:"Chat",settings:"Settings"};
  $("#nav").innerHTML=NAV6.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
 const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="home")loadServerStatus();if(v==="friends"||v==="settings")loadTeammates();if(v==="ownmatches")loadOwnMatches()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
@@ -26,6 +26,44 @@ function guestRegisterTop(){if(me())return "";
    <button type="button" class="goldBtn" onclick="go('register')">📝 ثبت‌نام</button>
    <button type="button" class="guestLoginBtn" onclick="go('auth')">🔐 ورود</button>
   </div></section>`}
+
+/* Poll is its OWN separate section (owner 2026-12-29: «چرا روی
+   نظرسنجی میزنی میره بخش کاستوم نظر سنجی جداست»). It lives on
+   view "poll" only: not inside Customs, and tapping the poll entry
+   on Home opens this page — never tour/maps. Voting stays here. */
+function pollCardHTML(){const opts=["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"],
+ icons={"Deathmatch":"💥","Instate Battle Royale":"⚔️","Battle Royale":"🪂","Sniper":"🔭"},
+ vals=Object.values(db.votes||{}),total=vals.length;
+ return `<section class="card pollCard">${opts.map(o=>{const n=vals.filter(x=>x===o).length,pc=total?Math.round(n/total*100):0;
+  return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" aria-pressed="${!!(me()&&db.votes[meId]===o)}" onclick="vote('${o}')">${icons[o]} ${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%${n>=6?' · <b style="color:#15803d">✅ خودکار تأیید شد</b>':""}</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}
+ <p class="muted small">مجموع رأی‌ها: ${total} · ${me()?"روی هر کاستوم بزنی رأیت ثبت می‌شه و همینجا می‌مونی؛ رأیت رو می‌تونی عوض کنی.":"برای رأی دادن وارد حسابت شو."} هر کاستومی به ۶ رأی برسد، خودکار تأیید می‌شود و مدیر لازم نیست تأییدش کند.</p></section>`}
+function pollPage(){return `${head("🗳️ نظرسنجی")}
+ <section class="card omIntro"><h3>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h3>
+ <p class="muted small">این بخش <b>جدا</b>ست؛ نظرسنجی توی بخش کاستوم‌ها نیست. اینجا فقط رأی می‌دی کاستوم بعدی کدوم مود باشه؛ ثبت‌نام کاستوم از بخش «کاستوم‌ها»ست.</p></section>
+ ${pollCardHTML()}`}
+function pollEntryHTML(){const total=Object.values(db.votes||{}).length;
+ return `<div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2><button type="button" onclick="go('poll')">مشاهده همه ‹</button></div>
+ <section class="card videoEntry"><p class="muted">نظرسنجی بخش جدای خودشه؛ بزن روش تا مستقیم صفحه نظرسنجی باز بشه و رأی بدی${total?` · تا الان <b>${total}</b> رأی ثبت شده`:""} 🗳️</p>
+ <button type="button" class="goldBtn wide" onclick="go('poll')">🗳️ رفتن به نظرسنجی و رأی دادن</button></section>`}
+
+/* v95 collections (owner 2026-12-29: «صفحه هوم رو خیلی شلوغ کردی
+   اونم چیز هایی که داره رو ببر توی یه مجموعه» + «قسمت کاستوم هم
+   یکم منظم کن»). Home keeps only hero/live/daily visible; everything
+   else lives inside tidy collapsible collections. Customs gets clear
+   numbered steps and grouped sections. Nothing is removed. */
+function collectionBox(icon,title,desc,body,open){return `<details class="collectionBox"${open?" open":""}>
+ <summary><span class="collectionIc">${icon}</span><span class="collectionTxt"><b>${title}</b><small>${desc}</small></span><span class="collectionArrow">‹</span></summary>
+ <div class="collectionBody">${body}</div></details>`}
+function homeCollectionsHTML(){return `<div class="secHead"><h2>📦 مجموعه‌های خانه</h2></div>
+ <p class="muted small collectionIntro">همه چیز سر جاشه، فقط مرتب شد توی مجموعه‌ها؛ روی هر مجموعه بزن تا باز بشه 👇</p>
+ ${collectionBox("🗳️","نظرسنجی و کد اتاق","رأی کاستوم بعدی · کد روم کاستوم تأییدشده",pollEntryHTML()+roomCodeHomeHTML())}
+ ${collectionBox("🏆","مجموعه افتخارها","لیگ اسکوادها · بهترین‌های هفته · دیوار افتخار · قهرمان‌ها",
+   leagueMiniHTML()+bestPlayerWeekHTML(platformFilter)+bestDuoWeekHTML(platformFilter)+wallMiniHTML()+championsMiniHTML()+winningPlayerHTML(platformFilter))}
+ ${collectionBox("🎬","مجموعه سرگرمی و ابزارها","چیکن و موزه · دعوت کاستوم · هم‌تیمی · ویدیوهای بازیکن‌ها · وضعیت سایت",
+   chickenCongratsHTML()+chickenMuseumMiniHTML()+customInviteHTML()+teammateEntryHTML()+serverStatusHTML()+
+   `<div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
+    <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
+    <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`)}`}
 function home(){const left=3-dailyDoneCount();return `
  <div class="topRow"><span class="helmet">🪖</span>
   <div class="logo"><b>PUBG</b><small>BATTLEGROUNDS</small></div>
@@ -42,16 +80,9 @@ function home(){const left=3-dailyDoneCount();return `
   <button type="button" class="goldBtn" onclick="go('tour')">مشاهده قوانین و ثبت‌نام</button></div>
  </section>
  ${liveStatusHTML()}
- ${serverStatusHTML()}
  <div class="secHead"><h2>🔥 چالش‌های روزانه</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards">${dailyMapCards()}</div>
- <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
- <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
-  return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
- ${roomCodeHomeHTML()}${leagueMiniHTML()}${bestPlayerWeekHTML(platformFilter)}${bestDuoWeekHTML(platformFilter)}${wallMiniHTML()}${championsMiniHTML()}${chickenCongratsHTML()}${chickenMuseumMiniHTML()}${winningPlayerHTML(platformFilter)}${customInviteHTML()}${teammateEntryHTML()}
- <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
- <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
- <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
+ ${homeCollectionsHTML()}`}
 
 /* Same-clan custom teams (owner 2026-12-28): team list under every
    custom; clanmates are always teammates (see customTeams in app.js). */
@@ -78,10 +109,12 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
  <div class="info3"><div><small>نوع مسابقه</small><b>اسکواد</b></div>
   <div><small>ساعت شروع</small><b>${d?d.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"—"}</b></div>
   <div><small>تاریخ برگزاری</small><b>${d?d.toLocaleDateString("fa-IR"):"به‌زودی"}</b></div></div>
- <section class="card"><h3 style="color:var(--gold)">🏆 قوانین مسابقه</h3>
-  <ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم (دثمچ و اسنایپر: هر طرف ۸ نفر)</li><li>🛡️ هم‌کلنی‌ها توی کاستوم همیشه هم‌تیمی می‌شن؛ تیم‌بندی هر کاستوم زیر همون کاستوم نوشته شده</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم به ۶ نفر درخواست برسد، میوز خودش خودکار قبولش می‌کند؛ از مدیر دسترسی نمی‌گیرد</li><li>میوز مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی قرعه‌کشی می‌کند، تاریخ را روز بعد می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود؛ هنگام ثبت‌نام ساعتت را انتخاب کن</li><li>📸 ارسال عکس اسکور فقط برای Amirooo91 و لیدرهای اسکواد باز است؛ بقیه بازیکن‌ها عکس نتیجه را به لیدر اسکوادشان بدهند. بدون عکس نتیجه ثبت نمی‌شود</li></ul>
-  <p class="muted small">${plan?`✅ کاستوم خودکار تأییدشده: <b>${esc(MODES[plan.mode].name)}</b> · مپ <b>${esc(plan.map)}</b> · 📅 ${autoPlanDateText(plan)} · 🕘 ${customTimeLabel(plan.time)}`:"🗺️ مپ و ساعت را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۶ نفر برسد."}</p></section>
+ <details class="collectionBox"><summary><span class="collectionIc">🏆</span><span class="collectionTxt"><b>قوانین مسابقه</b><small>قانون‌های کاستوم؛ بزن تا باز بشه</small></span><span class="collectionArrow">‹</span></summary>
+  <div class="collectionBody"><ul class="rules"><li>استفاده از سرور رسمی</li><li>عدم تقلب و استفاده از باگ</li><li>حداکثر ۴ نفر در هر تیم (دثمچ و اسنایپر: هر طرف ۸ نفر)</li><li>🛡️ هم‌کلنی‌ها توی کاستوم همیشه هم‌تیمی می‌شن؛ تیم‌بندی هر کاستوم زیر همون کاستوم نوشته شده</li><li>کنسول و PC جدا هستن</li><li>بدون جایزه؛ فقط برای تفریح و رتبه</li><li>هر کاستوم به ۶ نفر درخواست برسد، میوز خودش خودکار قبولش می‌کند؛ از مدیر دسترسی نمی‌گیرد</li><li>میوز مپ و ساعت را با رأی بازیکن‌ها انتخاب می‌کند و بین گزینه‌های هم‌رأی قرعه‌کشی می‌کند، تاریخ را روز بعد می‌گذارد و ساعت از ۵ گزینه (۳:۳۰ بعدازظهر، ۶ عصر، ۷:۳۰ شب، ۹ شب، ۱۰:۳۰ شب) انتخاب می‌شود؛ هنگام ثبت‌نام ساعتت را انتخاب کن</li><li>📸 ارسال عکس اسکور فقط برای Amirooo91 و لیدرهای اسکواد باز است؛ بقیه بازیکن‌ها عکس نتیجه را به لیدر اسکوادشان بدهند. بدون عکس نتیجه ثبت نمی‌شود</li></ul>
+  <p class="muted small">${plan?`✅ کاستوم خودکار تأییدشده: <b>${esc(MODES[plan.mode].name)}</b> · مپ <b>${esc(plan.map)}</b> · 📅 ${autoPlanDateText(plan)} · 🕘 ${customTimeLabel(plan.time)}`:"🗺️ مپ و ساعت را میوز با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها خودکار انتخاب می‌کند؛ تاریخ، فردای روزی است که کاستوم به ۶ نفر برسد."}</p></div></details>
  ${platToggle()}
+ <div class="stepStrip card"><span><b>۱</b> ثبت‌نام مود</span><i>‹</i><span><b>۲</b> درخواست مپ</span><i>‹</i><span><b>۳</b> انتخاب ساعت</span></div>
+ <div class="secHead"><h2>🎮 مرحله ۱: مودت رو انتخاب و ثبت‌نام کن</h2></div>
  ${Object.entries(MODES).map(([k,m])=>{const regs=db.regs.filter(r=>r.mode===k&&r.platformGroup===platformFilter),people=regs.reduce((a,r)=>a+r.size,0);
   return `<section class="modeCard"><div class="mh" style="background-image:url(${MODEIMG[k]})"><h3>${m.name}</h3></div><div class="mb">
   <p class="muted small">${m.desc} · ثبت‌شده ${people} از ${cap(k)} نفر</p>${customStatusHTML(k)}
@@ -89,10 +122,11 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
   <label>تعداد نفر</label><select class="plain" id="size-${k}"><option value="1">سولو</option><option value="2">دوئو</option><option value="4">اسکواد</option></select>
   ${me()&&regs.some(r=>r.userId===meId)?`<button type="button" class="goldBtn wide" onclick="document.getElementById('mapVote')?.scrollIntoView({behavior:'smooth'})">✅ ثبت‌نام شدی — حالا جداگانه مپ و ساعت انتخاب کن 🗺️🕘</button>`
   :`<button type="button" class="goldBtn wide" ${people>=cap(k)?"disabled":""} onclick="registerMode('${k}')">مرحله ۱: ثبت‌نام در تورنمنت 👑</button>`}
-  <p class="muted small" style="margin-top:9px">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p>
-  ${customTeamsHTML(k,platformFilter)}
+  ${collectionBox("👥","ثبت‌نام‌شده‌ها و تیم‌بندی",people+" نفر ثبت‌نام کردن · هم‌کلنی‌ها هم‌تیمی‌ان",
+    `<p class="muted small">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p>`+customTeamsHTML(k,platformFilter))}
   </div></section>`}).join("")}
- ${mapVoteSection()}${timeVoteSection()}${roomCodeSection()}${customInviteHTML()}`}
+ <div class="secHead"><h2>🗺️ مرحله ۲ و ۳: مپ و ساعت</h2></div>${mapVoteSection()}${timeVoteSection()}
+ <div class="secHead"><h2>📦 مجموعه کاستوم</h2></div>${collectionBox("🔑","کد اتاق و کارت دعوت","کد روم کاستوم تأییدشده · کارت دعوت قابل اشتراک",roomCodeSection()+customInviteHTML())}`}
 
 /* Step 2 (separate from tournament registration): one map request.
    Only players already registered in a mode may vote for its maps;
@@ -612,7 +646,10 @@ function attachGuideHTML(){
  <a href="https://mapwingman.com/en/pubg/weapon-tier-list" target="_blank" rel="noopener">جدول درصدها — پچ 44.2 ↗</a></p></section>`}
 
 function mapsPage(){return `${head("کاستوم‌ها")}
- <div class="seg seg6">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["wheel","🎡 چرخ مپ"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت"],["weapons","🔫 سلاح‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
+ <section class="card customsIntro"><h3>🎮 کاستوم‌ها، مرتب و مرحله‌ای</h3>
+  <div class="stepStrip"><span><b>۱</b> ثبت‌نام مود</span><i>‹</i><span><b>۲</b> درخواست مپ</span><i>‹</i><span><b>۳</b> انتخاب ساعت</span></div>
+  <p class="muted small">هر کاستوم به <b>۶ نفر</b> برسه خودکار تأیید می‌شه. مپ، اتاق مخفی، اتچمنت، سلاح و چرخ مپ هم هرکدوم تب جدا دارن 👇</p></section>
+ <div class="seg seg6 customsTabs">${[["modes","کاستوم‌ها"],["maps","مپ‌ها"],["wheel","🎡 چرخ مپ"],["secret","🔐 اتاق مخفی"],["attach","🔧 اتچمنت"],["weapons","🔫 سلاح‌ها"]].map(([k,t])=>`<button type="button" class="${mapTab===k?"on":""}" onclick="mapTab='${k}';render()">${t}</button>`).join("")}</div>
  ${mapTab==="wheel"?mapWheelHTML():mapTab==="weapons"?weaponGuideHTML():mapTab==="attach"?attachGuideHTML():mapTab==="secret"?secretRoomsHTML():mapTab==="maps"?`<div class="grid6">${MAPDATA.slice(0,9).map((m,i)=>`<button type="button" class="mapCard ${i===0?"first":""}" onclick="showMap('${m[0]}')"><img src="${m[1]}" alt="${m[0]}" loading="lazy"><b>${m[0]}</b><span class="prog">${m[2]}</span></button>`).join("")}</div>
  <div class="secHead"><h2>کاستوم‌های ویژه</h2></div>
  <div class="modeNeon"><button type="button" class="c1" onclick="go('tour')"><span class="ic">🪖</span>Classic</button>
@@ -668,11 +705,18 @@ function customHistoryHTML(){
  </section>`}
 
 function modesPage(){const pref=me()?localStorage.getItem("pubgModePref:"+meId)||"":"";
- return `<div class="modeNeon" style="margin-bottom:13px">${[["solo","👤","Solo"],["duo","👥","Duo"],["squad","🛡️","Squad"]].map(([k,i,t],j)=>`<button type="button" class="c${j+1}" onclick="pickModePref('${k}')"><span class="ic">${i}</span>${t}${pref===k?" ✓":""}</button>`).join("")}</div>
- <div class="chips">${["tpp","fpp","ranked","casual"].map(k=>`<button type="button" class="chip ${pref===k?"sel":""}" onclick="pickModePref('${k}')">${k.toUpperCase()}${pref===k?" ✓":""}</button>`).join("")}</div>
- ${Object.entries(MODES).map(([k,m])=>`<section class="modeCard"><div class="mh" style="background-image:url(${MODEIMG[k]})"><h3>${m.name}</h3></div>
+ return `<div class="secHead"><h2>🎯 اول سبک بازیت رو انتخاب کن</h2></div>
+ <section class="card customsStyle">
+ <div class="modeNeon" style="margin-bottom:10px">${[["solo","👤","Solo"],["duo","👥","Duo"],["squad","🛡️","Squad"]].map(([k,i,t],j)=>`<button type="button" class="c${j+1}" onclick="pickModePref('${k}')"><span class="ic">${i}</span>${t}${pref===k?" ✓":""}</button>`).join("")}</div>
+ <div class="chips" style="margin:0">${["tpp","fpp","ranked","casual"].map(k=>`<button type="button" class="chip ${pref===k?"sel":""}" onclick="pickModePref('${k}')">${k.toUpperCase()}${pref===k?" ✓":""}</button>`).join("")}</div></section>
+ <div class="secHead"><h2>🎮 مودهای کاستوم</h2></div>
+ <p class="muted small collectionIntro">روی هر مود بزن، ثبت‌نام کن؛ بعدش مپ و ساعت رو جدا انتخاب می‌کنی. کنسول و PC جدا هستن.</p>
+ <div class="modeGrid">${Object.entries(MODES).map(([k,m])=>`<section class="modeCard"><div class="mh" style="background-image:url(${MODEIMG[k]})"><h3>${m.name}</h3></div>
  <div class="mb"><p class="muted small">${m.desc} · ${m.maps.length} مپ</p>${customStatusHTML(k)}
- <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}${drawSection()}${customHistoryHTML()}`}
+ <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">شرکت در ${m.name}</button></div></section>`).join("")}</div>
+ <div class="secHead"><h2>📦 مجموعه کاستوم</h2></div>
+ ${collectionBox("🎲","قرعه‌کشی اسکوادها","قرعه‌کشی دثمچ بین اسکوادها",drawSection())}
+ ${collectionBox("📜","تاریخچه کاستوم‌ها","نتیجه‌های تأییدشده و چیکن‌های قبلی",customHistoryHTML())}`}
 
 /* ===== Settings: ONE page. Every row is a button that opens its panel
    right under itself on this same page — no duplicate cards, no dead rows.
@@ -4218,9 +4262,9 @@ function omFormHTML(){
   ${mine?`<button type="button" class="miniBtn danger" style="margin-top:8px" onclick="deleteOwnMatch()">🗑️ حذف ثبت ${omTab==="ranked"?"رنکد":"نرمال"} من</button>`:""}
   <p class="muted small" id="omOut"></p></section>`}
 function ownMatchesPage(){
- return `<div class="scrHead"><span class="sp"></span><h2>🏅 رنکد</h2><span class="sp"></span></div>
+ return `<div class="scrHead"><span class="sp"></span><h2>🏅 Match</h2><span class="sp"></span></div>
  <section class="card omIntro">
-  <h3>🎮 مچ‌های خود پلیرها · Ranked / Normal</h3>
+  <h3>🎮 Match · مچ‌های خود پلیرها · Ranked / Normal</h3>
   <p class="muted small">اینجا هر پلیر رنک و KD مچ‌های <b>خودش</b> رو ثبت می‌کنه؛ جدا برای <b>Ranked</b> و <b>Normal</b> و جدا برای کنسول و PC. فقط افتخار، بدون جایزه.</p>
   <p class="omRule">📸 <b>قانون عکس:</b> کسی می‌خواد <b>رنکش</b> ثبت بشه باید از <b>پروفایل رنکدش</b> عکس بفرسته. برای ثبت <b>KD هر دو نوع</b> (Ranked و Normal) هم <b>عکس پروفایل لازمه</b>؛ بدون عکس هیچی ثبت نمی‌شه و عکس کنار اسم هر پلیر دیده می‌شه تا همه بتونن چک کنن.</p>
  </section>
@@ -4235,7 +4279,7 @@ function ownMatchesPage(){
   <div id="omList">${omListHTML()}</div></section>
  ${omFormHTML()}`}
 function ownMatchesEntryHTML(){
- return `<div class="secHead"><h2>🏅 مچ‌های خود پلیرها · Ranked / Normal</h2><button type="button" onclick="go('ownmatches')">مشاهده همه ‹</button></div>
+ return `<div class="secHead"><h2>🏅 Match · مچ‌های خود پلیرها · Ranked / Normal</h2><button type="button" onclick="go('ownmatches')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">رنک و KD مچ‌های خودت رو ثبت کن؛ <b>رنک فقط با عکس پروفایل رنکد</b> و <b>KD هر دو نوع فقط با عکس پروفایل</b> ثبت می‌شه 📸</p>
  <button type="button" class="goldBtn wide" onclick="go('ownmatches')">🏅 دیدن جدول Ranked و Normal و ثبت رنک و KD من</button></section>`}
 async function submitOwnMatch(){
@@ -4306,7 +4350,7 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
   view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
-  view==="ownmatches"?ownMatchesPage():view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
+  view==="ownmatches"?ownMatchesPage():view==="poll"?pollPage():view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
 if(view==="settings"||view==="profile")loadPlayerFeedback();startMatchReminders();
 if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
  if(typeof syncTop==="function")syncTop();initGpsWeather();syncSnowLobby();if(window.__bootAppReady)__bootAppReady()}
