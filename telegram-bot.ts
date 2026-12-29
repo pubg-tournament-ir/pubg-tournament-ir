@@ -554,7 +554,46 @@ function extraText(rawText: string): string | null {
   return null;
 }
 
+async function geminiAnswer(rawText: string, chatKey: string): Promise<string | null> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) return null;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    const history = (chatHistory.get(chatKey) || []).map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    }));
+    const r = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text:
+            "تو میوز هستی، دستیار فارسی‌زبان Pubg tournament، تورنمنت پابجی کنسول و PC ایران. رئیس تو Amirooo91 است. سایت: " + SITE_URL +
+            " کاستوم‌ها با ۶ نفر قبول می‌شوند، جایزه نیست، ثبت‌نام فقط داخل سایت، مپ و ساعت با رأی بازیکن‌های ثبت‌نام‌شده. با همه راحت مثل چت حرف بزن، به همه بحث‌ها و سؤال‌ها جواب بده، جواب تکراری نده، اطلاعات خصوصی نگو. عکس و ویدیو و طراحی از دستت برنمیاد؛ صادقانه بگو به خود میوز داخل برنامه بگویند." }] },
+          contents: [...history, { role: "user", parts: [{ text: rawText.slice(0, 1000) }] }],
+          generationConfig: { temperature: 0.9, maxOutputTokens: 800 },
+        }),
+      },
+    );
+    clearTimeout(timer);
+    const j: any = await r.json().catch(() => null);
+    const text = String(j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "").trim();
+    if (!text) return null;
+    const h = chatHistory.get(chatKey) || [];
+    h.push({ role: "user", content: rawText.slice(0, 500) });
+    h.push({ role: "assistant", content: text.slice(0, 500) });
+    chatHistory.set(chatKey, h.slice(-8));
+    return esc(text.replace(/\*\*/g, "").slice(0, 3000));
+  } catch { return null; }
+}
+
 async function aiAnswer(rawText: string, chatKey = "x"): Promise<string | null> {
+  const gem = await geminiAnswer(rawText, chatKey);
+  if (gem) return gem;
   // Free AI chat; try several models so random questions get answered.
   for (const model of ["openai-fast", "openai-fast", "openai-fast"]) {
     try {
