@@ -1177,3 +1177,5 @@ body.night,body[data-theme=dark]{background:#0b1e3a!important;color:#fff!importa
 body.night,body[data-theme=dark]{background:#000!important;color:#fff!important}body.night *,body[data-theme=dark] *{color:#fff!important}body.night .card,body[data-theme=dark] .card{background:#111!important}
 
 .card,.teamCard,.challengePartition{background:#000!important;color:#fff!important}.card *,.teamCard *{color:#fff!important}
+
+#nav,.bottomNav{background:#000!important}#nav *, .bottomNav *{color:#fff!important}
