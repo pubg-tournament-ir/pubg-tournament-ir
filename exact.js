@@ -79,7 +79,7 @@ function home(){const left=3-dailyDoneCount();return `
  </section>
  ${customTeamsHTML('instate','console')}
  ${liveStatusHTML()}
- <div class="secHead"><h2>🔥 چالش‌ها</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
+ <section class="challengePartition"><div class="secHead"><h2>🔥 چالش‌ها</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards smallDaily">${dailyMapCards()}</div>
  ${homeCollectionsHTML()}`}
 
