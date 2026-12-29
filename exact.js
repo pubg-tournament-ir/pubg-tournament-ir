@@ -65,7 +65,7 @@ function homeCollectionsHTML(){return `<div class="secHead"><h2>📦 مجموع�
 function home(){const left=3-dailyDoneCount();return `
  <div class="topRow"><span class="helmet">🪖</span>
   <div class="logo"><b>PUBG</b><small>BATTLEGROUNDS</small></div>
-  <button type="button" class="dailyPill" onclick="go('challenges')">📅 چالش‌های روزانه${left?`<span class="n">${left}</span>`:""}</button>
+  <button type="button" class="dailyPill" onclick="go('challenges')">📅 چالش‌ها${left?`<span class="n">${left}</span>`:""}</button>
   <button type="button" class="bell" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" style="display:none"></span></button></div>
  ${guestRegisterTop()}
  ${recoveryEmailCardHTML()}
@@ -79,7 +79,7 @@ function home(){const left=3-dailyDoneCount();return `
  </section>
  ${customTeamsHTML('instate','console')}
  ${liveStatusHTML()}
- <div class="secHead"><h2>🔥 چالش‌های روزانه</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
+ <div class="secHead"><h2>🔥 چالش‌ها</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards smallDaily">${dailyMapCards()}</div>
  ${homeCollectionsHTML()}`}
 
@@ -603,9 +603,9 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
 
 function dailyPhoto(){const f=document.getElementById("dailyPhoto")?.files[0];if(!f)return toast("عکس اجباریه");toast("عکس ثبت شد")}
 function challengesPage(){const p=dailyProg(),done=dailyDoneCount();
- return `${head("چالش‌های روزانه")}
+ return `${head("چالش‌ها")}
  <section class="card"><div class="calCard"><span class="cal">📅</span><div>
-  <h3>چالش امروز</h3><input id="dailyPhoto" type="file" accept="image/*" required><button onclick="dailyPhoto()">تأیید با عکس</button><h4>🏆 لیدربورد چالش روزانه</h4><p>Amirooo91 · Sassan4436 · HAMED_cooper</p><p class="muted small">۳ چالش پابجی (بدون جایزه)<br>خودت انجامش بده و Completed بزن.</p></div></div>
+  <h3>چالش امروز</h3><input id="dailyPhoto" type="file" accept="image/*" required><button onclick="dailyPhoto()">تأیید با عکس</button><h4>🏆 لیدربورد چالش‌ها</h4><p>Amirooo91 · Sassan4436 · HAMED_cooper</p><p class="muted small">۳ چالش پابجی (بدون جایزه)<br>خودت انجامش بده و Completed بزن.</p></div></div>
   <div class="bar"><i style="width:${done/3*100}%"></i></div><p class="small muted">${done} / 3 · 🔥 ${dailyStreak()} روز پیاپی</p>
   <button type="button" class="goldBtn" style="margin-top:8px" onclick="go('tour')">شروع چالش ▶</button></section>
  <div class="secHead"><h2>چالش‌های امروز</h2></div>
@@ -1104,7 +1104,7 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
  ${setItem("feedback","💬",en?"Player feedback":"نظرخواهی از بازیکن‌ها",feedbackSummaryValue(),feedbackPanelHTML(en))}
  ${setItem("about","ℹ️",t.about,"",
    `<p class="muted small"><b>Pubg console</b> · Console / PC<br>${en?"Friendly PUBG tournaments for Iran's console and PC community. No prizes — just for fun and ranking.":"تورنمنت دوستانه پابجی برای جامعه کنسول و PC ایران. بدون جایزه — فقط برای تفریح و رتبه."}</p>
-    <p class="muted small">🎮 Deathmatch · Instate Battle Royale · Battle Royale<br>🖥️ PC و 🎮 کنسول جدا از هم<br>🎯 چالش روزانه · 🏆 لیدربورد · 👥 اسکواد و دوستان<br>🎧 سؤال یا مشکلی داری؟ از بخش «پشتیبانی» همین صفحه به مدیر پیام بده.</p>
+    <p class="muted small">🎮 Deathmatch · Instate Battle Royale · Battle Royale<br>🖥️ PC و 🎮 کنسول جدا از هم<br>🎯 چالش‌ها · 🏆 لیدربورد · 👥 اسکواد و دوستان<br>🎧 سؤال یا مشکلی داری؟ از بخش «پشتیبانی» همین صفحه به مدیر پیام بده.</p>
     <p class="small" dir="ltr" style="text-align:center;font-weight:700;color:var(--acc,#f97316)">Creators:Amirooo91&amp;Sassan4436</p>`)}
  ${u?`<button type="button" class="logout" onclick="logout()">${t.logout} ⎋</button>`:""}
  </section>`}
@@ -1270,10 +1270,12 @@ function pickNickname(v){const el=document.getElementById("pTitle");
  if(el){el.value=v;el.focus()}}
 
 function chatTime(ts){try{return new Date(ts).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
+function chatReply(name){const i=document.querySelector(".chatForm input,.chatForm textarea");if(i){i.value="@"+name+" ";i.focus()}}
 function chatMsgHTML(m){const own=me()&&m.user_id===meId;
  return `<div class="chatMsg ${own?"own":""}"><div class="chatBubble">
   <div class="chatMeta"><b>${esc(m.display_name||"بازیکن")}</b>${nickBadgeHTML(m.user_id)}<span>${esc(m.platform||"")}${m.created_at?" · "+chatTime(m.created_at):""}</span></div>
   <p>${esc(m.message)}</p>
+  <button type="button" class="chatDel" onclick="chatReply('${esc(m.display_name||"بازیکن")}')">↩️ ریپلای</button>
   ${own?`<button type="button" class="chatDel" onclick="deleteChatMsg('${m.id}')" aria-label="حذف پیام من">🗑️ حذف</button>`:""}
  </div></div>`}
 function chatListHTML(){

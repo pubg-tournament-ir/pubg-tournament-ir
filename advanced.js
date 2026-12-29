@@ -31,7 +31,7 @@ function welcomeVisible(now=Date.now()){
    Pubg tournament Iran, with a close button below it in the bell. */
 function welcomeNotifs(){const u=me();if(!u||!welcomeVisible())return[];
  return[
- ["🎉 به Pubg tournament Iran خوش اومدی!","اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆\n✨ سایت تازه متولد شد!\nبا کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها و دوستان. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome:"+meId]]}
+ ["🎉 به Pubg tournament Iran خوش اومدی!","اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش‌ها رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆\n✨ سایت تازه متولد شد!\nبا کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها و دوستان. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome:"+meId]]}
 /* One accepted-custom announcement for EVERY signed-in site member
    (owner 2026-12-29: «یدونه اعلان هم برای اعضای سایت بفرست موقعی که
    کاستوم قبول شده»), shared verbatim by the bell and the one-time
@@ -225,8 +225,8 @@ function dailyRows(){const p=dailyProg();return todaysChallenges().map((c,i)=>{c
  return `<div class="match dailyRow${done?" done":""}"><div class="row between"><b>${c[0]} ${c[1]} ${done?"✅":""}</b><span class="dailyCount">${n} / ${c[3]} ${c[4]}</span></div>
  <p class="muted small">${c[2]}</p><div class="pollBar"><div class="pollFill" style="width:${Math.round(n/c[3]*100)}%"></div></div>
  <div class="row" style="margin-top:10px"><button class="btn" onclick="bumpDaily(${i},1)" ${done?"disabled":""}>+۱ انجام شد</button>${n?`<button class="btn2" onclick="bumpDaily(${i},-1)">−۱</button>`:""}</div></div>`}).join("")}
-function showDaily(){showPanel(`<h2>🎯 چالش‌های روزانه پابجی</h2><p class="muted">سه چالش تازه هر روز؛ پیشرفتت همین‌جا روی گوشی‌ات ثبت می‌شود. بدون جایزه، فقط برای تفریح و رکورد شخصی. 🔥 روزهای پیاپی: <b>${dailyStreak()}</b></p>${dailyRows()}<p class="muted small">چالش‌های فردا نیمه‌شب عوض می‌شوند.</p>`)}
-function dailyHTML(){return `<section class="card" aria-label="چالش‌های روزانه"><div class="row between"><h2>🎯 چالش‌های روزانه</h2><span class="pill">${dailyDoneCount()} از ۳ کامل · 🔥 ${dailyStreak()} روز پیاپی</span></div>${dailyRows()}<p class="muted small">بدون جایزه — فقط افتخار و رکورد شخصی.</p></section>`}
+function showDaily(){showPanel(`<h2>🎯 چالش‌ها پابجی</h2><p class="muted">سه چالش تازه هر روز؛ پیشرفتت همین‌جا روی گوشی‌ات ثبت می‌شود. بدون جایزه، فقط برای تفریح و رکورد شخصی. 🔥 روزهای پیاپی: <b>${dailyStreak()}</b></p>${dailyRows()}<p class="muted small">چالش‌های فردا نیمه‌شب عوض می‌شوند.</p>`)}
+function dailyHTML(){return `<section class="card" aria-label="چالش‌ها"><div class="row between"><h2>🎯 چالش‌ها</h2><span class="pill">${dailyDoneCount()} از ۳ کامل · 🔥 ${dailyStreak()} روز پیاپی</span></div>${dailyRows()}<p class="muted small">بدون جایزه — فقط افتخار و رکورد شخصی.</p></section>`}
 function syncDaily(){const b=$("#dailyBadge");if(!b)return;const left=3-dailyDoneCount();b.textContent=left;b.style.display=left?"flex":"none"}
 const rankOf=s=>s>=500?["👑","Conqueror"]:s>=300?["💎","Ace"]:s>=180?["🏅","Crown"]:s>=100?["🥇","Diamond"]:s>=50?["🥈","Platinum"]:s>=20?["🥉","Gold"]:["🎖️","Silver"];
 function lobbyHTML(){const open=db.squads.filter(s=>s.members.length<6).length;
@@ -267,7 +267,7 @@ const _home2=home;home=function(){return _home2()+dailyHTML()+lobbyHTML()+recrui
 const _board2=board;board=function(){return _board2()+fraggersHTML()};
 const _squads=squads;squads=function(){return recruitingHTML()+_squads()};
 const _profile=profile;profile=function(){const u=me();if(!u)return _profile();const r=rankOf(scoreOf(u.id));
- return _profile()+`<section class="card"><h2>${r[0]} رنک من: ${r[1]}</h2><p class="muted">امتیاز فعلی: <b>${scoreOf(u.id)} ⭐</b> · چالش‌های امروز: <b>${dailyDoneCount()} از ۳</b> · 🔥 ${dailyStreak()} روز پیاپی</p><button class="btn" onclick="showDaily()">🎯 چالش‌های روزانه</button></section>`};
+ return _profile()+`<section class="card"><h2>${r[0]} رنک من: ${r[1]}</h2><p class="muted">امتیاز فعلی: <b>${scoreOf(u.id)} ⭐</b> · چالش‌های امروز: <b>${dailyDoneCount()} از ۳</b> · 🔥 ${dailyStreak()} روز پیاپی</p><button class="btn" onclick="showDaily()">🎯 چالش‌ها</button></section>`};
 function syncTop(){const b=$("#notifBadge");if(!b)return;const n=unseenNotifCount();b.textContent=n>9?"9+":n;b.style.display=n?"flex":"none"}
 function syncTabs(){const bar=$("#tabbar");if(!bar)return;const btns=[...document.querySelectorAll("#nav button")];
  bar.innerHTML=btns.map(b=>{const v=b.dataset.view,on=b.classList.contains("on");const label=b.textContent.trim();
@@ -288,7 +288,7 @@ function syncMock(){const c=$("#platConsole"),pc=$("#platPc");if(c)c.classList.t
  const e=$("#heroCdNum");if(e){const cd=countdown();e.textContent=cd.length===4?cd.map(x=>String(x[0]).padStart(2,"0")).join(" : "):"شروع شده 🎮"}}
 const _renderMock=render;render=function(){_renderMock();syncMock()};
 setInterval(()=>{if(!document.hidden)syncMock()},1000);
-function dailyCards(){const p=dailyProg();return `<section class="mockSec" aria-label="چالش‌های روزانه"><div class="mockHead"><h2>🔥 چالش‌های روزانه <span class="todayTag">امروز</span></h2><button class="mockMore" onclick="showDaily()">مشاهده همه ‹</button></div>
+function dailyCards(){const p=dailyProg();return `<section class="mockSec" aria-label="چالش‌ها"><div class="mockHead"><h2>🔥 چالش‌ها <span class="todayTag">امروز</span></h2><button class="mockMore" onclick="showDaily()">مشاهده همه ‹</button></div>
  <div class="dailyCards">${todaysChallenges().map((c,i)=>{const n=Math.min(p[i]||0,c[3]),done=n>=c[3];
   return `<article class="dailyCard${done?" done":""}"><div class="dcIcon">${c[0]}</div><b>${c[1]}</b><p>${c[2]}</p>
   <div class="pollBar"><div class="pollFill" style="width:${Math.round(n/c[3]*100)}%"></div></div>
