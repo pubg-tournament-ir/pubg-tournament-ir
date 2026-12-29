@@ -557,6 +557,7 @@ function extraText(rawText: string): string | null {
 async function geminiAnswer(rawText: string, chatKey: string): Promise<string | null> {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return null;
+  for (const model of ["gemini-2.5-flash","gemini-2.0-flash","gemini-1.5-flash","gemini-2.5-flash-lite"]) {
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12000);
@@ -565,7 +566,7 @@ async function geminiAnswer(rawText: string, chatKey: string): Promise<string | 
       parts: [{ text: m.content }],
     }));
     const r = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -582,13 +583,15 @@ async function geminiAnswer(rawText: string, chatKey: string): Promise<string | 
     clearTimeout(timer);
     const j: any = await r.json().catch(() => null);
     const text = String(j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "").trim();
-    if (!text) return null;
+    if (!text) continue;
     const h = chatHistory.get(chatKey) || [];
     h.push({ role: "user", content: rawText.slice(0, 500) });
     h.push({ role: "assistant", content: text.slice(0, 500) });
     chatHistory.set(chatKey, h.slice(-8));
     return esc(text.replace(/\*\*/g, "").slice(0, 3000));
-  } catch { return null; }
+  } catch { continue; }
+  }
+  return null;
 }
 
 async function aiAnswer(rawText: string, chatKey = "x"): Promise<string | null> {
