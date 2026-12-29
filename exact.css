@@ -1144,3 +1144,9 @@ button:active,.btn:active{transform:scale(.96)}
 body{overflow-x:hidden!important}
 .card,.panel,section{overflow:hidden}
 img{max-width:100%!important;height:auto}
+
+/* v117 tactile + smooth load */
+button,.btn,a,[onclick]{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+button:active,.btn:active,a:active,[onclick]:active{transform:scale(.94)!important;filter:brightness(.95)}
+main>*{animation:rise .5s cubic-bezier(.22,1,.36,1) both}
+main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s}main>*:nth-child(4){animation-delay:.15s}main>*:nth-child(5){animation-delay:.2s}
