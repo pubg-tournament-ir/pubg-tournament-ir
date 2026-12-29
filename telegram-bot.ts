@@ -555,7 +555,7 @@ function extraText(rawText: string): string | null {
 }
 
 async function geminiAnswer(rawText: string, chatKey: string): Promise<string | null> {
-  const key = Deno.env.get("GEMINI_API_KEY");
+  const key = (Deno.env.get("GEMINI_API_KEY") || "").trim();
   if (!key) return null;
   for (const model of ["gemini-2.5-flash","gemini-2.0-flash","gemini-1.5-flash","gemini-2.5-flash-lite"]) {
   try {
@@ -860,9 +860,15 @@ Deno.serve(async (req) => {
       // send genuinely new news, once, to subscribed groups.
       return json({ ok: true, sent: await checkNews() });
     }
-    if (action === "setup" || action === "check-customs") {
+    if (action === "setup" || action === "check-customs" || action === "gemini-test") {
       if (!secretOk(req.headers.get("x-setup-secret"))) {
         return json({ error: "forbidden" }, 403);
+      }
+      if (action === "gemini-test") {
+        const key = (Deno.env.get("GEMINI_API_KEY") || "").trim();
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts:[{text:"سلام"}]}]})});
+        const j:any = await r.json().catch(()=>null);
+        return json({ok:r.ok,status:r.status,error:j?.error?.message||null,hasText:!!j?.candidates?.[0]?.content?.parts?.[0]?.text,keyLen:key.length});
       }
       if (action === "check-customs") {
         return json({ ok: true, announced: await checkAcceptedCustoms() });
