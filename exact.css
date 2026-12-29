@@ -1159,3 +1159,9 @@ main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s
 .smallDaily{transform:scale(.82);transform-origin:top center;margin-bottom:-60px}.teamGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.teamCard{background:linear-gradient(135deg,#fff3e6,#ffe0c2);border:2px solid #ff8a00;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}.teamCard.alt{background:linear-gradient(135deg,#eef6ff,#dbeafe);border-color:#3b82f6}
 
 .logo small{font-size:11px;letter-spacing:2px;color:#333;display:block}
+
+.logo{flex:none!important;overflow:visible!important}.logo b{font-size:20px!important;letter-spacing:1px!important}.logo small{font-size:9px!important;letter-spacing:3px!important}
+
+.smallDaily{transform:scale(.55)!important;margin-bottom:-140px!important}
+
+.notifPanel,.bellPanel{max-width:88vw!important;right:6vw!important;left:auto!important;transform:scale(.9);transform-origin:top right}

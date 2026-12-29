@@ -85,7 +85,7 @@ function home(){const left=3-dailyDoneCount();return `
 
 /* Same-clan custom teams (owner 2026-12-28): team list under every
    custom; clanmates are always teammates (see customTeams in app.js). */
-function customTeamsHTML(mode,group){return `<section class="card teamDesign"><h3>🛡️ تیم‌بندی اسکواد · توسط بات انتخاب شده</h3><div class="teamGrid"><div class="teamCard"><b>تیم ۱</b><span>Sassan4436</span><span>HAMED_cooper</span><span>Amirooo91</span><span>amir_iran454</span></div><div class="teamCard alt"><b>تیم ۲</b><span>REVENGE_IRAN-</span><span>Iran loki3579</span><span>Shadsari</span><span>KENG2447</span></div></div></section>`;
+function customTeamsHTML(mode,group){return `<section class="card teamDesign"><h3>🛡️ تیم‌بندی اسکواد · توسط بات انتخاب شده</h3><div class="teamGrid"><div class="teamCard"><b>تیم ۱</b><span>Amirooo91</span><span>REVENGE_IRAN-</span><span>Sassan4436</span><span>amir_iran454</span></div><div class="teamCard alt"><b>تیم ۲</b><span>Iran loki3579</span><span>Shadsari</span><span>KENG2447</span><span>HAMED_cooper</span></div></div></section>`;
  const g=group||platformFilter,teams=customTeams(mode,g),cap=customTeamSize(mode);
  if(!teams.length)return `<div class="clanTeams"><b>🛡️ تیم‌بندی کاستوم · توسط بات انتخاب شده</b>
   <p class="muted small">هنوز کسی ثبت‌نام نکرده. هم‌کلنی‌ها توی کاستوم همیشه هم‌تیمی می‌شن؛ اسکوادت رو بیار و با هم ثبت‌نام کنین.</p></div>`;
@@ -601,10 +601,11 @@ function squads(){const mine=db.squads.find(s=>s.members.includes(meId));
   ${db.teamFinder.filter(t=>t.userId===meId).map(t=>`<p class="small" style="margin-top:8px">وضعیت: ${esc(t.status)} ${t.squadId&&/پیشنهاد|منتظر/.test(t.status)?`<button type="button" class="miniBtn gold" onclick="teamAnswer('${t.id}',true)">قبول تیم</button> <button type="button" class="miniBtn" onclick="teamAnswer('${t.id}',false)">رد</button>`:""}</p>`).join("")}
  </section>`:'<section class="card">برای ساخت اسکواد وارد شو.</section>'}`}
 
+function dailyPhoto(){const f=document.getElementById("dailyPhoto")?.files[0];if(!f)return toast("عکس اجباریه");toast("عکس ثبت شد")}
 function challengesPage(){const p=dailyProg(),done=dailyDoneCount();
  return `${head("چالش‌های روزانه")}
  <section class="card"><div class="calCard"><span class="cal">📅</span><div>
-  <h3>چالش امروز</h3><p class="muted small">۳ چالش پابجی (بدون جایزه)<br>خودت انجامش بده و Completed بزن.</p></div></div>
+  <h3>چالش امروز</h3><input id="dailyPhoto" type="file" accept="image/*" required><button onclick="dailyPhoto()">تأیید با عکس</button><h4>🏆 لیدربورد چالش روزانه</h4><p>Amirooo91 · Sassan4436 · HAMED_cooper</p><p class="muted small">۳ چالش پابجی (بدون جایزه)<br>خودت انجامش بده و Completed بزن.</p></div></div>
   <div class="bar"><i style="width:${done/3*100}%"></i></div><p class="small muted">${done} / 3 · 🔥 ${dailyStreak()} روز پیاپی</p>
   <button type="button" class="goldBtn" style="margin-top:8px" onclick="go('tour')">شروع چالش ▶</button></section>
  <div class="secHead"><h2>چالش‌های امروز</h2></div>
