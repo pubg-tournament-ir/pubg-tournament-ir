@@ -1037,15 +1037,6 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
    `<div class="row between"><span>🎵 ${en?"Gentle music when entering the lobby":"آهنگ ملایم موقع ورود به لابی"}</span><button type="button" id="lobbyMusicSwitch" class="switch ${lobbyMusicOn()?"on":""}" aria-label="${en?"Lobby entry music":"آهنگ ملایم لابی"}" aria-pressed="${lobbyMusicOn()}" onclick="setLobbyMusic(this)"></button></div>
     <p class="muted small">${en?"When you join the squad (6-person) or lobby voice chat, a soft gentle tune plays just for you, quietly. Turn it off here anytime; it also stops when you leave the chat or a squad song starts.":"وقتی وارد چت صوتی اسکواد (۶ نفره) یا لابی می‌شی، یه آهنگ ملایم و آروم فقط برای خودت پخش می‌شه. هر وقت خواستی از همینجا قطعش کن؛ با خروج از چت یا شروع آهنگ اسکواد هم خودش قطع می‌شه."}</p>
     <div class="chips"><button type="button" class="miniBtn gold" onclick="previewLobbyMusic()">▶️ ${en?"Test gentle music":"تست آهنگ ملایم"}</button><button type="button" class="miniBtn" onclick="stopLobbyEntryMusic();toast('🔇 آهنگ ملایم قطع شد')">⏹️ ${en?"Stop now":"همین الان قطع کن"}</button></div>`)}
- ${setItem("snow","🌦️",en?"Lobby effects":"افکت لابی",gpsWeatherActive()?("📍 "+gpsWeatherStatusText(en)):weatherLabel(weatherEffect()),
-   `<div class="row between"><span>📍 ${en?"Real weather by GPS (your location)":"آب‌وهوای واقعی با GPS (جایی که خودت هستی)"}</span><button type="button" id="gpsWeatherSwitch" class="switch ${gpsWeatherOn()?"on":""}" aria-label="${en?"Real weather by GPS":"آب‌وهوای واقعی با GPS"}" aria-pressed="${gpsWeatherOn()}" onclick="setGpsWeather(this)"></button></div>
-    <p class="muted small">${en?"With your permission, the lobby effect matches the real weather where YOU are right now: rain there = rain on screen, snow there = snow, clear night = moon. Each player sees their own place's weather. Only rounded coordinates go to the free weather service; your location is never saved on the site or shown to anyone.":"با اجازه‌ی خودت، افکت لابی می‌شه آب‌وهوای واقعی همون‌جایی که الان هستی: اونجا بارون باشه روی صفحه بارون میاد، برف باشه برف، شب صاف باشه ماه. هر بازیکن آب‌وهوای جای خودش رو می‌بینه. فقط مختصات گرد‌شده برای سرویس رایگان آب‌وهوا فرستاده می‌شه؛ مکان تو هیچ‌وقت توی سایت ذخیره نمی‌شه و به کسی نشون داده نمی‌شه."}</p>
-    <p class="muted small" id="gpsWeatherStatus">📍 ${esc(gpsWeatherStatusText(en))}</p>
-    <div class="chips"><button type="button" class="miniBtn gold" onclick="requestGpsWeather(true)">📍 ${en?"Allow GPS & update weather":"گرفتن دسترسی GPS و به‌روزرسانی آب‌وهوا"}</button></div>
-    <p class="muted small">${en?"No weather plays until YOU allow GPS above or pick a manual effect below yourself. Picking a manual effect turns GPS weather off.":"تا خودت بالا اجازه‌ی GPS ندی یا پایین خودت افکت دستی انتخاب نکنی، هیچ آب‌وهوایی پخش نمی‌شه. انتخاب افکت دستی، آب‌وهوای GPS رو خاموش می‌کنه."}</p>
-    <div class="chips">${WEATHER_EFFECTS.map(([id,ic,fa,enName])=>opt(`onclick="setWeatherEffect('${id}')"`,`${ic} ${en?enName:fa}`,manualWeatherEffect()===id)).join("")}</div>
-    <div class="chips">${[["low",en?"Light":"کم"],["normal",en?"Normal":"معمولی"],["high",en?"Heavy":"زیاد"]].map(([k,t])=>opt(`onclick="setSnowLevel('${k}')"`,`🌦️ ${t}`,snowLevel()===k)).join("")}
-    <button type="button" class="miniBtn gold" onclick="previewSnow()">▶️ ${en?"Preview effect":"تست افکت"}</button></div>`)}
  ${setItem("feedback","💬",en?"Player feedback":"نظرخواهی از بازیکن‌ها",feedbackSummaryValue(),feedbackPanelHTML(en))}
  ${setItem("about","ℹ️",t.about,"",
    `<p class="muted small"><b>Pubg console</b> · Console / PC<br>${en?"Friendly PUBG tournaments for Iran's console and PC community. No prizes — just for fun and ranking.":"تورنمنت دوستانه پابجی برای جامعه کنسول و PC ایران. بدون جایزه — فقط برای تفریح و رتبه."}</p>
@@ -2617,434 +2608,14 @@ async function loadServerStatus(force){
 
 
 
-/* ===== 272) Lobby weather effects (افکت‌های لابی, owner 2026-12-29) =====
-   Snow, rain, thunder, tornado, rainbow, sunny, autumn leaves,
-   blossom and moon over the lobby (Home + chat/lobby views), drawn
-   on a click-through canvas under the bottom menu/panels. The player
-   picks the effect + intensity in Settings -> 🌦️ افکت لابی (saved
-   on the phone; default OFF — owner 2026-12-29: no snow/weather on
-   the site unless the player themselves allows it).
-   GPS mode (off until the player taps allow) overrides with the real
-   weather at the player's own location; an explicitly picked manual
-   effect is the only other way an effect plays.
-   Pauses when the tab is hidden; prefers-reduced-motion gets a still
-   frame (and no lightning flash). Pure canvas, no downloads. */
-const WEATHER_EFFECTS=[
- ["snow","❄️","برف","Snow"],["rain","🌧️","باران","Rain"],
- ["thunder","⛈️","رعدوبرق","Thunder"],["tornado","🌪️","گردباد","Tornado"],
- ["rainbow","🌈","رنگین‌کمان","Rainbow"],["sunny","☀️","آفتابی","Sunny"],
- ["autumn","🍂","پاییزی","Autumn"],["blossom","🌸","شکوفه","Blossom"],
- ["moon","🌙","ماه","Moon"],["daynight","🌗","چرخه روز و شب","Day & night"],
- ["off","🚫","خاموش","Off"]];
-function manualWeatherEffect(){
- try{/* v90 one-time reset: before this, snow played by default and
-     the preview button stored snow permanently, so a stored effect
-     is not proof the player chose it. Clear it once; from now on a
-     stored manual effect only exists if the player picks it. */
-  if(!localStorage.getItem("pubg-weather-permission-v90")){
-   localStorage.setItem("pubg-weather-permission-v90","1");
-   localStorage.removeItem("pubg-set-weather");
-   localStorage.removeItem("pubg-set-snow")}
-  const v=localStorage.getItem("pubg-set-weather");
-  if(WEATHER_EFFECTS.some(e=>e[0]===v))return v;
-  return"off"}
- catch(e){return"off"}}
-/* ===== GPS real weather (owner 2026-12-29): each player's lobby
-   effect follows the real weather where that player is, via the
-   phone GPS with their permission. Free Open-Meteo API, no key.
-   Coordinates are rounded to ~1km, sent only to Open-Meteo, never
-   stored on the site/backend or shown to other players; only the
-   resulting effect+temperature are cached on this phone (30 min).
-   Fallback: GPS off / permission denied / API failure -> NO effect,
-   unless the player explicitly picked a manual effect. Picking one
-   turns GPS weather off (like the auto day/night theme). No surprise
-   permission prompt on load: we only fetch silently when permission
-   was already granted; the prompt comes from the Settings switch /
-   button tap. */
-let gpsWx={effect:"",temp:null,label:"",at:0,state:"idle",granted:false,busy:false};
-function gpsWeatherOn(){try{return localStorage.getItem("pubg-set-weather-gps")==="1"}catch(e){return false}}
-function gpsWeatherActive(){return gpsWeatherOn()&&!!gpsWx.effect
- &&Date.now()-gpsWx.at<45*60*1000}
-function weatherEffect(){if(typeof snow!=="undefined"&&snow.previewEffect&&Date.now()<snow.previewUntil)return snow.previewEffect;
- return gpsWeatherActive()?gpsWx.effect:manualWeatherEffect()}
-function gpsWeatherStatusText(en){
- const manual=manualWeatherEffect()!=="off";
- if(!gpsWeatherOn())return manual
-  ?(en?"GPS weather is off — your manual effect is playing.":"آب‌وهوای GPS خاموشه؛ افکت دستی‌ای که خودت انتخاب کردی پخش می‌شه.")
-  :(en?"GPS weather is off — no weather on screen.":"آب‌وهوای GPS خاموشه؛ هیچ آب‌وهوایی روی صفحه نیست.");
- if(gpsWx.busy)return en?"Getting your location & weather…":"دارم مکان و آب‌وهوات رو می‌گیرم…";
- if(gpsWeatherActive())return (en?"Your weather now: ":"آب‌وهوای الانِ جای تو: ")
-  +(gpsWx.label||weatherLabel(gpsWx.effect))
-  +(gpsWx.temp!=null?" · "+Math.round(gpsWx.temp)+"°":"")
-  +" — "+weatherLabel(gpsWx.effect);
- if(gpsWx.state==="denied")return en?"Location permission denied — no weather plays. Allow location for this site in your browser settings, then tap the GPS button.":"اجازه‌ی مکان داده نشد؛ هیچ آب‌وهوایی پخش نمی‌شه. توی تنظیمات مرورگر برای این سایت اجازه‌ی مکان رو بده، بعد دکمه‌ی GPS رو بزن.";
- if(gpsWx.state==="unavailable")return en?"GPS is unavailable on this device/browser — no weather plays.":"GPS روی این گوشی/مرورگر در دسترس نیست؛ هیچ آب‌وهوایی پخش نمی‌شه.";
- if(gpsWx.state==="error")return en?"Weather could not load (weak internet?) — no weather plays; it retries by itself.":"آب‌وهوا لود نشد (اینترنت ضعیف؟)؛ هیچ آب‌وهوایی پخش نمی‌شه و خودش دوباره تلاش می‌کنه.";
- return en?"Tap “Allow GPS” once and the lobby will match your real weather. Until you allow it, no weather plays.":"یه بار «گرفتن دسترسی GPS» رو بزن تا لابی بشه آب‌وهوای واقعی جای تو؛ تا اجازه ندی هیچ آب‌وهوایی پخش نمی‌شه."}
-function gpsWxSaveCache(){try{localStorage.setItem("pubg-gps-weather",JSON.stringify(
- {effect:gpsWx.effect,temp:gpsWx.temp,label:gpsWx.label,at:gpsWx.at}))}catch(e){}}
-function gpsWxLoadCache(){try{const d=JSON.parse(localStorage.getItem("pubg-gps-weather")||"null");
- if(d&&WEATHER_EFFECTS.some(e=>e[0]===d.effect)&&Date.now()-d.at<45*60*1000){
-  gpsWx.effect=d.effect;gpsWx.temp=d.temp;gpsWx.label=d.label||"";gpsWx.at=d.at}}catch(e){}}
-function gpsWxApply(){snow.previewEffect="";snow.previewUntil=Date.now()+8000;
- if(snow.canvas)snowMakeFlakes();syncSnowLobby();
- const el=document.getElementById("gpsWeatherStatus");
- if(el)el.textContent="📍 "+gpsWeatherStatusText(langPref()==="en")}
-function gpsWxMap(code,isDay,temp,wind){
- const fa=langPref()!=="en";
- const L=(f,e)=>fa?f:e;
- if([95,96,99].includes(code))return["thunder",L("رعدوبرق","Thunderstorm")];
- if([71,73,75,77,85,86].includes(code))return["snow",L("برف","Snow")];
- if([51,53,55,56,57].includes(code))return["rain",L("نم‌نم باران","Drizzle")];
- if([61,63,65,66,67,80,81,82].includes(code))return["rain",L("باران","Rain")];
- if(wind>=60)return["tornado",L("باد خیلی شدید","Very strong wind")];
- if([45,48].includes(code))return[isDay?"autumn":"moon",L("مه","Fog")];
- if(code===3)return["daynight",L("ابری","Overcast")];
- if(wind>=35)return["autumn",L("باد شدید","Strong wind")];
- if(code===2)return[isDay?"sunny":"moon",L("کمی ابری","Partly cloudy")];
- return[isDay?"sunny":"moon",isDay?L("صاف و آفتابی","Clear & sunny"):L("شب صاف","Clear night")]}
-async function gpsWxFetch(lat,lon){
- const url="https://api.open-meteo.com/v1/forecast?latitude="+lat.toFixed(2)
-  +"&longitude="+lon.toFixed(2)
-  +"&current=temperature_2m,weather_code,wind_speed_10m,is_day&timezone=auto";
- const ctl=("AbortController" in window)?new AbortController():null;
- const timer=ctl?setTimeout(()=>ctl.abort(),9000):0;
- try{const r=await fetch(url,ctl?{signal:ctl.signal}:{});
-  if(!r.ok)throw new Error("wx "+r.status);
-  const d=await r.json(),c=d&&d.current;
-  if(!c||c.weather_code==null)throw new Error("wx empty");
-  const[effect,label]=gpsWxMap(Number(c.weather_code),Number(c.is_day)===1,
-   Number(c.temperature_2m),Number(c.wind_speed_10m)||0);
-  gpsWx.effect=effect;gpsWx.label=label;
-  gpsWx.temp=Number.isFinite(Number(c.temperature_2m))?Number(c.temperature_2m):null;
-  gpsWx.at=Date.now();gpsWx.state="ok";gpsWxSaveCache();gpsWxApply();
-  return true}
- catch(e){gpsWx.state="error";gpsWxApply();return false}
- finally{if(timer)clearTimeout(timer)}}
-function requestGpsWeather(fromTap){
- if(!gpsWeatherOn()&&fromTap){try{localStorage.setItem("pubg-set-weather-gps","1")}catch(e){}}
- if(!("geolocation" in navigator)){gpsWx.state="unavailable";gpsWxApply();
-  if(fromTap){render();toast("📍 GPS روی این مرورگر نیست؛ آب‌وهوایی پخش نمی‌شه")}return}
- if(gpsWx.busy)return;gpsWx.busy=true;gpsWxApply();
- navigator.geolocation.getCurrentPosition(async pos=>{
-   gpsWx.granted=true;gpsWx.busy=false;
-   const ok=await gpsWxFetch(pos.coords.latitude,pos.coords.longitude);
-   if(fromTap){render();
-    toast(ok?("📍 "+gpsWeatherStatusText(langPref()==="en"))
-      :"📍 آب‌وهوا لود نشد؛ آب‌وهوایی پخش نمی‌شه")}},
-  err=>{gpsWx.busy=false;
-   gpsWx.state=(err&&err.code===1)?"denied":"unavailable";gpsWxApply();
-   if(fromTap){render();
-    toast(gpsWx.state==="denied"
-     ?"📍 اجازه‌ی مکان داده نشد؛ آب‌وهوایی پخش نمی‌شه"
-     :"📍 GPS پیدا نشد؛ آب‌وهوایی پخش نمی‌شه")}},
-  {enableHighAccuracy:false,timeout:12000,maximumAge:10*60*1000})}
-function setGpsWeather(btn){
- const on=!gpsWeatherOn();
- try{localStorage.setItem("pubg-set-weather-gps",on?"1":"0")}catch(e){}
- if(btn){btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on))}
- if(on){toast("📍 آب‌وهوای GPS روشن شد");requestGpsWeather(true)}
- else{gpsWxApply();render();toast("📍 آب‌وهوای GPS خاموش شد")}}
-let gpsWxInitDone=false;
-function initGpsWeather(){
- if(gpsWxInitDone)return;gpsWxInitDone=true;gpsWxLoadCache();
- if(!gpsWeatherOn())return;
- /* Silent refresh only when permission was already granted —
-    never a surprise prompt on page load. */
- if(navigator.permissions&&navigator.permissions.query){
-  navigator.permissions.query({name:"geolocation"}).then(st=>{
-   if(st.state==="granted"){gpsWx.granted=true;
-    if(!gpsWeatherActive())requestGpsWeather(false)}
-   else if(st.state==="denied")gpsWx.state="denied";
-   st.onchange=()=>{if(st.state==="granted"&&gpsWeatherOn()){
-     gpsWx.granted=true;requestGpsWeather(false)}}}).catch(()=>{})}
- setInterval(()=>{if(gpsWeatherOn()&&gpsWx.granted&&!document.hidden
-   &&Date.now()-gpsWx.at>30*60*1000)requestGpsWeather(false)},5*60*1000);
- document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden&&gpsWeatherOn()&&gpsWx.granted
-   &&Date.now()-gpsWx.at>30*60*1000)requestGpsWeather(false)})}
-function weatherLabel(id){const e=WEATHER_EFFECTS.find(x=>x[0]===id)
- ||WEATHER_EFFECTS[0];return e[1]+" "+(langPref()==="en"?e[3]:e[2])}
-let snow={canvas:null,ctx:null,raf:0,flakes:[],w:0,h:0,previewUntil:0,
- resizeBound:false,effect:"",boltAt:0,boltX:0};
-function snowOn(){return weatherEffect()!=="off"}
-function snowLevel(){try{const v=localStorage.getItem("pubg-set-snow-level");
- return["low","normal","high"].includes(v)?v:"normal"}catch(e){return"normal"}}
-function weatherCount(effect){
- const base={low:35,normal:70,high:120}[snowLevel()];
- const mul={rain:2.2,thunder:2,tornado:1.4,rainbow:.35,sunny:.4,
-  autumn:.8,blossom:.8,moon:.5,daynight:.5}[effect]||1;
- return Math.max(8,Math.round(base*mul*(qualityPref()==="low"?.55:1)))}
-function snowWanted(){return snowOn()&&(view==="home"||view==="chat"
- ||view==="squadchat"||Date.now()<snow.previewUntil)}
-function snowMakeFlakes(){
- const effect=weatherEffect(),n=weatherCount(effect);
- snow.effect=effect;
- snow.flakes=Array.from({length:n},()=>({
-  x:Math.random()*snow.w,y:Math.random()*snow.h,
-  r:1+Math.random()*2.6,vy:.35+Math.random()*1.05,
-  ph:Math.random()*Math.PI*2,sw:.25+Math.random()*.8,
-  rot:Math.random()*Math.PI*2,vr:(Math.random()-.5)*.05,
-  hue:Math.random(),glyph:Math.random()<.07}))}
-function snowResize(){
- if(!snow.canvas)return;
- const dpr=Math.min(1.5,window.devicePixelRatio||1);
- snow.w=Math.min(430,window.innerWidth);snow.h=window.innerHeight;
- snow.canvas.width=snow.w*dpr;snow.canvas.height=snow.h*dpr;
- snow.canvas.style.width=snow.w+"px";snow.canvas.style.height=snow.h+"px";
- snow.ctx.setTransform(dpr,0,0,dpr,0,0);
- if(!snow.flakes.length)snowMakeFlakes()}
-function weatherCloud(c,x,y,s,col){
- c.fillStyle=col;c.beginPath();
- c.arc(x,y,22*s,0,Math.PI*2);c.arc(x+26*s,y+3*s,17*s,0,Math.PI*2);
- c.arc(x-26*s,y+4*s,16*s,0,Math.PI*2);c.arc(x+2*s,y+9*s,19*s,0,Math.PI*2);
- c.fill()}
-function weatherPetal(c,x,y,r,rot,col){
- c.save();c.translate(x,y);c.rotate(rot);c.fillStyle=col;
- c.beginPath();c.moveTo(0,-r);
- c.quadraticCurveTo(r*.9,-r*.2,0,r);
- c.quadraticCurveTo(-r*.9,-r*.2,0,-r);c.fill();c.restore()}
-function drawSun3D(c,sx,sy,r,t,alpha){
- c.save();c.globalAlpha=alpha;
- const glow=c.createRadialGradient(sx,sy,r*.3,sx,sy,r*4.6);
- glow.addColorStop(0,"rgba(253,224,71,.55)");
- glow.addColorStop(1,"rgba(253,224,71,0)");
- c.fillStyle=glow;c.fillRect(sx-r*4.6,sy-r*4.6,r*9.2,r*9.2);
- c.strokeStyle="rgba(245,158,11,.9)";c.lineCap="round";
- for(let i=0;i<12;i++){const a=t/5000+i*Math.PI/6;
-  const len=r*(1.45+.18*Math.sin(t/420+i*1.7));
-  c.lineWidth=r*.14;c.beginPath();
-  c.moveTo(sx+Math.cos(a)*r*1.18,sy+Math.sin(a)*r*1.18);
-  c.lineTo(sx+Math.cos(a)*len,sy+Math.sin(a)*len);c.stroke()}
- const body=c.createRadialGradient(sx-r*.38,sy-r*.42,r*.15,sx,sy,r*1.05);
- body.addColorStop(0,"#fff7cc");body.addColorStop(.55,"#fde047");
- body.addColorStop(1,"#f59e0b");
- c.beginPath();c.arc(sx,sy,r,0,Math.PI*2);
- c.fillStyle=body;c.fill();
- c.strokeStyle="#d97706";c.lineWidth=2;c.stroke();
- c.beginPath();c.ellipse(sx-r*.34,sy-r*.42,r*.34,r*.2,-.6,0,Math.PI*2);
- c.fillStyle="rgba(255,255,255,.65)";c.fill();
- c.restore()}
-function drawMoon3D(c,mx,my,r,t,alpha){
- c.save();c.globalAlpha=alpha;
- const glow=c.createRadialGradient(mx,my,r*.3,mx,my,r*3.6);
- glow.addColorStop(0,"rgba(254,249,195,.5)");
- glow.addColorStop(1,"rgba(254,249,195,0)");
- c.fillStyle=glow;c.fillRect(mx-r*3.6,my-r*3.6,r*7.2,r*7.2);
- const body=c.createRadialGradient(mx-r*.4,my-r*.45,r*.15,mx,my,r*1.05);
- body.addColorStop(0,"#fffef0");body.addColorStop(.6,"#fef9c3");
- body.addColorStop(1,"#e7d98a");
- c.beginPath();c.arc(mx,my,r,0,Math.PI*2);
- c.fillStyle=body;c.fill();
- /* craters for the 3D surface */
- for(const[dx,dy,cr]of[[-.42,-.18,.17],[-.18,.34,.13],[-.58,.28,.1],[-.05,-.48,.09]]){
-  c.beginPath();c.arc(mx+dx*r,my+dy*r,cr*r,0,Math.PI*2);
-  c.fillStyle="rgba(202,184,110,.55)";c.fill();
-  c.beginPath();c.arc(mx+dx*r-cr*r*.3,my+dy*r-cr*r*.3,cr*r*.7,0,Math.PI*2);
-  c.fillStyle="rgba(255,255,240,.5)";c.fill()}
- /* shadow bite -> crescent, slowly breathing */
- const bite=.52+.1*Math.sin(t/6000);
- c.beginPath();c.arc(mx+r*bite,my-r*.28,r*.88,0,Math.PI*2);
- c.fillStyle="rgba(30,41,82,.94)";c.fill();
- c.restore()}
-function snowDraw(t){
- const c=snow.ctx;if(!c)return;
- const W=snow.w,H=snow.h,effect=snow.effect||weatherEffect();
- c.clearRect(0,0,W,H);
- if(effect==="snow"){
-  const g=c.createLinearGradient(0,H-46,0,H);
-  g.addColorStop(0,"rgba(224,242,254,0)");
-  g.addColorStop(1,"rgba(224,242,254,.55)");
-  c.fillStyle=g;c.beginPath();c.moveTo(0,H);
-  for(let x=0;x<=W;x+=24)c.lineTo(x,H-16-Math.sin(x/58)*7-Math.cos(x/31)*4);
-  c.lineTo(W,H);c.closePath();c.fill();
-  for(const f of snow.flakes){
-   const x=f.x+Math.sin(t/1400+f.ph)*14*f.sw;
-   if(f.glyph){c.font=(f.r*6)+"px sans-serif";
-    c.fillStyle="rgba(125,211,252,.85)";c.fillText("❄",x,f.y)}
-   else{c.beginPath();c.arc(x,f.y,f.r,0,Math.PI*2);
-    c.fillStyle="rgba(240,249,255,.92)";c.fill();
-    c.strokeStyle="rgba(2,132,199,.28)";c.lineWidth=.6;c.stroke()}}
-  return}
- if(effect==="rain"||effect==="thunder"){
-  weatherCloud(c,W*.28,34,1.15,effect==="thunder"
-   ?"rgba(71,85,105,.75)":"rgba(148,163,184,.65)");
-  weatherCloud(c,W*.74,26,.95,effect==="thunder"
-   ?"rgba(51,65,85,.75)":"rgba(148,163,184,.55)");
-  c.strokeStyle=effect==="thunder"
-   ?"rgba(125,211,252,.75)":"rgba(56,189,248,.65)";
-  c.lineWidth=1.4;c.beginPath();
-  for(const f of snow.flakes){
-   c.moveTo(f.x,f.y);c.lineTo(f.x-3,f.y+11+f.r*3)}
-  c.stroke();
-  if(effect==="thunder"){
-   /* one soft flash + bolt every few seconds, never strobing */
-   if(t>snow.boltAt){snow.boltAt=t+3800+Math.random()*3600;
-    snow.boltX=W*(.25+Math.random()*.5)}
-   const since=snow.boltAt-t;
-   if(since>3400){const a=Math.min(.28,(since-3400)/900);
-    c.fillStyle="rgba(254,249,195,"+a+")";c.fillRect(0,0,W,H);
-    c.strokeStyle="rgba(250,204,21,.95)";c.lineWidth=3;
-    c.beginPath();let x=snow.boltX,y=44;c.moveTo(x,y);
-    for(let i=0;i<6;i++){x+=(i%2?-16:20);y+=34;c.lineTo(x,y)}
-    c.stroke()}}
-  return}
- if(effect==="tornado"){
-  const cx=W/2+Math.sin(t/2600)*W*.22,top=54,bot=H-70;
-  for(let i=0;i<26;i++){const p=i/25,y=top+(bot-top)*p;
-   const rx=14+Math.pow(1-p,1.6)*95,off=Math.sin(t/240+p*9)*rx*.32;
-   c.beginPath();
-   c.ellipse(cx+off,y,rx,7+p*5,0,0,Math.PI*2);
-   c.strokeStyle="rgba(148,163,184,"+(.16+p*.3)+")";
-   c.lineWidth=5;c.stroke()}
-  for(const f of snow.flakes){
-   const p=(f.hue+t/9000)%1,y=top+(bot-top)*p;
-   const rx=(14+Math.pow(1-p,1.6)*95)*1.25;
-   const a=f.ph+t/300*(1.6-p);
-   const x=cx+Math.cos(a)*rx;
-   weatherPetal(c,x,y,3+f.r*2,a,
-    f.hue<.5?"rgba(217,119,6,.8)":"rgba(100,116,139,.8)")}
-  return}
- if(effect==="rainbow"){
-  const cols=["#ef4444","#f97316","#facc15","#22c55e","#38bdf8","#818cf8"];
-  c.lineWidth=11;
-  cols.forEach((col,i)=>{c.beginPath();
-   c.strokeStyle=col+"cc";
-   c.arc(W/2,H*.42,W*.52-i*12,Math.PI,Math.PI*2);c.stroke()});
-  weatherCloud(c,W*.12,H*.42,1,"rgba(255,255,255,.9)");
-  weatherCloud(c,W*.88,H*.42,1,"rgba(255,255,255,.9)");
-  for(const f of snow.flakes){
-   const tw=.35+.65*Math.abs(Math.sin(t/700+f.ph));
-   c.font=(9+f.r*4)+"px sans-serif";
-   c.fillStyle="rgba(250,204,21,"+tw+")";
-   c.fillText("✦",f.x,f.y)}
-  return}
- if(effect==="sunny"){
-  const sx=W-70+Math.sin(t/9000)*16,sy=76+Math.cos(t/9000)*10;
-  drawSun3D(c,sx,sy,32,t,1);
-  weatherCloud(c,(W*.22+t/110)%(W+120)-60,52,.9,"rgba(255,255,255,.9)");
-  weatherCloud(c,(W*.55+t/150)%(W+120)-60,34,.65,"rgba(255,255,255,.8)");
-  for(const f of snow.flakes){
-   const tw=.25+.6*Math.abs(Math.sin(t/800+f.ph));
-   c.beginPath();c.arc(f.x,f.y,f.r*.8,0,Math.PI*2);
-   c.fillStyle="rgba(251,191,36,"+tw+")";c.fill()}
-  return}
- if(effect==="moon"){
-  const g=c.createLinearGradient(0,0,0,H*.7);
-  g.addColorStop(0,"rgba(15,23,64,.34)");g.addColorStop(1,"rgba(15,23,64,0)");
-  c.fillStyle=g;c.fillRect(0,0,W,H*.7);
-  for(const f of snow.flakes){
-   const tw=.3+.7*Math.abs(Math.sin(t/650+f.ph));
-   c.font=(7+f.r*3.4)+"px sans-serif";
-   c.fillStyle="rgba(254,249,195,"+tw+")";
-   c.fillText(f.glyph?"✦":"·",f.x,f.y)}
-  const mx=W-72+Math.sin(t/11000)*14,my=82+Math.cos(t/11000)*9;
-  drawMoon3D(c,mx,my,34,t,1);
-  weatherCloud(c,W*.24,H*.3,.8,"rgba(71,85,105,.45)");
-  return}
- if(effect==="daynight"){
-  /* 3D-animated day/night cycle: sun and moon orbit one arc,
-     sky tint + stars cross-fade, sunrise/sunset horizon glow. */
-  const cycle=60000,ph=(t%cycle)/cycle; /* 0 dawn .25 noon .5 dusk .75 midnight */
-  const sunA=Math.PI*(ph*2); /* sun above horizon first half */
-  const sx=W/2-Math.cos(sunA)*W*.42,sy=H*.44-Math.sin(sunA)*H*.34;
-  const moonA=sunA+Math.PI;
-  const mx=W/2-Math.cos(moonA)*W*.42,my=H*.44-Math.sin(moonA)*H*.34;
-  const day=Math.max(0,Math.sin(sunA)),night=Math.max(0,-Math.sin(sunA));
-  const sky=c.createLinearGradient(0,0,0,H*.75);
-  sky.addColorStop(0,"rgba(15,23,64,"+(night*.42)+")");
-  sky.addColorStop(.55,"rgba(249,115,22,"+((1-Math.abs(Math.sin(sunA)))*.20)+")");
-  sky.addColorStop(1,"rgba(253,224,71,"+(day*.10)+")");
-  c.fillStyle=sky;c.fillRect(0,0,W,H*.75);
-  for(const f of snow.flakes){
-   const tw=night*(.3+.7*Math.abs(Math.sin(t/650+f.ph)));
-   if(tw<=.02)continue;
-   c.font=(7+f.r*3.4)+"px sans-serif";
-   c.fillStyle="rgba(254,249,195,"+tw+")";
-   c.fillText(f.glyph?"✦":"·",f.x,f.y)}
-  weatherCloud(c,(W*.2+t/90)%(W+120)-60,52,.9,
-   "rgba(255,255,255,"+(.35+day*.55)+")");
-  weatherCloud(c,(W*.62+t/130)%(W+120)-60,34,.65,
-   "rgba(255,255,255,"+(.3+day*.5)+")");
-  if(Math.sin(sunA)>-.25)drawSun3D(c,sx,sy,30,t,Math.max(.25,day));
-  if(Math.sin(moonA)>-.25)drawMoon3D(c,mx,my,27,t,Math.max(.3,night));
-  return}
- /* autumn leaves / blossom petals */
- const cols=effect==="autumn"
-  ?["rgba(217,119,6,.88)","rgba(220,38,38,.82)","rgba(202,138,4,.88)","rgba(154,52,18,.85)"]
-  :["rgba(249,168,212,.92)","rgba(244,114,182,.85)","rgba(251,207,232,.95)","rgba(253,242,248,.95)"];
- for(const f of snow.flakes){
-  const x=f.x+Math.sin(t/1100+f.ph)*22*f.sw;
-  weatherPetal(c,x,f.y,5+f.r*2.6,f.rot,
-   cols[Math.floor(f.hue*cols.length)%cols.length])}}
-function snowStep(t){
- if(!snowWanted()||document.hidden){stopSnowLobby();return}
- if(snow.effect!==weatherEffect())snowMakeFlakes();
- snowDraw(t);
- const effect=snow.effect;
- for(const f of snow.flakes){
-  if(effect==="rain"||effect==="thunder"){
-   f.y+=9+f.vy*7;f.x-=1.6;
-   if(f.y>snow.h+14){f.y=-14;f.x=Math.random()*(snow.w+60)}}
-  else if(effect==="tornado"||effect==="rainbow"){
-   f.y+=Math.sin(t/900+f.ph)*.12}
-  else if(effect==="sunny"||effect==="moon"||effect==="daynight"){
-   f.y-=.12+f.vy*.16;f.x+=Math.sin(t/1600+f.ph)*.15;
-   if(f.y<-8){f.y=snow.h+8;f.x=Math.random()*snow.w}}
-  else{f.y+=f.vy*(effect==="autumn"?.85:.6);
-   f.x+=Math.sin(t/1500+f.ph)*.35;f.rot+=f.vr;
-   if(f.y>snow.h+12){f.y=-12;f.x=Math.random()*snow.w}}
-  if(f.x>snow.w+12)f.x=-12;else if(f.x<-12)f.x=snow.w+12}
- snow.raf=requestAnimationFrame(snowStep)}
-function startSnowLobby(){
- if(snow.canvas)return true;
- try{
-  const cv=document.createElement("canvas");
-  cv.id="snowLobby";cv.setAttribute("aria-hidden","true");
-  document.body.appendChild(cv);
-  snow.canvas=cv;snow.ctx=cv.getContext("2d");
-  if(!snow.ctx){cv.remove();snow.canvas=null;return false}
-  snowResize();snowMakeFlakes();
-  if(!snow.resizeBound){snow.resizeBound=true;
-   addEventListener("resize",()=>{if(snow.canvas)snowResize()});
-   document.addEventListener("visibilitychange",()=>{
-    if(!document.hidden)syncSnowLobby()})}
-  const reduced=window.matchMedia
-   &&matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(reduced){snow.boltAt=0;snowDraw(0)} /* still frame, no flash */
-  else snow.raf=requestAnimationFrame(snowStep);
-  return true}catch(e){console.warn("lobby weather",e);return false}}
-function stopSnowLobby(){
- if(snow.raf)cancelAnimationFrame(snow.raf);snow.raf=0;
- if(snow.canvas)snow.canvas.remove();
- snow.canvas=null;snow.ctx=null;snow.flakes=[];snow.effect=""}
-function syncSnowLobby(){
- if(snowWanted()&&!document.hidden)startSnowLobby();
- else stopSnowLobby()}
-function setWeatherEffect(id){
- if(!WEATHER_EFFECTS.some(e=>e[0]===id))return;
- try{localStorage.setItem("pubg-set-weather",id);
-  localStorage.setItem("pubg-set-snow",id==="off"?"0":"1");
-  /* Manual pick = GPS weather off, this effect is what plays. */
-  localStorage.setItem("pubg-set-weather-gps","0")}catch(e){}
- snow.previewEffect="";snow.previewUntil=Date.now()+8000;
- if(id==="off")stopSnowLobby();
- else{if(snow.canvas)snowMakeFlakes();syncSnowLobby()}
- render();
- toast(id==="off"?"🚫 افکت لابی خاموش شد"
-  :weatherLabel(id)+" — افکت لابی")}
-function setSnow(btn){setWeatherEffect(snowOn()?"off":"snow")}
-function setSnowLevel(level){
- if(!["low","normal","high"].includes(level))return;
- try{localStorage.setItem("pubg-set-snow-level",level)}catch(e){}
- snow.previewUntil=Date.now()+8000;
- if(snow.canvas)snowMakeFlakes();syncSnowLobby();render()}
-function previewSnow(){snow.previewUntil=Date.now()+8000;
- /* Preview only: never store/turn on an effect the player did not
-    pick. With everything off, snow shows for these 8 seconds only. */
- snow.previewEffect=snowOn()?"":"snow";
- if(snow.canvas)snowMakeFlakes();
- syncSnowLobby();toast(weatherLabel(weatherEffect())+" — تست ۸ ثانیه‌ای")}
+/* ===== v97: weather removed from the site (owner 2026-12-29) =====
+   No lobby weather effects, no GPS weather, no weather settings.
+   Clear the old on-phone weather preferences once so nothing from the
+   removed feature lingers. */
+try{["pubg-set-weather","pubg-set-weather-gps","pubg-gps-weather",
+ "pubg-set-snow","pubg-set-snow-level","pubg-weather-permission-v90"]
+ .forEach(k=>localStorage.removeItem(k));
+ const oldWx=document.getElementById("snowLobby");if(oldWx)oldWx.remove()}catch(e){}
 
 
 /* ===== 257) Live status (وضعیت زنده, owner picked 2026-12-29) =====
@@ -4176,7 +3747,12 @@ async function deletePlayerFeedback(){
    edits/deletes only his own row per kind. Until the SQL runs, the
    entry stays on the player's phone and a note reaches the manager
    through support, honestly labelled. No prizes anywhere. */
-const OM_RANKS=["برنز · Bronze","سیلور · Silver","گلد · Gold","پلاتینیوم · Platinum","دایموند · Diamond","کریستال · Crystal","مستر · Master","گرندمستر · Grandmaster"];
+/* v96 rank ladder exactly as owner listed 2026-12-29, low to high:
+   برونز، سیلور، گلد، پلات، کرستال، دایمند، مستر، سروابور */
+const OM_RANKS=["برونز · Bronze","سیلور · Silver","گلد · Gold","پلات · Platinum","کرستال · Crystal","دایمند · Diamond","مستر · Master","سروابور · Survivor"];
+const OM_RANK_OLD={"برنز · Bronze":OM_RANKS[0],"پلاتینیوم · Platinum":OM_RANKS[3],"کریستال · Crystal":OM_RANKS[4],"دایموند · Diamond":OM_RANKS[5],"گرندمستر · Grandmaster":OM_RANKS[7]};
+function omRankName(r){return OM_RANK_OLD[r]||r||""}
+function omRankLadderHTML(){return `<div class="omLadder" aria-label="ترتیب رنک‌ها از اول تا آخر">${OM_RANKS.map((r,i)=>`<span class="omRankChip${i===OM_RANKS.length-1?" top":""}"><b>${i+1}</b>${i===OM_RANKS.length-1?"👑 ":""}${r}</span>${i<OM_RANKS.length-1?'<span class="omRankArrow" aria-hidden="true">‹</span>':""}`).join("")}</div><p class="muted small omLadderNote">رنک اول <b>برونز</b>ه و بالاترین رنک <b>سروابور 👑</b>؛ به همین ترتیب بالا می‌ری.</p>`}
 let omTab="ranked",omRows=null,omLoading=false,omErr="",omSending=false,omPhotoData="";
 function omKindLabel(k){return k==="ranked"?"🏅 Ranked · رنکد":"🎮 Normal · نرمال"}
 function omLocalRows(){try{return JSON.parse(localStorage.getItem("pubgOwnMatches")||"[]")}catch(e){return[]}}
@@ -4217,7 +3793,7 @@ function omRowHTML(r,i){
   <span class="rank">${["🥇","🥈","🥉"][i]||i+1}</span>
   <span class="person"><img class="avatar" src="${safeImg(u?.photo||"")}" alt="">
    <span class="personMain" ${u?`onclick="showPlayer('${u.id}')"`:""}><b>${esc(r.display_name||u?.displayName||"بازیکن")}</b>
-   <small>${r.platform_group==="pc"?"🖥️ PC":"🎮 کنسول"}${r.kind==="ranked"&&r.rank_name?" · 🏅 "+esc(r.rank_name):""}${r.kind==="ranked"&&+r.rp?" · "+(+r.rp)+" RP":""}${+r.matches?" · 🎮 "+(+r.matches)+" مچ":""}</small>
+   <small>${r.platform_group==="pc"?"🖥️ PC":"🎮 کنسول"}${r.kind==="ranked"&&r.rank_name?" · 🏅 "+esc(omRankName(r.rank_name)):""}${r.kind==="ranked"&&+r.rp?" · "+(+r.rp)+" RP":""}${+r.matches?" · 🎮 "+(+r.matches)+" مچ":""}</small>
    <small class="omProof">📸 با عکس پروفایل ثبت شده</small></span></span>
   ${photo?`<button type="button" class="omThumbBtn" onclick="omShowPhoto('${r.user_id}','${r.kind}')" aria-label="دیدن عکس پروفایل"><img class="omThumb" src="${esc(photo)}" alt="عکس پروفایل"></button>`:""}
   <span class="omKd"><b>${(+r.kd||0).toFixed(2)}</b><small>KD</small></span></div>`}
@@ -4227,7 +3803,7 @@ function omShowPhoto(userId,kind){
  document.querySelectorAll(".panel.omPanel").forEach(x=>x.remove());
  const d=document.createElement("div");d.className="panel omPanel";
  d.innerHTML=`<h3>📸 عکس پروفایل ${esc(r.display_name||"بازیکن")} · ${omKindLabel(kind)}</h3>
-  <p class="muted small">${kind==="ranked"&&r.rank_name?"🏅 رنک ثبت‌شده: <b>"+esc(r.rank_name)+"</b> · ":""}KD ثبت‌شده: <b>${(+r.kd||0).toFixed(2)}</b> — با عکس مقایسه کن.</p>
+  <p class="muted small">${kind==="ranked"&&r.rank_name?"🏅 رنک ثبت‌شده: <b>"+esc(omRankName(r.rank_name))+"</b> · ":""}KD ثبت‌شده: <b>${(+r.kd||0).toFixed(2)}</b> — با عکس مقایسه کن.</p>
   <img src="${esc(r.photo_url)}" alt="عکس پروفایل" style="width:100%;border-radius:14px">
   <button type="button" class="miniBtn" style="margin-top:10px" onclick="this.parentElement.remove()">بستن</button>`;
  document.body.appendChild(d)}
@@ -4242,9 +3818,9 @@ function omFormHTML(){
   <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
  const mine=omMyRow(omTab);
  return `<section class="card"><h3>📝 ${mine?"به‌روز کردن":"ثبت"} ${omTab==="ranked"?"رنک و KD رنکد":"KD نرمال"} من</h3>
-  ${mine?`<p class="muted small">ثبت فعلی تو: ${omTab==="ranked"&&mine.rank_name?"🏅 <b>"+esc(mine.rank_name)+"</b> · ":""}KD <b>${(+mine.kd||0).toFixed(2)}</b> 📸 — فرم رو دوباره بفرستی، جاش رو می‌گیره.</p>`:""}
+  ${mine?`<p class="muted small">ثبت فعلی تو: ${omTab==="ranked"&&mine.rank_name?"🏅 <b>"+esc(omRankName(mine.rank_name))+"</b> · ":""}KD <b>${(+mine.kd||0).toFixed(2)}</b> 📸 — فرم رو دوباره بفرستی، جاش رو می‌گیره.</p>`:""}
   ${omTab==="ranked"?`<label>🏅 رنک فعلیت</label>
-  <select class="plain" id="omRank">${OM_RANKS.map(r=>`<option ${mine&&mine.rank_name===r?"selected":""}>${r}</option>`).join("")}</select>
+  <select class="plain" id="omRank">${OM_RANKS.map(r=>`<option ${mine&&omRankName(mine.rank_name)===r?"selected":""}>${r}</option>`).join("")}</select>
   <label>امتیاز رنک (RP) — اختیاری</label>
   <input class="plain" id="omRp" type="number" min="0" max="100000" value="${mine&&+mine.rp?+mine.rp:""}" placeholder="مثلاً ۳۲۰۰">`:""}
   <label>🎯 KD ${omTab==="ranked"?"رنکد":"نرمال"}ت</label>
@@ -4267,6 +3843,8 @@ function ownMatchesPage(){
   <h3>🎮 Match · مچ‌های خود پلیرها · Ranked / Normal</h3>
   <p class="muted small">اینجا هر پلیر رنک و KD مچ‌های <b>خودش</b> رو ثبت می‌کنه؛ جدا برای <b>Ranked</b> و <b>Normal</b> و جدا برای کنسول و PC. فقط افتخار، بدون جایزه.</p>
   <p class="omRule">📸 <b>قانون عکس:</b> کسی می‌خواد <b>رنکش</b> ثبت بشه باید از <b>پروفایل رنکدش</b> عکس بفرسته. برای ثبت <b>KD هر دو نوع</b> (Ranked و Normal) هم <b>عکس پروفایل لازمه</b>؛ بدون عکس هیچی ثبت نمی‌شه و عکس کنار اسم هر پلیر دیده می‌شه تا همه بتونن چک کنن.</p>
+  <h4 class="omLadderTitle">🏅 ترتیب رنک‌ها</h4>
+  ${omRankLadderHTML()}
  </section>
  ${platToggle()}
  <div class="seg" role="tablist" aria-label="Ranked یا Normal">
@@ -4353,6 +3931,6 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="ownmatches"?ownMatchesPage():view==="poll"?pollPage():view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
 if(view==="settings"||view==="profile")loadPlayerFeedback();startMatchReminders();
 if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
- if(typeof syncTop==="function")syncTop();initGpsWeather();syncSnowLobby();if(window.__bootAppReady)__bootAppReady()}
+ if(typeof syncTop==="function")syncTop();if(window.__bootAppReady)__bootAppReady()}
 try{render()}catch(e){try{console.error(e)}catch(_){}}finally{if(window.__bootAppReady)__bootAppReady()}try{flushSupport();if(view==="home")loadServerStatus()}catch(e){}
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);

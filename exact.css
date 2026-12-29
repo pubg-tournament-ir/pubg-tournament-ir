@@ -1029,7 +1029,6 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .liveCustom small{color:var(--mut);font-weight:700;font-size:11.5px;line-height:1.6}
 
 /* 272) Snow lobby canvas: above cards, below nav/panels, no taps */
-#snowLobby{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:40;pointer-events:none}
 
 
 /* v86 forgot password + recovery email reminder */
@@ -1091,3 +1090,12 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 
 /* v91 boot sentinel: must stay LAST; index reveals only when applied */
 :root{--exactReady:1}
+
+/* v96 rank ladder: برونز تا سروابور */
+.omLadderTitle{margin:14px 0 8px;font-size:15px}
+.omLadder{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.omRankChip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1.5px solid var(--line);border-radius:999px;background:var(--soft);font-size:12.5px;font-weight:800;line-height:1.6}
+.omRankChip b{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--gold,#f59e0b);color:#fff;font-size:11px;flex:none}
+.omRankChip.top{border-color:var(--gold,#f59e0b);background:linear-gradient(135deg,var(--soft2),var(--soft));box-shadow:0 4px 14px color-mix(in srgb,var(--gold,#f59e0b) 25%,transparent)}
+.omRankArrow{color:var(--accent);font-weight:900}
+.omLadderNote{margin-top:8px;line-height:1.9}
