@@ -32,10 +32,16 @@ function welcomeVisible(now=Date.now()){
 function welcomeNotifs(){const u=me();if(!u||!welcomeVisible())return[];
  return[
  ["🎉 به Pubg tournament Iran خوش اومدی!","اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆\n✨ سایت تازه متولد شد!\nبا کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها و دوستان. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome:"+meId]]}
-/* The bell's auto-accepted-custom message, shared verbatim with the
-   one-time on-screen popup below (owner 2026-12-29). */
+/* One accepted-custom announcement for EVERY signed-in site member
+   (owner 2026-12-29: «یدونه اعلان هم برای اعضای سایت بفرست موقعی که
+   کاستوم قبول شده»), shared verbatim by the bell and the one-time
+   on-screen popup below. The stable id is mode+group+the moment the
+   custom reached 6, so later map/time vote changes update this same
+   notification instead of sending another one. */
+function autoCustomNotifKey(mode,g){return "auto-custom:"+mode+":"+g+":"+(customThresholdAt(mode,g)||"accepted")}
 function autoCustomNotif(mode,g){const p=autoCustomPlan(mode,g);if(!p.accepted)return null;
- return["✅ کاستوم خودکار تأیید شد",`${MODES[mode].name} (${g==="pc"?"PC":"کنسول"}) با ${p.people} نفر به ۶ درخواست رسید و میوز بدون تأیید مدیر قبولش کرد. مپ رأی‌گیری/قرعه‌کشی ${p.map}، تاریخ ${autoPlanDateText(p)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(p.time)}. هم‌کلنی‌ها هم‌تیمی‌ان؛ تیم‌بندی زیر همون کاستوم توی صفحه تورنمنته. بعد از بازی، فقط Amirooo91 و لیدرهای اسکواد عکس نتیجه را بفرستند تا اسکور اضافه شود؛ بقیه بازیکن‌ها عکس را به لیدرشان بدهند.`,"auto-custom:"+mode+":"+g+":"+p.map+":"+p.time+":"+(p.date?p.date.toISOString():"")]}
+ const mine=!!me()&&(db.regs||[]).some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===g);
+ return["📣 کاستوم قبول شد",`${MODES[mode].name} (${g==="pc"?"PC":"کنسول"}) با ${p.people} نفر به ۶ درخواست رسید و خودکار قبول شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${p.map}، تاریخ ${autoPlanDateText(p)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(p.time)}.${mine?" تو توی این کاستوم شرکت کردی؛ آماده باش 🪖":" اگه می‌خوای شرکت کنی، از بخش کاستوم‌ها ثبت‌نام کن 🎮"} هم‌کلنی‌ها هم‌تیمی‌ان؛ تیم‌بندی زیر همون کاستوم توی صفحه تورنمنته. بعد از بازی، فقط Amirooo91 و لیدرهای اسکواد عکس نتیجه را بفرستند تا اسکور اضافه شود؛ بقیه بازیکن‌ها عکس را به لیدرشان بدهند.`,autoCustomNotifKey(mode,g)]}
 function notifs(){const n=welcomeNotifs();
  /* v86: until this player registers a recovery email, keep reminding
     them in the bell (owner: «تا زمانی که کسی ایمیلش رو داخل اکانتش
@@ -48,7 +54,14 @@ function notifs(){const n=welcomeNotifs();
  db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).forEach(r=>n.push(["درخواست عضویت اسکواد",db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن","squad-req:"+r.id]));
  Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{const e=autoCustomNotif(mode,g);if(e)n.push(e)}));
  if(typeof matchReminderNotifs==="function")matchReminderNotifs().forEach(x=>n.push(x));
- Object.entries(db.votes||{}).reduce((a,[,c])=>(a[c]=(a[c]||0)+1,a),{});["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].forEach(c=>{if(pollAutoAccepted(c))n.push(["✅ درخواست کاستوم خودکار تأیید شد",`${c} به ۶ درخواست رسید و خودکار قبول شد؛ مدیر لازم نیست تأییدش کند.`,"poll-auto:"+c])});
+ /* The poll reaching 6 is only a request signal. Once registrations
+    for that mode also reach 6, the single all-member accepted-custom
+    announcement above replaces it, so members never get two
+    notifications for the same accepted custom. */
+ const pollMode={"Deathmatch":"deathmatch","Instate Battle Royale":"instate","Battle Royale":"battle","Sniper":"sniper"};
+ Object.keys(pollMode).forEach(c=>{const mode=pollMode[c];
+  if(pollAutoAccepted(c)&&!["console","pc"].some(g=>customAutoAccepted(mode,g)))
+   n.push(["✅ درخواست کاستوم خودکار تأیید شد",`${c} به ۶ درخواست رسید و خودکار قبول شد؛ مدیر لازم نیست تأییدش کند.`,"poll-auto:"+c])});
  if(!nextAutoCustom()&&db.settings.start)n.push(["زمان تورنمنت",new Date(db.settings.start).toLocaleString("fa-IR"),"tournament:"+db.settings.start]);
  return n}
 /* Seen state is per account and by stable id, so the welcome leaving
@@ -104,45 +117,54 @@ function maybeWelcomePopup(){
   o.innerHTML=`<div class="welcomeCard"><h2>${esc(n[0])}</h2><p style="white-space:pre-line">${esc(n[1])}</p><p class="muted small">🔔 این پیام تا یک روز اول ثبت‌نامت داخل زنگوله هم هست.</p><button type="button" class="btn welcomeClose" onclick="closeWelcomePopup()">بستن</button><p class="welcomeCreators" dir="ltr">Creators:Amirooo91&amp;Sassan4436</p></div>`;
   o.addEventListener("click",e=>{if(e.target===o)closeWelcomePopup()});
   document.body.appendChild(o);o.querySelector(".welcomeClose")?.focus()},600)}
-/* Owner 2026-12-29: «هرکسی که توی کاستوم شرکت کرده بعد از ورود
-   سایت اون پیام داخل اعلان که نوشتی قبول شد کاستوم اون رو یکبار
-   روی صفحه بهش نشون بده» — a player REGISTERED in an accepted
-   custom sees that exact bell message once on screen after entering
-   the site. Seen state is per account in localStorage, keyed by
-   mode+group+the moment the custom reached 6, so map/time vote
-   changes never re-pop it, while a later accepted custom pops once
-   again. Non-participants and guests never see it; the bell copy
-   stays for everyone as before. */
-function myAcceptedCustomNotifs(){if(!me())return[];
+/* Owner 2026-12-29, in two steps: first participants saw the bell
+   message once on screen; then «یدونه اعلان هم برای اعضای سایت
+   بفرست موقعی که کاستوم قبول شده». So EVERY signed-in member now
+   gets that one announcement once on screen after entering the site,
+   participant or not, with a close button. Seen state is per account
+   in localStorage, keyed by mode+group+the moment the custom reached
+   6, so map/time vote changes never re-pop it, while a later accepted
+   custom pops once again. Guests do not get the member announcement.
+   If phone notifications were already allowed and the Settings
+   notification switch is on, the same single announcement also goes
+   to the phone while the site/app is open; permission is never
+   requested automatically. The bell copy stays for everyone. */
+function allAcceptedCustomNotifs(){if(!me())return[];
  const out=[];
  Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{
-  if(!(db.regs||[]).some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===g))return;
   const e=autoCustomNotif(mode,g);if(!e)return;
   out.push({title:e[0],body:e[1],key:"auto-custom-popup:"+mode+":"+g+":"+(customThresholdAt(mode,g)||"accepted")})}));
  return out}
+/* Backwards-compatible name for any older call site. */
+function myAcceptedCustomNotifs(){return allAcceptedCustomNotifs()}
+function customAnnouncementOn(){try{return localStorage.getItem("pubg-set-notif")!=="0"}catch(e){return true}}
+function sendCustomAcceptedPhoneNotif(n){
+ if(!customAnnouncementOn())return;
+ try{if(typeof Notification!=="undefined"&&Notification.permission==="granted")
+  new Notification(n.title,{body:n.body,icon:"art/hero.jpg",tag:n.key})}catch(e){}}
 const customPopupSeenKey=()=>"pubgCustomAcceptedPopupSeen:"+(meId||"guest");
 function customPopupSeen(){try{return new Set(JSON.parse(localStorage.getItem(customPopupSeenKey())||"[]"))}catch(e){return new Set()}}
 let customPopupTimer=0;
 function closeCustomAcceptedPopup(){$("#customAcceptedPopup")?.remove()}
 function maybeCustomAcceptedPopup(){
  if(customPopupTimer||$("#customAcceptedPopup"))return;
- if(!me())return;
+ if(!me()||!customAnnouncementOn())return;
  const seen=customPopupSeen();
- if(!myAcceptedCustomNotifs().some(n=>!seen.has(n.key)))return;
+ if(!allAcceptedCustomNotifs().some(n=>!seen.has(n.key)))return;
  customPopupTimer=setTimeout(()=>{customPopupTimer=0;
   /* Never stack on the welcome popup or an open panel; retry
      shortly instead of marking anything seen. */
   if($("#customAcceptedPopup"))return;
   if($("#welcomePopup")||$("#advPanel")){maybeCustomAcceptedPopupRetry();return}
-  if(!me())return;
+  if(!me()||!customAnnouncementOn())return;
   const seenNow=customPopupSeen();
-  const list=myAcceptedCustomNotifs().filter(n=>!seenNow.has(n.key));
+  const list=allAcceptedCustomNotifs().filter(n=>!seenNow.has(n.key));
   if(!list.length)return;
-  list.forEach(n=>seenNow.add(n.key));
+  list.forEach(n=>{seenNow.add(n.key);sendCustomAcceptedPhoneNotif(n)});
   try{localStorage.setItem(customPopupSeenKey(),JSON.stringify([...seenNow]))}catch(e){}
   const o=document.createElement("div");o.id="customAcceptedPopup";o.className="welcomeOverlay";
   o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",list[0].title);
-  o.innerHTML=`<div class="welcomeCard">${list.map(n=>`<h2>${esc(n.title)}</h2><p style="white-space:pre-line">${esc(n.body)}</p>`).join("")}<p class="muted small">🔔 این پیام داخل زنگوله هم هست.</p><button type="button" class="btn welcomeClose" onclick="closeCustomAcceptedPopup()">بستن</button></div>`;
+  o.innerHTML=`<div class="welcomeCard">${list.map(n=>`<h2>${esc(n.title)}</h2><p style="white-space:pre-line">${esc(n.body)}</p>`).join("")}<p class="muted small">🔔 این اعلان برای همه اعضای سایت فرستاده شده و داخل زنگوله هم هست.</p><button type="button" class="btn welcomeClose" onclick="closeCustomAcceptedPopup()">بستن</button></div>`;
   o.addEventListener("click",e=>{if(e.target===o)closeCustomAcceptedPopup()});
   document.body.appendChild(o);o.querySelector(".welcomeClose")?.focus()},900)}
 function maybeCustomAcceptedPopupRetry(){
