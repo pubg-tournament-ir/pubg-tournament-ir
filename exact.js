@@ -3,10 +3,10 @@
    Backend logic in app.js/advanced.js/spec.js untouched. */
 function heroFor(){}
 const NAV6=[["home","🏠","خانه"],["board","🏆","لیدربورد"],["maps","🎮","کاستوم‌ها"],["friends","👥","دوستان"],["chat","💬","چت"],["settings","⚙️","تنظیمات"]];
-function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board"}[view]||view;
+function nav(){const cur={tour:"maps",modes:"maps",challenges:"home",squads:"friends",squadchat:"chat",players:"board",videos:"home",register:"settings",auth:"settings",profile:"settings",results:"board",ownmatches:"board"}[view]||view;
  const EN={home:"Home",board:"Leaderboard",maps:"Customs",friends:"Friends",chat:"Chat",settings:"Settings"};
  $("#nav").innerHTML=NAV6.map(([v,i,t])=>{const lbl=langPref()==="en"?EN[v]:t;return `<button type="button" data-view="${v}" aria-label="${lbl}" ${cur===v?'aria-current="page"':""} class="${cur===v?"on":""}" onclick="go('${v}')"><span class="ic">${i}</span>${lbl}</button>`}).join("")}
-const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="home")loadServerStatus();if(v==="friends"||v==="settings")loadTeammates()};
+const _goExact=go;go=function(v){if(v==="settings"&&view!=="settings"&&!me())authMode="login";_goExact(v);if(v==="videos")loadPlayerVideos();if(v==="chat")loadGlobalChat();if(v==="squadchat")loadSquadChat();if(v==="home"||v==="tour")loadRoomCodes();if(v==="home")loadServerStatus();if(v==="friends"||v==="settings")loadTeammates();if(v==="ownmatches")loadOwnMatches()};
 function head(t){return `<div class="scrHead"><button type="button" class="back" onclick="go('home')" aria-label="بازگشت">←</button><h2>${t}</h2><span class="sp"></span></div>`}
 function platToggle(){return `<div class="plat" role="group" aria-label="Console / PC">
  <button type="button" class="${platformFilter==="console"?"on":""}" onclick="platformFilter='console';render()">🎮<span>Console<small>Console / PC</small></span></button>
@@ -48,7 +48,7 @@ function home(){const left=3-dailyDoneCount();return `
  <div class="secHead"><h2>🗳️ نظرسنجی: کاستوم بعدی چی باشه؟</h2></div>
  <section class="card">${["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].map(o=>{const vals=Object.values(db.votes),n=vals.filter(x=>x===o).length,pc=vals.length?Math.round(n/vals.length*100):0;
   return `<div class="pollOpt"><div class="row between"><button type="button" class="miniBtn ${me()&&db.votes[meId]===o?"gold":""}" onclick="vote('${o}')">${o}${me()&&db.votes[meId]===o?" ✓":""}</button><span class="small muted">${n} رأی · ${pc}%</span></div><div class="pollBar"><div class="pollFill" style="width:${pc}%"></div></div></div>`}).join("")}</section>
- ${roomCodeHomeHTML()}${leagueMiniHTML()}${bestPlayerWeekHTML(platformFilter)}${bestDuoWeekHTML(platformFilter)}${wallMiniHTML()}${championsMiniHTML()}${chickenCongratsHTML()}${chickenMuseumMiniHTML()}${winningPlayerHTML(platformFilter)}${customInviteHTML()}${teammateEntryHTML()}
+ ${ownMatchesEntryHTML()}${roomCodeHomeHTML()}${leagueMiniHTML()}${bestPlayerWeekHTML(platformFilter)}${bestDuoWeekHTML(platformFilter)}${wallMiniHTML()}${championsMiniHTML()}${chickenCongratsHTML()}${chickenMuseumMiniHTML()}${winningPlayerHTML(platformFilter)}${customInviteHTML()}${teammateEntryHTML()}
  <div class="secHead"><h2>🎬 ویدیوهای بازیکن‌ها · Player Videos</h2><button type="button" onclick="go('videos')">مشاهده همه ‹</button></div>
  <section class="card videoEntry"><p class="muted">ویدیوی گیم‌پلی خودت رو تا <b>۱ دقیقه</b> آپلود کن و دسته‌ش رو انتخاب کن؛ مثلاً <b>Squad Wipe · اسکواد وایپ</b> یا <b>Fun · فان</b>.</p>
  <button type="button" class="goldBtn wide" onclick="go('videos')">🎬 دیدن ویدیوها و آپلود ویدیوی من</button></section>`}
@@ -4117,13 +4117,196 @@ async function deletePlayerFeedback(){
  toast("🗑️ نظرت حذف شد")}
 
 
+/* ===== Own player matches: Ranked / Normal (owner 2026-12-29:
+   «یه بخش جدا درست کن واسه مچ خود پلیرها Ranked / Normal و بگو
+   کسی میخواد رنکش ثبت بشه عکس از پروفایل رنکش بیفته و برای ثبت
+   کیدی هر دو نوع عکس از پروفایل لازمه»).
+   Separate section for each player's OWN in-game stats:
+   - Ranked tab: rank + KD; registering a rank REQUIRES a screenshot
+     of the player's ranked profile.
+   - Normal tab: KD; registering KD for BOTH kinds REQUIRES a
+     profile screenshot. No photo -> nothing is saved (enforced in
+     the form, in submit, and by a DB check constraint).
+   Rows live in player_match_stats (supabase-player-match-stats.sql),
+   public-read so the proof photo is visible to everyone; each player
+   edits/deletes only his own row per kind. Until the SQL runs, the
+   entry stays on the player's phone and a note reaches the manager
+   through support, honestly labelled. No prizes anywhere. */
+const OM_RANKS=["برنز · Bronze","سیلور · Silver","گلد · Gold","پلاتینیوم · Platinum","دایموند · Diamond","کریستال · Crystal","مستر · Master","گرندمستر · Grandmaster"];
+let omTab="ranked",omRows=null,omLoading=false,omErr="",omSending=false,omPhotoData="";
+function omKindLabel(k){return k==="ranked"?"🏅 Ranked · رنکد":"🎮 Normal · نرمال"}
+function omLocalRows(){try{return JSON.parse(localStorage.getItem("pubgOwnMatches")||"[]")}catch(e){return[]}}
+function omAllRows(){
+ const rows=(omRows||[]).slice();
+ omLocalRows().forEach(r=>{if(!rows.some(x=>x.user_id===r.user_id&&x.kind===r.kind))rows.push(r)});
+ return rows}
+function omMyRow(kind){return omAllRows().find(r=>r.user_id===meId&&r.kind===kind)||null}
+async function loadOwnMatches(force){
+ if(omLoading||(omRows&&!force))return;
+ if(typeof sb==="undefined"||!sb){omRows=omRows||[];return}
+ omLoading=true;
+ try{const{data,error}=await sb.from("player_match_stats")
+   .select("user_id,kind,display_name,platform_group,rank_name,rp,kd,matches,photo_url,updated_at")
+   .order("kd",{ascending:false}).limit(200);
+  if(error)throw error;
+  omRows=data||[];omErr=""}
+ catch(e){omRows=omRows||[];omErr="offline"}
+ omLoading=false;
+ if(view==="ownmatches")render()}
+function omSetTab(k){omTab=k;omPhotoData="";render()}
+function omPhotoPicked(input){
+ const f=input?.files?.[0],st=document.getElementById("omPhotoStatus"),
+  prev=document.getElementById("omPhotoPrev");
+ omPhotoData="";
+ if(!f){if(st)st.textContent="";return}
+ if(st)st.textContent="⏳ در حال آماده کردن عکس پروفایل…";
+ readPhoto(f,(photo,err)=>{
+  if(err){if(st)st.textContent="⚠️ "+err;return}
+  omPhotoData=photo;
+  if(prev){prev.src=photo;prev.style.display=""}
+  if(st)st.textContent="✅ عکس پروفایل انتخاب شد؛ رنک و KD باید توی عکس دیده بشن."},
+  {max:1100})}
+function omRowHTML(r,i){
+ const u=db.users.find(x=>x.id===r.user_id);
+ const photo=r.photo_url&&/^https?:|^data:image/.test(r.photo_url)?r.photo_url:"";
+ return `<div class="omRow">
+  <span class="rank">${["🥇","🥈","🥉"][i]||i+1}</span>
+  <span class="person"><img class="avatar" src="${safeImg(u?.photo||"")}" alt="">
+   <span class="personMain" ${u?`onclick="showPlayer('${u.id}')"`:""}><b>${esc(r.display_name||u?.displayName||"بازیکن")}</b>
+   <small>${r.platform_group==="pc"?"🖥️ PC":"🎮 کنسول"}${r.kind==="ranked"&&r.rank_name?" · 🏅 "+esc(r.rank_name):""}${r.kind==="ranked"&&+r.rp?" · "+(+r.rp)+" RP":""}${+r.matches?" · 🎮 "+(+r.matches)+" مچ":""}</small>
+   <small class="omProof">📸 با عکس پروفایل ثبت شده</small></span></span>
+  ${photo?`<button type="button" class="omThumbBtn" onclick="omShowPhoto('${r.user_id}','${r.kind}')" aria-label="دیدن عکس پروفایل"><img class="omThumb" src="${esc(photo)}" alt="عکس پروفایل"></button>`:""}
+  <span class="omKd"><b>${(+r.kd||0).toFixed(2)}</b><small>KD</small></span></div>`}
+function omShowPhoto(userId,kind){
+ const r=omAllRows().find(x=>x.user_id===userId&&x.kind===kind);
+ if(!r||!r.photo_url)return;
+ document.querySelectorAll(".panel.omPanel").forEach(x=>x.remove());
+ const d=document.createElement("div");d.className="panel omPanel";
+ d.innerHTML=`<h3>📸 عکس پروفایل ${esc(r.display_name||"بازیکن")} · ${omKindLabel(kind)}</h3>
+  <p class="muted small">${kind==="ranked"&&r.rank_name?"🏅 رنک ثبت‌شده: <b>"+esc(r.rank_name)+"</b> · ":""}KD ثبت‌شده: <b>${(+r.kd||0).toFixed(2)}</b> — با عکس مقایسه کن.</p>
+  <img src="${esc(r.photo_url)}" alt="عکس پروفایل" style="width:100%;border-radius:14px">
+  <button type="button" class="miniBtn" style="margin-top:10px" onclick="this.parentElement.remove()">بستن</button>`;
+ document.body.appendChild(d)}
+function omListHTML(){
+ const rows=omAllRows().filter(r=>r.kind===omTab&&r.platform_group===platformFilter)
+  .sort((a,b)=>(+b.kd||0)-(+a.kd||0));
+ if(!rows.length)return `<p class="muted" style="text-align:center;padding:16px">هنوز کسی ${omTab==="ranked"?"رنک و KD رنکدش":"KD نرمالش"} رو ثبت نکرده؛ اولین نفر تو باش 📸</p>`;
+ return rows.map((r,i)=>omRowHTML(r,i)).join("")}
+function omFormHTML(){
+ if(!me())return `<section class="card"><h3>📝 ثبت رنک و KD من</h3>
+  <p class="muted small">اول وارد حسابت شو، بعد رنک و KD مچ‌های خودت رو با عکس پروفایل ثبت کن.</p>
+  <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
+ const mine=omMyRow(omTab);
+ return `<section class="card"><h3>📝 ${mine?"به‌روز کردن":"ثبت"} ${omTab==="ranked"?"رنک و KD رنکد":"KD نرمال"} من</h3>
+  ${mine?`<p class="muted small">ثبت فعلی تو: ${omTab==="ranked"&&mine.rank_name?"🏅 <b>"+esc(mine.rank_name)+"</b> · ":""}KD <b>${(+mine.kd||0).toFixed(2)}</b> 📸 — فرم رو دوباره بفرستی، جاش رو می‌گیره.</p>`:""}
+  ${omTab==="ranked"?`<label>🏅 رنک فعلیت</label>
+  <select class="plain" id="omRank">${OM_RANKS.map(r=>`<option ${mine&&mine.rank_name===r?"selected":""}>${r}</option>`).join("")}</select>
+  <label>امتیاز رنک (RP) — اختیاری</label>
+  <input class="plain" id="omRp" type="number" min="0" max="100000" value="${mine&&+mine.rp?+mine.rp:""}" placeholder="مثلاً ۳۲۰۰">`:""}
+  <label>🎯 KD ${omTab==="ranked"?"رنکد":"نرمال"}ت</label>
+  <input class="plain" id="omKd" type="number" min="0" max="30" step="0.01" value="${mine?+mine.kd:""}" placeholder="مثلاً ۲.۴۵">
+  <label>تعداد مچ — اختیاری</label>
+  <input class="plain" id="omMatches" type="number" min="0" max="100000" value="${mine&&+mine.matches?+mine.matches:""}" placeholder="مثلاً ۱۲۰">
+  <label>📸 عکس پروفایل ${omTab==="ranked"?"رنکد":""} (اجباری)</label>
+  <p class="muted small">${omTab==="ranked"
+   ?"از <b>پروفایل رنکدت</b> توی بازی عکس بگیر طوری که <b>رنک و KD</b>ت توی عکس دیده بشه و همون رو بفرست؛ بدون عکس رنکد، رنکت ثبت نمی‌شه."
+   :"از <b>پروفایلت</b> توی بازی عکس بگیر طوری که <b>KD نرمال</b>ت توی عکس دیده بشه و همون رو بفرست؛ بدون عکس پروفایل، KD ثبت نمی‌شه."}</p>
+  <input class="plain" id="omPhoto" type="file" accept="image/*" required onchange="omPhotoPicked(this)">
+  <img id="omPhotoPrev" alt="" style="display:none;width:100%;border-radius:14px;margin-top:8px">
+  <p class="muted small" id="omPhotoStatus">${mine?"عکس قبلی‌ت ثبت شده؛ برای به‌روز کردن، عکس تازه پروفایل رو انتخاب کن.":""}</p>
+  <button type="button" class="goldBtn wide" onclick="submitOwnMatch()">${omTab==="ranked"?"ثبت رنک و KD با عکس پروفایل 🏅":"ثبت KD با عکس پروفایل 🎮"}</button>
+  ${mine?`<button type="button" class="miniBtn danger" style="margin-top:8px" onclick="deleteOwnMatch()">🗑️ حذف ثبت ${omTab==="ranked"?"رنکد":"نرمال"} من</button>`:""}
+  <p class="muted small" id="omOut"></p></section>`}
+function ownMatchesPage(){
+ return `${head("مچ‌های خود پلیرها")}
+ <section class="card omIntro">
+  <h3>🎮 مچ‌های خود پلیرها · Ranked / Normal</h3>
+  <p class="muted small">اینجا هر پلیر رنک و KD مچ‌های <b>خودش</b> رو ثبت می‌کنه؛ جدا برای <b>Ranked</b> و <b>Normal</b> و جدا برای کنسول و PC. فقط افتخار، بدون جایزه.</p>
+  <p class="omRule">📸 <b>قانون عکس:</b> کسی می‌خواد <b>رنکش</b> ثبت بشه باید از <b>پروفایل رنکدش</b> عکس بفرسته. برای ثبت <b>KD هر دو نوع</b> (Ranked و Normal) هم <b>عکس پروفایل لازمه</b>؛ بدون عکس هیچی ثبت نمی‌شه و عکس کنار اسم هر پلیر دیده می‌شه تا همه بتونن چک کنن.</p>
+ </section>
+ ${platToggle()}
+ <div class="seg" role="tablist" aria-label="Ranked یا Normal">
+  <button type="button" role="tab" aria-selected="${omTab==="ranked"}" class="${omTab==="ranked"?"on":""}" onclick="omSetTab('ranked')">🏅 Ranked · رنکد</button>
+  <button type="button" role="tab" aria-selected="${omTab==="normal"}" class="${omTab==="normal"?"on":""}" onclick="omSetTab('normal')">🎮 Normal · نرمال</button>
+ </div>
+ <section class="card"><h3>${omKindLabel(omTab)} · ${platformFilter==="pc"?"PC":"کنسول"}</h3>
+  <p class="muted small">جدول بر اساس KD از بالا به پایین؛ روی عکس هر پلیر بزن تا عکس پروفایلش بزرگ دیده بشه.</p>
+  ${omErr?`<p class="muted small">⚠️ جدول الان از سرور لود نشد؛ ثبتت روی گوشی می‌مونه و به مدیر می‌رسه.</p>`:""}
+  <div id="omList">${omListHTML()}</div></section>
+ ${omFormHTML()}`}
+function ownMatchesEntryHTML(){
+ return `<div class="secHead"><h2>🏅 مچ‌های خود پلیرها · Ranked / Normal</h2><button type="button" onclick="go('ownmatches')">مشاهده همه ‹</button></div>
+ <section class="card videoEntry"><p class="muted">رنک و KD مچ‌های خودت رو ثبت کن؛ <b>رنک فقط با عکس پروفایل رنکد</b> و <b>KD هر دو نوع فقط با عکس پروفایل</b> ثبت می‌شه 📸</p>
+ <button type="button" class="goldBtn wide" onclick="go('ownmatches')">🏅 دیدن جدول Ranked و Normal و ثبت رنک و KD من</button></section>`}
+async function submitOwnMatch(){
+ if(!me())return go("auth");
+ if(omSending)return;
+ const out=document.getElementById("omOut");
+ const say=t=>{if(out)out.textContent=t};
+ const kd=parseFloat(document.getElementById("omKd")?.value);
+ if(!isFinite(kd)||kd<0||kd>30)return say("⚠️ KD رو درست بنویس؛ مثلاً ۲.۴۵");
+ const file=document.getElementById("omPhoto")?.files?.[0];
+ if(!file&&!omPhotoData)return say(omTab==="ranked"
+  ?"⚠️ عکس پروفایل رنکد اجباریه؛ بدون عکس رنک و KD ثبت نمی‌شه 📸"
+  :"⚠️ عکس پروفایل اجباریه؛ بدون عکس KD ثبت نمی‌شه 📸");
+ omSending=true;say("⏳ در حال ثبت…");
+ const finish=async photo=>{
+  const u=me();
+  const row={user_id:meId,kind:omTab,display_name:u.displayName,
+   platform_group:groupOf(u),
+   rank_name:omTab==="ranked"?(document.getElementById("omRank")?.value||""):"",
+   rp:omTab==="ranked"?(parseInt(document.getElementById("omRp")?.value)||0):0,
+   kd:Math.round(kd*100)/100,
+   matches:parseInt(document.getElementById("omMatches")?.value)||0,
+   photo_url:photo,updated_at:new Date().toISOString()};
+  try{
+   if(typeof sb==="undefined"||!sb)throw new Error("offline");
+   const{error}=await sb.from("player_match_stats")
+    .upsert(row,{onConflict:"user_id,kind"});
+   if(error)throw error;
+   try{localStorage.setItem("pubgOwnMatches",
+    JSON.stringify(omLocalRows().filter(r=>!(r.user_id===meId&&r.kind===omTab))))}catch(_){}
+   omSending=false;omPhotoData="";
+   toast("🏅 رنک و KDت با عکس پروفایل ثبت شد ✅");
+   await loadOwnMatches(true);render();return}
+  catch(e){
+   /* Table not created yet (or offline): keep it on this phone and
+      tell the manager through support, honestly labelled. */
+   try{const keep=omLocalRows().filter(r=>!(r.user_id===meId&&r.kind===omTab));
+    keep.push(row);localStorage.setItem("pubgOwnMatches",JSON.stringify(keep))}catch(_){}
+   let delivered=false;
+   try{if(typeof sb!=="undefined"&&sb){
+    const{error}=await sb.from("support_messages").insert({
+     name:u.displayName,platform:u.platform||"",pubg_id:u.pubgId||"",user_id:meId,
+     message:`[مچ خود پلیر · ${omTab==="ranked"?"Ranked":"Normal"}] ${row.rank_name?row.rank_name+" · ":""}KD ${row.kd}${row.matches?" · "+row.matches+" مچ":""} · عکس پروفایل فرستاده شده و روی گوشی پلیر ذخیره است`});
+    delivered=!error}}catch(_){}
+   omSending=false;omPhotoData="";
+   toast("📸 ثبتت ذخیره شد");
+   say(delivered?"✅ ثبتت روی گوشی ذخیره شد و به مدیر رسید؛ وقتی جدول سرور آماده بشه برای همه دیده می‌شه."
+    :"📩 ثبتت روی گوشی ذخیره شد و توی جدول خودت دیده می‌شه.");
+   render()}};
+ if(omPhotoData)return finish(omPhotoData);
+ readPhoto(file,(photo,err)=>{
+  if(err){omSending=false;return say("⚠️ "+err)}
+  finish(photo)},{max:1100})}
+async function deleteOwnMatch(){
+ if(!me()||!confirm("ثبت "+(omTab==="ranked"?"رنکد":"نرمال")+"ت حذف بشه؟"))return;
+ try{if(typeof sb!=="undefined"&&sb)
+  await sb.from("player_match_stats").delete()
+   .eq("user_id",meId).eq("kind",omTab)}catch(e){}
+ try{localStorage.setItem("pubgOwnMatches",
+  JSON.stringify(omLocalRows().filter(r=>!(r.user_id===meId&&r.kind===omTab))))}catch(_){}
+ omRows=(omRows||[]).filter(r=>!(r.user_id===meId&&r.kind===omTab));
+ toast("🗑️ ثبتت حذف شد");render()}
+
+
 function profile(){return settingsPage()}
 
 function render(){applyTheme();applyQuality();nav();document.title="Pubg console | تورنمنت پابجی کنسول و PC";
  $("#app").innerHTML=view==="home"?home():view==="tour"?tour():view==="maps"?mapsPage():view==="modes"?mapsPage():
   view==="challenges"?challengesPage():view==="board"?board():view==="squads"?squads():
   view==="chat"?chatPage():view==="squadchat"?squadChatPage():view==="friends"?friendsPage():view==="players"?playersPage():view==="videos"?videosPage():view==="settings"?settingsPage():view==="profile"?profile():
-  view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
+  view==="ownmatches"?ownMatchesPage():view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
 if(view==="settings"||view==="profile")loadPlayerFeedback();startMatchReminders();
 if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
  if(typeof syncTop==="function")syncTop();initGpsWeather();syncSnowLobby();if(window.__bootAppReady)__bootAppReady()}

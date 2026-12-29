@@ -92,7 +92,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <div class="topbar"><div class="logo">🪖</div><div class="t"><b>پنل مدیریت Pubg console</b><span>ADMIN DASHBOARD · CONSOLE / PC</span></div><span class="badge">👑 مدیر</span><a class="btn ghost" href="./">بازگشت به سایت</a></div>
 <div class="hero"><img src="art/hero.jpg" alt=""><div class="shade"></div><div class="in"><span class="kick">🎮 تورنمنت پابجی ایران · کنسول و PC</span><h1>سلام مدیر! <span class="g">همه‌چیز اینجاست</span> 🧡</h1><p>داده‌های مشترک Supabase را نشان می‌دهد (اگر وصل باشد). کاستوم وقتی به ۶ نفر برسد خودش خودکار قبول می‌شود و مپ و ساعتش با رأی بازیکن‌ها و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌شود؛ تنظیمات و تأیید نتیجه از این پنل عمومی نوشته نمی‌شود و از Table Editor سوپابیس انجام می‌شود.</p></div></div>
 <nav class="quick" aria-label="دسترسی سریع">
-<a href="#sec-visitors">👁️ لاگ بازدید</a><a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-chat">💬 چت</a><a href="#sec-chat-bans">🚫 بن‌های چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-roomcode">🔑 روم کد</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
+<a href="#sec-visitors">👁️ لاگ بازدید</a><a href="#sec-settings">⚙️ تنظیمات</a><a href="#sec-challenge">🎯 چالش روزانه</a><a href="#sec-mapvotes">🗺️ رأی مپ</a><a href="#sec-support">🎧 پشتیبانی</a><a href="#sec-videos">🎬 ویدیوها</a><a href="#sec-ownmatches">🏅 رنک و KD پلیرها</a><a href="#sec-chat">💬 چت</a><a href="#sec-chat-bans">🚫 بن‌های چت</a><a href="#sec-auto">✅ کاستوم خودکار</a><a href="#sec-roomcode">🔑 روم کد</a><a href="#sec-reports">📊 گزارش‌ها</a><a href="#data">👥 بازیکن‌ها و نتایج</a>
 </nav>
 <section class="card" id="sec-visitors"><div class="head"><div class="ic">👁️</div><div><span class="en">Visitor Log · Site Opens</span><h2>لاگ بازدید — کی سایت رو باز کرد؟</h2></div></div>
 <p class="muted desc">هر بار کسی سایت را باز کند — <b>حتی بدون ورود و ثبت‌نام</b> — اینجا ثبت می‌شود: مهمان یا بازیکن واردشده، <b>اسم/مدل دستگاهش</b> (مثلاً مدل گوشی اندرویدی، iPhone یا Windows PC)، ساعت و از کجا آمده. رفرش داخل همان نشست دوباره ثبت نمی‌شود؛ بستن و باز کردن دوباره ثبت می‌شود. این لیست فقط برای مدیر است و بازیکن‌ها نمی‌بینندش؛ برای دیدنش باید روی همین دستگاه یک بار در خود سایت با حساب مدیر وارد شده باشی. هر ۳۰ ثانیه خودش تازه می‌شود.</p>
@@ -127,6 +127,9 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(249,115,22,.45);outl
 <section class="card" id="sec-videos"><div class="head"><div class="ic">🎬</div><div><span class="en">Player Videos</span><h2>ویدیوهای بازیکن‌ها</h2></div></div>
 <p class="muted desc">ویدیوهای آپلودشده (حداکثر ۱ دقیقه). برای مخفی/حذف یک ویدیو: در Supabase ← Table Editor ← player_videos مقدار approved را false کن یا ردیف را حذف کن و فایل را از Storage ← player-videos پاک کن.</p>
 <div id="playerVideos"><p class="muted">در حال خواندن…</p></div><div class="actions"><button class="ghost" onclick="pullVideos()">🔄 تازه‌سازی ویدیوها</button></div></section>
+<section class="card" id="sec-ownmatches"><div class="head"><div class="ic">🏅</div><div><span class="en">Own Matches · Ranked / Normal</span><h2>رنک و KD مچ‌های خود پلیرها</h2></div></div>
+<p class="muted desc">هر پلیر رنک و KD مچ‌های خودش رو جدا برای <b>Ranked</b> و <b>Normal</b> ثبت می‌کنه. <b>رنک فقط با عکس پروفایل رنکد</b> و <b>KD هر دو نوع فقط با عکس پروفایل</b> ثبت می‌شه؛ بدون عکس در دیتابیس هم ثبت نمی‌شه. عکس هر ثبت اینجاست؛ اگه ثبت جعلی دیدی، ردیفش رو در Supabase ← Table Editor ← player_match_stats حذف کن.</p>
+<div id="ownMatches"><p class="muted">در حال خواندن…</p></div><div class="actions"><button class="ghost" onclick="pullOwnMatches()">🔄 تازه‌سازی رنک و KDها</button></div></section>
 <section class="card" id="sec-chat"><div class="head"><div class="ic">💬</div><div><span class="en">Global Chat</span><h2>چت سراسری</h2></div></div>
 <p class="muted desc">آخرین پیام‌های چت سراسری. <b>هرکی فحش بده خودکار از چت سراسری بن می‌شه</b>، پیامش منتشر نمی‌شه و بنش خودکار برداشته نمی‌شه؛ فقط مدیر از بخش «بن‌های چت» پایین می‌تونه آزادش کنه.</p>
 <div id="chatMsgs"><p class="muted">در حال خواندن…</p></div><div class="actions"><button class="ghost" onclick="pullChat()">🔄 تازه‌سازی چت</button></div></section>
@@ -338,7 +341,14 @@ async function pullSupport(){const el=document.getElementById("supportMsgs");if(
  if(error)throw error;
  el.innerHTML=data.length?data.map(m=>`<div class="voteRow"><span><b>${esc(m.name||"مهمان")}</b> <span class="muted">${esc(m.platform||"")} ${esc(m.pubg_id||"")} · ${esc((m.created_at||"").slice(0,16).replace("T"," "))}</span><br>${esc(m.message)}</span></div>`).join(""):'<p class="muted">هنوز پیامی نیامده.</p>'}
  catch(e){el.innerHTML='<p class="muted">خواندن مستقیم از این پنل بسته است؛ پیام‌ها در Supabase ← Table Editor ← support_messages دیده می‌شوند.</p>'}}
-pullShared();pullSupport();pullVideos();pullChat();
+
+async function pullOwnMatches(){const el=document.getElementById("ownMatches");if(!el)return;
+ try{const sb=window.supabase.createClient(window.PUBG_CONFIG.supabaseUrl,window.PUBG_CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:window.localStorage,storageKey:"pubg-console-auth"}});
+ const{data,error}=await sb.from("player_match_stats").select("display_name,kind,platform_group,rank_name,rp,kd,matches,photo_url,updated_at").order("updated_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ el.innerHTML=data.length?data.map(m=>`<div class="voteRow"><span><b>${esc(m.display_name||"بازیکن")}</b> <span class="muted">${m.kind==="ranked"?"🏅 Ranked":"🎮 Normal"} · ${m.platform_group==="pc"?"PC":"کنسول"}${m.rank_name?" · "+esc(m.rank_name):""}${+m.rp?" · "+(+m.rp)+" RP":""} · KD <b>${(+m.kd||0).toFixed(2)}</b>${+m.matches?" · "+(+m.matches)+" مچ":""} · ${esc((m.updated_at||"").slice(0,16).replace("T"," "))}</span>${m.photo_url&&safeImg(m.photo_url)?`<br><img src="${safeImg(m.photo_url)}" style="max-width:100%;border-radius:12px;margin-top:6px">`:"<br>⚠️ بدون عکس"}</span></div>`).join(""):'<p class="muted">هنوز رنک یا KD ثبت نشده.</p>'}
+ catch(e){el.innerHTML='<p class="muted">جدول player_match_stats هنوز ساخته نشده؛ فایل supabase-player-match-stats.sql را یک بار در Supabase SQL Editor اجرا کن. تا آن وقت ثبت‌ها به‌صورت پیام پشتیبانی می‌رسند.</p>'}}
+pullShared();pullSupport();pullVideos();pullChat();pullOwnMatches();
 if(sessionStorage.getItem("mgr")==="1")show();
 document.getElementById("pw").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
 

@@ -1042,5 +1042,18 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 /* v87: live cards never squeeze mode names vertical */
 .liveCustom{min-width:0;overflow:hidden}
 .liveCustom small{display:block;overflow-wrap:anywhere}
+
+/* v92 own player matches Ranked/Normal */
+.omRule{border:1.5px dashed var(--gold,#f59e0b);border-radius:14px;padding:10px 12px;line-height:1.9;font-size:13.5px}
+.omRow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.omRow:last-child{border-bottom:0}
+.omRow .person{flex:1;min-width:0}
+.omProof{color:#15803d;font-weight:700}
+.omThumbBtn{border:0;background:none;padding:0;cursor:pointer;flex:none}
+.omThumb{width:54px;height:54px;object-fit:cover;border-radius:12px;border:1.5px solid var(--gold,#f59e0b);display:block}
+.omKd{text-align:center;flex:none;min-width:52px}
+.omKd b{display:block;font-size:19px;color:var(--gold,#f59e0b)}
+.omKd small{font-size:11px;opacity:.75}
+
 /* v91 boot sentinel: must stay LAST; index reveals only when applied */
 :root{--exactReady:1}
