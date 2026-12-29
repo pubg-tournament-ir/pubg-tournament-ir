@@ -396,6 +396,57 @@ function addressedToBot(chat: any, rawText: string, replyTo: any): boolean {
     .test(rawText.trim());
 }
 
+
+const FEATURES = [
+  "🪖 <b>من میوزم؛ اینا از دستم برمیاد:</b>",
+  "• وضعیت کاستوم‌ها و نظرسنجی زنده از سایت",
+  "• لینک سایت و راهنمای ثبت‌نام",
+  "• خبرهای تازه پابجی و سایت هر نیم ساعت داخل گروه",
+  "• خبر قبول شدن کاستوم با ۶ نفر",
+  "• جواب سؤال‌ها و چت فارسی مثل هوش مصنوعی",
+  "• خوش‌آمد به عضو جدید گروه",
+  "• قوانین و آمار سایت و گروه",
+  "• با دستور رئیس: پین و حذف پیام، اعلان همگانی",
+  "• فحش و اذیت رو جواب نمی‌دم",
+  "",
+  "بنویس «میوز» و هرچی می‌خوای بگو 🎮",
+].join("\n");
+const RULES = [
+  "📜 <b>قوانین Pubg tournament</b>",
+  "• فقط کنسول و PC؛ موبایل نیست",
+  "• کاستوم با ۶ نفر قبول می‌شه، ثبت‌نام فقط داخل سایت",
+  "• جایزه‌ای نیست؛ فقط تفریح و رتبه",
+  "• هم‌کلنی‌ها با هم یار می‌شن",
+  "• عکس نتیجه فقط لیدر اسکواد یا Amirooo91 می‌فرسته",
+  "• فحش داخل چت سایت = بن تا وقتی رئیس بگه",
+  "• مپ و ساعت با رأی ثبت‌نام‌شده‌ها",
+].join("\n");
+async function siteStatsText(chat: any): Promise<string> {
+  let members = "";
+  try {
+    const r: any = await tg("getChatMemberCount", { chat_id: chat?.id });
+    if (r?.ok) members = `\n👥 اعضای این گروه: ${r.result}`;
+  } catch { /* ignore */ }
+  let players = "";
+  try {
+    const { count } = await admin.from("profiles")
+      .select("id", { count: "exact", head: true });
+    if (count != null) players = `\n🎮 بازیکن‌های سایت: ${count}`;
+  } catch { /* ignore */ }
+  return "📊 <b>آمار Pubg tournament</b>" + members + players +
+    "\n🏆 کاستوم با ۶ نفر قبول می‌شه\n" + SITE_URL;
+}
+async function latestNewsText(): Promise<string> {
+  try {
+    const js = await (await fetch(SITE_URL + "advanced.js")).text();
+    const m = js.match(/const NEWS=\[\["([^"]+)","([^"]+)","([^"]+)"/);
+    if (m) {
+      return `📰 <b>آخرین خبر سایت</b>\n\n<b>${esc(m[2])}</b>\n${esc(m[3])}\n\n${SITE_URL}`;
+    }
+  } catch { /* ignore */ }
+  return "📰 خبر تازه‌ای نیست پسر؛ خبر جدید بیاد هر نیم ساعت همینجا می‌فرستم 🎮";
+}
+
 async function aiAnswer(rawText: string): Promise<string | null> {
   // Free AI chat (Pollinations). Site facts are answered above first;
   // anything else goes to the AI so the bot talks like an assistant.
@@ -430,8 +481,12 @@ async function aiAnswer(rawText: string): Promise<string | null> {
   }
 }
 
-async function answerQuestion(rawText: string): Promise<string> {
+async function answerQuestion(rawText: string, chat?: any): Promise<string> {
   const t = rawText.toLowerCase();
+  if (/(قانون|قوانین|مقررات)/.test(t)) return RULES;
+  if (/(راهنما|چیکار می‌تونی|چیکار میتونی|چه کاری|ویژگی|امکانات|کمک)/.test(t)) return FEATURES;
+  if (/(آمار|چند نفر|چند عضو|اعضا)/.test(t)) return await siteStatsText(chat);
+  if (/(خبرها رو جمع|خبرها رو بیار|خبر الان|آخرین خبر|خبر بده)/.test(t)) return await latestNewsText();
   if (/(کاستوم|شرکت|ثبت‌نام|ثبت نام|بازی کی|کی شروع)/.test(t)) {
     return await customsText();
   }
@@ -494,11 +549,20 @@ async function handleCommand(
   from: any,
   rawText: string,
   replyTo?: any,
+  msgId?: number,
 ): Promise<void> {
   // Harassment gets silence. Group chatter not addressed to the bot
   // is ignored too: group matters stay separate, nothing private
   // is ever carried into a group.
-  if (!isOwner(from) && isAbuse(rawText)) return;
+  if (!isOwner(from) && isAbuse(rawText)) {
+    // Harassers get no answer; if the bot is group admin, the
+    // abusive message is removed quietly.
+    if (chat?.type !== "private" && msgId) {
+      await tg("deleteMessage", { chat_id: chat.id, message_id: msgId })
+        .catch(() => null);
+    }
+    return;
+  }
   // In groups answer every question (and commands/mentions/replies);
   // ordinary group chatter stays untouched.
   const isQuestion = /[؟?]/.test(rawText) ||
@@ -527,7 +591,9 @@ async function handleCommand(
       calledByName ? 0 : isTask ? 2000 : 1000,
       startedAt,
     );
-  const text = rawText.trim();
+  let text = rawText.trim();
+  if (/^(پین کن|سنجاق کن)$/.test(text.trim())) text = "/pin";
+  if (/^(حذف کن|پاک کن)$/.test(text.trim())) text = "/delete";
   const [head, ...rest] = text.split(/\s+/);
   // "/customs@MuseKochoolooBot" in groups → "/customs"
   const cmd = head.split("@")[0].toLowerCase();
@@ -551,6 +617,22 @@ async function handleCommand(
           HELP,
         ].join("\n"),
       );
+      break;
+    }
+    case "/pin": {
+      if (!isAdmin(chat, from)) { await reply("این دستور فقط برای رئیسه 👑"); break; }
+      const mid = replyTo?.message_id;
+      if (!mid) { await reply("روی پیامی که می‌خوای پین بشه ریپلای بزن و بنویس پین کن 📌"); break; }
+      const r: any = await tg("pinChatMessage", { chat_id: chat.id, message_id: mid });
+      await reply(r?.ok ? "پین شد 📌" : "نتونستم پین کنم؛ باید ادمین گروه باشم 🙏");
+      break;
+    }
+    case "/delete": {
+      if (!isAdmin(chat, from)) { await reply("این دستور فقط برای رئیسه 👑"); break; }
+      const mid = replyTo?.message_id;
+      if (!mid) { await reply("روی پیامی که می‌خوای حذف بشه ریپلای بزن و بنویس حذف کن 🗑️"); break; }
+      const r: any = await tg("deleteMessage", { chat_id: chat.id, message_id: mid });
+      await reply(r?.ok ? "حذف شد 🗑️" : "نتونستم حذف کنم؛ باید ادمین گروه باشم 🙏");
       break;
     }
     case "/help":
@@ -704,7 +786,22 @@ Deno.serve(async (req) => {
     const update = await req.json().catch(() => null);
     if (!update) return json({ ok: true });
 
-    if (update.callback_query) {
+    if (update.message?.new_chat_members?.length) {
+      for (const m of update.message.new_chat_members) {
+        if (m?.is_bot) continue;
+        await send(
+          update.message.chat.id,
+          `سلام ${esc(m?.first_name || "قهرمان")} 🪖✨ به Pubg tournament خوش اومدی؛ خونه‌ی پابجی‌بازهای کنسول و PC ایران 🏆\nثبت‌نام کاستوم داخل سایته: ${SITE_URL}\nچه کاری از دستم برمیاد؟`,
+          false,
+        );
+      }
+    } else if (update.message?.left_chat_member && !update.message.left_chat_member?.is_bot) {
+      await send(
+        update.message.chat.id,
+        `خداحافظ ${esc(update.message.left_chat_member?.first_name || "قهرمان")} 🪖 هر وقت برگشتی ما اینجاییم.`,
+        false,
+      );
+    } else if (update.callback_query) {
       await handleCallback(update.callback_query);
     } else if (update.message?.text && !update.message.from?.is_bot) {
       await handleCommand(
@@ -712,6 +809,7 @@ Deno.serve(async (req) => {
         update.message.from,
         String(update.message.text),
         update.message.reply_to_message,
+        update.message.message_id,
       );
       // Opportunistic check: a freshly accepted custom is announced
       // on the next bot interaction even without a cron job.
