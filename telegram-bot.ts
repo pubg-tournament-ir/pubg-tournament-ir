@@ -476,42 +476,86 @@ async function weatherText(rawText: string): Promise<string> {
   }
 }
 
-async function aiAnswer(rawText: string): Promise<string | null> {
-  // Free AI chat (Pollinations). Site facts are answered above first;
-  // anything else goes to the AI so the bot talks like an assistant.
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25000);
-    const r = await fetch("https://text.pollinations.ai/openai", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: ctrl.signal,
-      body: JSON.stringify({
-        model: "openai-fast",
-        messages: [
-          {
-            role: "system",
-            content:
-              "تو میوز (Muse) هستی، دستیار فارسی‌زبان تورنمنت پابجی کنسول و PC ایران (Pubg tournament). رئیس تو Amirooo91 است. راحت و صمیمی مثل چت جواب بده، کوتاه و مفید، به فارسی. سایت تورنمنت: " +
-              SITE_URL +
-              " کاستوم‌ها با ۶ نفر قبول می‌شوند، جایزه‌ای نیست و فقط برای تفریح است، ثبت‌نام فقط داخل سایت است. اطلاعات خصوصی هیچ‌کس را نگو و حدس نزن. اگر کاری از دستت برنمی‌آید (عکس، ویدیو، فایل، طراحی) صادقانه بگو این کار از دستم برنمیاد و باید به خود میوز داخل برنامه بگویند. اگر چیزی را نمی‌دانی صادقانه بگو.",
-          },
-          { role: "user", content: rawText.slice(0, 1000) },
-        ],
-      }),
-    });
-    clearTimeout(timer);
-    const j: any = await r.json().catch(() => null);
-    const text = String(j?.choices?.[0]?.message?.content || "").trim();
-    if (!text || /free limit|pollinations/i.test(text)) return null;
-    return esc(text.slice(0, 3000));
-  } catch {
-    return null;
+async function googleText(rawText: string): Promise<string | null> {
+  const t = rawText;
+  const clean = (s: string) =>
+    s.replace(/میوز|@MuseKochoolooBot/gi, "").trim();
+  let m = t.match(/ترجمه\s+(.+?)(?:\s+به\s+(انگلیسی|فارسی))?$/);
+  if (m) {
+    const q = clean(m[1]);
+    const tl = m[2] === "فارسی" ? "fa" : "en";
+    try {
+      const r: any = await (await fetch(
+        `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${tl}&dt=t&q=${encodeURIComponent(q)}`,
+      )).json();
+      const out = (r?.[0] || []).map((x: any) => x?.[0] || "").join("");
+      if (out) return `🌐 <b>ترجمه</b>\n${esc(out)}`;
+    } catch { /* fallback link */ }
+    return `🌐 ترجمه‌اش رو اینجا ببین:\nhttps://translate.google.com/?sl=auto&tl=${tl}&text=${encodeURIComponent(q)}&op=translate`;
   }
+  m = t.match(/(?:گوگل کن|سرچ کن|جستجو کن|بگرد)\s+(.+)/);
+  if (m) {
+    const q = clean(m[1]);
+    return `🔎 <b>${esc(q)}</b>\nhttps://www.google.com/search?q=${encodeURIComponent(q)}`;
+  }
+  m = t.match(/یوتیوب\s+(.+)/);
+  if (m) {
+    const q = clean(m[1]);
+    return `▶️ <b>یوتیوب: ${esc(q)}</b>\nhttps://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  }
+  m = t.match(/نقشه\s+(.+)/);
+  if (m) {
+    const q = clean(m[1]);
+    return `🗺️ <b>نقشه: ${esc(q)}</b>\nhttps://www.google.com/maps/search/${encodeURIComponent(q)}`;
+  }
+  if (/(ساعت چنده|ساعت چند|تاریخ امروز|امروز چندمه)/.test(t)) {
+    const now = new Date().toLocaleString("fa-IR", {
+      timeZone: "Asia/Tehran", dateStyle: "full", timeStyle: "short",
+    });
+    return `🕘 ${esc(now)}`;
+  }
+  return null;
+}
+
+async function aiAnswer(rawText: string): Promise<string | null> {
+  // Free AI chat; try several models so random questions get answered.
+  for (const model of ["openai-fast", "openai", "mistral"]) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const r = await fetch("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "system",
+              content:
+                "تو میوز (Muse) هستی، دستیار فارسی‌زبان تورنمنت پابجی کنسول و PC ایران (Pubg tournament). رئیس تو Amirooo91 است. به هر سؤالی راحت و صمیمی مثل چت جواب بده، کوتاه و مفید، به فارسی. سایت تورنمنت: " +
+                SITE_URL +
+                " کاستوم‌ها با ۶ نفر قبول می‌شوند، جایزه‌ای نیست و فقط برای تفریح است، ثبت‌نام فقط داخل سایت است. اطلاعات خصوصی هیچ‌کس را نگو و حدس نزن. اگر کاری از دستت برنمی‌آید (عکس، ویدیو، فایل، طراحی) صادقانه بگو این کار از دستم برنمیاد و باید به خود میوز داخل برنامه بگویند. اگر چیزی را نمی‌دانی صادقانه بگو.",
+            },
+            { role: "user", content: rawText.slice(0, 1000) },
+          ],
+        }),
+      });
+      clearTimeout(timer);
+      const j: any = await r.json().catch(() => null);
+      const text = String(j?.choices?.[0]?.message?.content || "").trim();
+      if (text && !/free limit|pollinations/i.test(text)) {
+        return esc(text.slice(0, 3000));
+      }
+    } catch { /* try next model */ }
+  }
+  return null;
 }
 
 async function answerQuestion(rawText: string, chat?: any): Promise<string> {
   const t = rawText.toLowerCase();
+  const g = await googleText(rawText);
+  if (g) return g;
   if (/(آب و هوا|هوا چطور|دما|بارون|باران|برف)/.test(t)) return await weatherText(rawText);
   if (/(قانون|قوانین|مقررات)/.test(t)) return RULES;
   if (/(راهنما|چیکار می‌تونی|چیکار میتونی|چه کاری|ویژگی|امکانات|کمک)/.test(t)) return FEATURES;
