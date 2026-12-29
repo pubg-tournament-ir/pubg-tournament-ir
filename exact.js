@@ -40,6 +40,7 @@ function home(){const left=3-dailyDoneCount();return `
   <div class="heroBot"><div class="cd"><small>⏳ زمان باقی‌مانده</small><b id="cdNum">${cdText()}</b><span>ثانیه&nbsp;&nbsp;دقیقه&nbsp;&nbsp;ساعت&nbsp;&nbsp;روز</span></div>
   <button type="button" class="goldBtn" onclick="go('tour')">مشاهده قوانین و ثبت‌نام</button></div>
  </section>
+ ${liveStatusHTML()}
  ${serverStatusHTML()}
  <div class="secHead"><h2>🔥 چالش‌های روزانه</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards">${dailyMapCards()}</div>
@@ -958,6 +959,13 @@ function settingsPage(){const u=me(),t=T(),en=langPref()==="en",q=qualityPref();
    `<div class="row between"><span>🎵 ${en?"Gentle music when entering the lobby":"آهنگ ملایم موقع ورود به لابی"}</span><button type="button" id="lobbyMusicSwitch" class="switch ${lobbyMusicOn()?"on":""}" aria-label="${en?"Lobby entry music":"آهنگ ملایم لابی"}" aria-pressed="${lobbyMusicOn()}" onclick="setLobbyMusic(this)"></button></div>
     <p class="muted small">${en?"When you join the squad (6-person) or lobby voice chat, a soft gentle tune plays just for you, quietly. Turn it off here anytime; it also stops when you leave the chat or a squad song starts.":"وقتی وارد چت صوتی اسکواد (۶ نفره) یا لابی می‌شی، یه آهنگ ملایم و آروم فقط برای خودت پخش می‌شه. هر وقت خواستی از همینجا قطعش کن؛ با خروج از چت یا شروع آهنگ اسکواد هم خودش قطع می‌شه."}</p>
     <div class="chips"><button type="button" class="miniBtn gold" onclick="previewLobbyMusic()">▶️ ${en?"Test gentle music":"تست آهنگ ملایم"}</button><button type="button" class="miniBtn" onclick="stopLobbyEntryMusic();toast('🔇 آهنگ ملایم قطع شد')">⏹️ ${en?"Stop now":"همین الان قطع کن"}</button></div>`)}
+ ${setItem("snow","🌦️",en?"Lobby effects":"افکت لابی",weatherLabel(weatherEffect()),
+   `<p class="muted small">${en?"Pick a lobby effect: snow, rain, thunder, tornado, rainbow, sunny, autumn leaves, blossom, moon or the day & night cycle. It plays over Home and the chat lobby, never blocks taps, and your choice is saved on this phone.":"یه افکت برای لابی انتخاب کن: برف، باران، رعدوبرق، گردباد، رنگین‌کمان، آفتابی، برگ پاییزی، شکوفه، ماه یا چرخه روز و شب. روی خانه و لابی چت پخش می‌شه، جلوی ضربه‌زدن رو نمی‌گیره و انتخابت روی همین گوشی ذخیره می‌شه."}</p>
+    <div class="chips">${WEATHER_EFFECTS.map(([id,ic,fa,enName])=>opt(`onclick="setWeatherEffect('${id}')"`,`${ic} ${en?enName:fa}`,weatherEffect()===id)).join("")}</div>
+    <div class="soundRow"><div class="row between"><span>🐾 ${en?"Animated animals in the lobby":"حیوانات متحرک توی لابی"}</span><button type="button" id="animalsSwitch" class="switch ${animalsOn()?"on":""}" aria-label="${en?"Animated lobby animals":"حیوانات متحرک لابی"}" aria-pressed="${animalsOn()}" onclick="setAnimals(this)"></button></div>
+    <p class="muted small">${en?"Dogs, cats, rabbits, foxes, bears, pandas, lions, elephants, giraffes, penguins, owls, frogs and more walk across the lobby in 3D style — with any weather effect at the same time.":"سگ، گربه، خرگوش، روباه، خرس، پاندا، شیر، فیل، زرافه، پنگوئن، جغد، قورباغه و بقیه حیوان‌ها سه‌بعدی‌نما توی لابی راه میرن — همزمان با هر افکت آب‌وهوایی."}</p></div>
+    <div class="chips">${[["low",en?"Light":"کم"],["normal",en?"Normal":"معمولی"],["high",en?"Heavy":"زیاد"]].map(([k,t])=>opt(`onclick="setSnowLevel('${k}')"`,`🌦️ ${t}`,snowLevel()===k)).join("")}
+    <button type="button" class="miniBtn gold" onclick="previewSnow()">▶️ ${en?"Preview effect":"تست افکت"}</button></div>`)}
  ${setItem("feedback","💬",en?"Player feedback":"نظرخواهی از بازیکن‌ها",feedbackSummaryValue(),feedbackPanelHTML(en))}
  ${setItem("about","ℹ️",t.about,"",
    `<p class="muted small"><b>Pubg console</b> · Console / PC<br>${en?"Friendly PUBG tournaments for Iran's console and PC community. No prizes — just for fun and ranking.":"تورنمنت دوستانه پابجی برای جامعه کنسول و PC ایران. بدون جایزه — فقط برای تفریح و رتبه."}</p>
@@ -2527,6 +2535,583 @@ async function loadServerStatus(force){
  srvState.checking=false;srvState.at=Date.now();
  if(view==="home")render()}
 
+
+
+/* ===== 272) Lobby weather effects (افکت‌های لابی, owner 2026-12-29) =====
+   Snow, rain, thunder, tornado, rainbow, sunny, autumn leaves,
+   blossom and moon over the lobby (Home + chat/lobby views), drawn
+   on a click-through canvas under the bottom menu/panels. The player
+   picks the effect + intensity in Settings -> 🌦️ افکت لابی (saved
+   on the phone; default snow, migrating the old snow on/off switch).
+   Pauses when the tab is hidden; prefers-reduced-motion gets a still
+   frame (and no lightning flash). Pure canvas, no downloads. */
+const WEATHER_EFFECTS=[
+ ["snow","❄️","برف","Snow"],["rain","🌧️","باران","Rain"],
+ ["thunder","⛈️","رعدوبرق","Thunder"],["tornado","🌪️","گردباد","Tornado"],
+ ["rainbow","🌈","رنگین‌کمان","Rainbow"],["sunny","☀️","آفتابی","Sunny"],
+ ["autumn","🍂","پاییزی","Autumn"],["blossom","🌸","شکوفه","Blossom"],
+ ["moon","🌙","ماه","Moon"],["daynight","🌗","چرخه روز و شب","Day & night"],
+ ["off","🚫","خاموش","Off"]];
+function weatherEffect(){
+ try{const v=localStorage.getItem("pubg-set-weather");
+  if(WEATHER_EFFECTS.some(e=>e[0]===v))return v;
+  return localStorage.getItem("pubg-set-snow")==="0"?"off":"snow"}
+ catch(e){return"snow"}}
+function weatherLabel(id){const e=WEATHER_EFFECTS.find(x=>x[0]===id)
+ ||WEATHER_EFFECTS[0];return e[1]+" "+(langPref()==="en"?e[3]:e[2])}
+let snow={canvas:null,ctx:null,raf:0,flakes:[],w:0,h:0,previewUntil:0,
+ resizeBound:false,effect:"",boltAt:0,boltX:0};
+function snowOn(){return weatherEffect()!=="off"}
+function snowLevel(){try{const v=localStorage.getItem("pubg-set-snow-level");
+ return["low","normal","high"].includes(v)?v:"normal"}catch(e){return"normal"}}
+function weatherCount(effect){
+ const base={low:35,normal:70,high:120}[snowLevel()];
+ const mul={rain:2.2,thunder:2,tornado:1.4,rainbow:.35,sunny:.4,
+  autumn:.8,blossom:.8,moon:.5,daynight:.5}[effect]||1;
+ return Math.max(8,Math.round(base*mul*(qualityPref()==="low"?.55:1)))}
+function snowWanted(){return snowOn()&&(view==="home"||view==="chat"
+ ||view==="squadchat"||Date.now()<snow.previewUntil)}
+function snowMakeFlakes(){
+ const effect=weatherEffect(),n=weatherCount(effect);
+ snow.effect=effect;
+ snow.flakes=Array.from({length:n},()=>({
+  x:Math.random()*snow.w,y:Math.random()*snow.h,
+  r:1+Math.random()*2.6,vy:.35+Math.random()*1.05,
+  ph:Math.random()*Math.PI*2,sw:.25+Math.random()*.8,
+  rot:Math.random()*Math.PI*2,vr:(Math.random()-.5)*.05,
+  hue:Math.random(),glyph:Math.random()<.07}))}
+function snowResize(){
+ if(!snow.canvas)return;
+ const dpr=Math.min(1.5,window.devicePixelRatio||1);
+ snow.w=Math.min(430,window.innerWidth);snow.h=window.innerHeight;
+ snow.canvas.width=snow.w*dpr;snow.canvas.height=snow.h*dpr;
+ snow.canvas.style.width=snow.w+"px";snow.canvas.style.height=snow.h+"px";
+ snow.ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(!snow.flakes.length)snowMakeFlakes()}
+function weatherCloud(c,x,y,s,col){
+ c.fillStyle=col;c.beginPath();
+ c.arc(x,y,22*s,0,Math.PI*2);c.arc(x+26*s,y+3*s,17*s,0,Math.PI*2);
+ c.arc(x-26*s,y+4*s,16*s,0,Math.PI*2);c.arc(x+2*s,y+9*s,19*s,0,Math.PI*2);
+ c.fill()}
+function weatherPetal(c,x,y,r,rot,col){
+ c.save();c.translate(x,y);c.rotate(rot);c.fillStyle=col;
+ c.beginPath();c.moveTo(0,-r);
+ c.quadraticCurveTo(r*.9,-r*.2,0,r);
+ c.quadraticCurveTo(-r*.9,-r*.2,0,-r);c.fill();c.restore()}
+function drawSun3D(c,sx,sy,r,t,alpha){
+ c.save();c.globalAlpha=alpha;
+ const glow=c.createRadialGradient(sx,sy,r*.3,sx,sy,r*4.6);
+ glow.addColorStop(0,"rgba(253,224,71,.55)");
+ glow.addColorStop(1,"rgba(253,224,71,0)");
+ c.fillStyle=glow;c.fillRect(sx-r*4.6,sy-r*4.6,r*9.2,r*9.2);
+ c.strokeStyle="rgba(245,158,11,.9)";c.lineCap="round";
+ for(let i=0;i<12;i++){const a=t/5000+i*Math.PI/6;
+  const len=r*(1.45+.18*Math.sin(t/420+i*1.7));
+  c.lineWidth=r*.14;c.beginPath();
+  c.moveTo(sx+Math.cos(a)*r*1.18,sy+Math.sin(a)*r*1.18);
+  c.lineTo(sx+Math.cos(a)*len,sy+Math.sin(a)*len);c.stroke()}
+ const body=c.createRadialGradient(sx-r*.38,sy-r*.42,r*.15,sx,sy,r*1.05);
+ body.addColorStop(0,"#fff7cc");body.addColorStop(.55,"#fde047");
+ body.addColorStop(1,"#f59e0b");
+ c.beginPath();c.arc(sx,sy,r,0,Math.PI*2);
+ c.fillStyle=body;c.fill();
+ c.strokeStyle="#d97706";c.lineWidth=2;c.stroke();
+ c.beginPath();c.ellipse(sx-r*.34,sy-r*.42,r*.34,r*.2,-.6,0,Math.PI*2);
+ c.fillStyle="rgba(255,255,255,.65)";c.fill();
+ c.restore()}
+function drawMoon3D(c,mx,my,r,t,alpha){
+ c.save();c.globalAlpha=alpha;
+ const glow=c.createRadialGradient(mx,my,r*.3,mx,my,r*3.6);
+ glow.addColorStop(0,"rgba(254,249,195,.5)");
+ glow.addColorStop(1,"rgba(254,249,195,0)");
+ c.fillStyle=glow;c.fillRect(mx-r*3.6,my-r*3.6,r*7.2,r*7.2);
+ const body=c.createRadialGradient(mx-r*.4,my-r*.45,r*.15,mx,my,r*1.05);
+ body.addColorStop(0,"#fffef0");body.addColorStop(.6,"#fef9c3");
+ body.addColorStop(1,"#e7d98a");
+ c.beginPath();c.arc(mx,my,r,0,Math.PI*2);
+ c.fillStyle=body;c.fill();
+ /* craters for the 3D surface */
+ for(const[dx,dy,cr]of[[-.42,-.18,.17],[-.18,.34,.13],[-.58,.28,.1],[-.05,-.48,.09]]){
+  c.beginPath();c.arc(mx+dx*r,my+dy*r,cr*r,0,Math.PI*2);
+  c.fillStyle="rgba(202,184,110,.55)";c.fill();
+  c.beginPath();c.arc(mx+dx*r-cr*r*.3,my+dy*r-cr*r*.3,cr*r*.7,0,Math.PI*2);
+  c.fillStyle="rgba(255,255,240,.5)";c.fill()}
+ /* shadow bite -> crescent, slowly breathing */
+ const bite=.52+.1*Math.sin(t/6000);
+ c.beginPath();c.arc(mx+r*bite,my-r*.28,r*.88,0,Math.PI*2);
+ c.fillStyle="rgba(30,41,82,.94)";c.fill();
+ c.restore()}
+function snowDraw(t){
+ const c=snow.ctx;if(!c)return;
+ const W=snow.w,H=snow.h,effect=snow.effect||weatherEffect();
+ c.clearRect(0,0,W,H);
+ if(effect==="snow"){
+  const g=c.createLinearGradient(0,H-46,0,H);
+  g.addColorStop(0,"rgba(224,242,254,0)");
+  g.addColorStop(1,"rgba(224,242,254,.55)");
+  c.fillStyle=g;c.beginPath();c.moveTo(0,H);
+  for(let x=0;x<=W;x+=24)c.lineTo(x,H-16-Math.sin(x/58)*7-Math.cos(x/31)*4);
+  c.lineTo(W,H);c.closePath();c.fill();
+  for(const f of snow.flakes){
+   const x=f.x+Math.sin(t/1400+f.ph)*14*f.sw;
+   if(f.glyph){c.font=(f.r*6)+"px sans-serif";
+    c.fillStyle="rgba(125,211,252,.85)";c.fillText("❄",x,f.y)}
+   else{c.beginPath();c.arc(x,f.y,f.r,0,Math.PI*2);
+    c.fillStyle="rgba(240,249,255,.92)";c.fill();
+    c.strokeStyle="rgba(2,132,199,.28)";c.lineWidth=.6;c.stroke()}}
+  return}
+ if(effect==="rain"||effect==="thunder"){
+  weatherCloud(c,W*.28,34,1.15,effect==="thunder"
+   ?"rgba(71,85,105,.75)":"rgba(148,163,184,.65)");
+  weatherCloud(c,W*.74,26,.95,effect==="thunder"
+   ?"rgba(51,65,85,.75)":"rgba(148,163,184,.55)");
+  c.strokeStyle=effect==="thunder"
+   ?"rgba(125,211,252,.75)":"rgba(56,189,248,.65)";
+  c.lineWidth=1.4;c.beginPath();
+  for(const f of snow.flakes){
+   c.moveTo(f.x,f.y);c.lineTo(f.x-3,f.y+11+f.r*3)}
+  c.stroke();
+  if(effect==="thunder"){
+   /* one soft flash + bolt every few seconds, never strobing */
+   if(t>snow.boltAt){snow.boltAt=t+3800+Math.random()*3600;
+    snow.boltX=W*(.25+Math.random()*.5)}
+   const since=snow.boltAt-t;
+   if(since>3400){const a=Math.min(.28,(since-3400)/900);
+    c.fillStyle="rgba(254,249,195,"+a+")";c.fillRect(0,0,W,H);
+    c.strokeStyle="rgba(250,204,21,.95)";c.lineWidth=3;
+    c.beginPath();let x=snow.boltX,y=44;c.moveTo(x,y);
+    for(let i=0;i<6;i++){x+=(i%2?-16:20);y+=34;c.lineTo(x,y)}
+    c.stroke()}}
+  return}
+ if(effect==="tornado"){
+  const cx=W/2+Math.sin(t/2600)*W*.22,top=54,bot=H-70;
+  for(let i=0;i<26;i++){const p=i/25,y=top+(bot-top)*p;
+   const rx=14+Math.pow(1-p,1.6)*95,off=Math.sin(t/240+p*9)*rx*.32;
+   c.beginPath();
+   c.ellipse(cx+off,y,rx,7+p*5,0,0,Math.PI*2);
+   c.strokeStyle="rgba(148,163,184,"+(.16+p*.3)+")";
+   c.lineWidth=5;c.stroke()}
+  for(const f of snow.flakes){
+   const p=(f.hue+t/9000)%1,y=top+(bot-top)*p;
+   const rx=(14+Math.pow(1-p,1.6)*95)*1.25;
+   const a=f.ph+t/300*(1.6-p);
+   const x=cx+Math.cos(a)*rx;
+   weatherPetal(c,x,y,3+f.r*2,a,
+    f.hue<.5?"rgba(217,119,6,.8)":"rgba(100,116,139,.8)")}
+  return}
+ if(effect==="rainbow"){
+  const cols=["#ef4444","#f97316","#facc15","#22c55e","#38bdf8","#818cf8"];
+  c.lineWidth=11;
+  cols.forEach((col,i)=>{c.beginPath();
+   c.strokeStyle=col+"cc";
+   c.arc(W/2,H*.42,W*.52-i*12,Math.PI,Math.PI*2);c.stroke()});
+  weatherCloud(c,W*.12,H*.42,1,"rgba(255,255,255,.9)");
+  weatherCloud(c,W*.88,H*.42,1,"rgba(255,255,255,.9)");
+  for(const f of snow.flakes){
+   const tw=.35+.65*Math.abs(Math.sin(t/700+f.ph));
+   c.font=(9+f.r*4)+"px sans-serif";
+   c.fillStyle="rgba(250,204,21,"+tw+")";
+   c.fillText("✦",f.x,f.y)}
+  return}
+ if(effect==="sunny"){
+  const sx=W-70+Math.sin(t/9000)*16,sy=76+Math.cos(t/9000)*10;
+  drawSun3D(c,sx,sy,32,t,1);
+  weatherCloud(c,(W*.22+t/110)%(W+120)-60,52,.9,"rgba(255,255,255,.9)");
+  weatherCloud(c,(W*.55+t/150)%(W+120)-60,34,.65,"rgba(255,255,255,.8)");
+  for(const f of snow.flakes){
+   const tw=.25+.6*Math.abs(Math.sin(t/800+f.ph));
+   c.beginPath();c.arc(f.x,f.y,f.r*.8,0,Math.PI*2);
+   c.fillStyle="rgba(251,191,36,"+tw+")";c.fill()}
+  return}
+ if(effect==="moon"){
+  const g=c.createLinearGradient(0,0,0,H*.7);
+  g.addColorStop(0,"rgba(15,23,64,.34)");g.addColorStop(1,"rgba(15,23,64,0)");
+  c.fillStyle=g;c.fillRect(0,0,W,H*.7);
+  for(const f of snow.flakes){
+   const tw=.3+.7*Math.abs(Math.sin(t/650+f.ph));
+   c.font=(7+f.r*3.4)+"px sans-serif";
+   c.fillStyle="rgba(254,249,195,"+tw+")";
+   c.fillText(f.glyph?"✦":"·",f.x,f.y)}
+  const mx=W-72+Math.sin(t/11000)*14,my=82+Math.cos(t/11000)*9;
+  drawMoon3D(c,mx,my,34,t,1);
+  weatherCloud(c,W*.24,H*.3,.8,"rgba(71,85,105,.45)");
+  return}
+ if(effect==="daynight"){
+  /* 3D-animated day/night cycle: sun and moon orbit one arc,
+     sky tint + stars cross-fade, sunrise/sunset horizon glow. */
+  const cycle=60000,ph=(t%cycle)/cycle; /* 0 dawn .25 noon .5 dusk .75 midnight */
+  const sunA=Math.PI*(ph*2); /* sun above horizon first half */
+  const sx=W/2-Math.cos(sunA)*W*.42,sy=H*.44-Math.sin(sunA)*H*.34;
+  const moonA=sunA+Math.PI;
+  const mx=W/2-Math.cos(moonA)*W*.42,my=H*.44-Math.sin(moonA)*H*.34;
+  const day=Math.max(0,Math.sin(sunA)),night=Math.max(0,-Math.sin(sunA));
+  const sky=c.createLinearGradient(0,0,0,H*.75);
+  sky.addColorStop(0,"rgba(15,23,64,"+(night*.42)+")");
+  sky.addColorStop(.55,"rgba(249,115,22,"+((1-Math.abs(Math.sin(sunA)))*.20)+")");
+  sky.addColorStop(1,"rgba(253,224,71,"+(day*.10)+")");
+  c.fillStyle=sky;c.fillRect(0,0,W,H*.75);
+  for(const f of snow.flakes){
+   const tw=night*(.3+.7*Math.abs(Math.sin(t/650+f.ph)));
+   if(tw<=.02)continue;
+   c.font=(7+f.r*3.4)+"px sans-serif";
+   c.fillStyle="rgba(254,249,195,"+tw+")";
+   c.fillText(f.glyph?"✦":"·",f.x,f.y)}
+  weatherCloud(c,(W*.2+t/90)%(W+120)-60,52,.9,
+   "rgba(255,255,255,"+(.35+day*.55)+")");
+  weatherCloud(c,(W*.62+t/130)%(W+120)-60,34,.65,
+   "rgba(255,255,255,"+(.3+day*.5)+")");
+  if(Math.sin(sunA)>-.25)drawSun3D(c,sx,sy,30,t,Math.max(.25,day));
+  if(Math.sin(moonA)>-.25)drawMoon3D(c,mx,my,27,t,Math.max(.3,night));
+  return}
+ /* autumn leaves / blossom petals */
+ const cols=effect==="autumn"
+  ?["rgba(217,119,6,.88)","rgba(220,38,38,.82)","rgba(202,138,4,.88)","rgba(154,52,18,.85)"]
+  :["rgba(249,168,212,.92)","rgba(244,114,182,.85)","rgba(251,207,232,.95)","rgba(253,242,248,.95)"];
+ for(const f of snow.flakes){
+  const x=f.x+Math.sin(t/1100+f.ph)*22*f.sw;
+  weatherPetal(c,x,f.y,5+f.r*2.6,f.rot,
+   cols[Math.floor(f.hue*cols.length)%cols.length])}}
+function snowStep(t){
+ if(!snowWanted()||document.hidden){stopSnowLobby();return}
+ if(snow.effect!==weatherEffect())snowMakeFlakes();
+ snowDraw(t);
+ const effect=snow.effect;
+ for(const f of snow.flakes){
+  if(effect==="rain"||effect==="thunder"){
+   f.y+=9+f.vy*7;f.x-=1.6;
+   if(f.y>snow.h+14){f.y=-14;f.x=Math.random()*(snow.w+60)}}
+  else if(effect==="tornado"||effect==="rainbow"){
+   f.y+=Math.sin(t/900+f.ph)*.12}
+  else if(effect==="sunny"||effect==="moon"||effect==="daynight"){
+   f.y-=.12+f.vy*.16;f.x+=Math.sin(t/1600+f.ph)*.15;
+   if(f.y<-8){f.y=snow.h+8;f.x=Math.random()*snow.w}}
+  else{f.y+=f.vy*(effect==="autumn"?.85:.6);
+   f.x+=Math.sin(t/1500+f.ph)*.35;f.rot+=f.vr;
+   if(f.y>snow.h+12){f.y=-12;f.x=Math.random()*snow.w}}
+  if(f.x>snow.w+12)f.x=-12;else if(f.x<-12)f.x=snow.w+12}
+ snow.raf=requestAnimationFrame(snowStep)}
+function startSnowLobby(){
+ if(snow.canvas)return true;
+ try{
+  const cv=document.createElement("canvas");
+  cv.id="snowLobby";cv.setAttribute("aria-hidden","true");
+  document.body.appendChild(cv);
+  snow.canvas=cv;snow.ctx=cv.getContext("2d");
+  if(!snow.ctx){cv.remove();snow.canvas=null;return false}
+  snowResize();snowMakeFlakes();
+  if(!snow.resizeBound){snow.resizeBound=true;
+   addEventListener("resize",()=>{if(snow.canvas)snowResize()});
+   document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)syncSnowLobby()})}
+  const reduced=window.matchMedia
+   &&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced){snow.boltAt=0;snowDraw(0)} /* still frame, no flash */
+  else snow.raf=requestAnimationFrame(snowStep);
+  return true}catch(e){console.warn("lobby weather",e);return false}}
+function stopSnowLobby(){
+ if(snow.raf)cancelAnimationFrame(snow.raf);snow.raf=0;
+ if(snow.canvas)snow.canvas.remove();
+ snow.canvas=null;snow.ctx=null;snow.flakes=[];snow.effect=""}
+function syncSnowLobby(){
+ if(snowWanted()&&!document.hidden)startSnowLobby();
+ else stopSnowLobby()}
+function setWeatherEffect(id){
+ if(!WEATHER_EFFECTS.some(e=>e[0]===id))return;
+ try{localStorage.setItem("pubg-set-weather",id);
+  localStorage.setItem("pubg-set-snow",id==="off"?"0":"1")}catch(e){}
+ snow.previewUntil=Date.now()+8000;
+ if(id==="off")stopSnowLobby();
+ else{if(snow.canvas)snowMakeFlakes();syncSnowLobby()}
+ render();
+ toast(id==="off"?"🚫 افکت لابی خاموش شد"
+  :weatherLabel(id)+" — افکت لابی")}
+function setSnow(btn){setWeatherEffect(snowOn()?"off":"snow")}
+function setSnowLevel(level){
+ if(!["low","normal","high"].includes(level))return;
+ try{localStorage.setItem("pubg-set-snow-level",level)}catch(e){}
+ snow.previewUntil=Date.now()+8000;
+ if(snow.canvas)snowMakeFlakes();syncSnowLobby();render()}
+function previewSnow(){snow.previewUntil=Date.now()+8000;
+ if(!snowOn()){try{localStorage.setItem("pubg-set-weather","snow");
+  localStorage.setItem("pubg-set-snow","1")}catch(e){}}
+ if(snow.canvas)snowMakeFlakes();
+ syncSnowLobby();toast(weatherLabel(weatherEffect())+" — توی خانه و چت")}
+
+
+/* ===== Lobby animals (حیوانات متحرک لابی, owner 2026-12-29) =====
+   A parade of animals walks across the bottom of the lobby (Home +
+   chat), pseudo-3D: gradient-shaded bodies, ground shadows, three
+   depth rows (far = smaller/slower/higher), swinging legs, wagging
+   tails, bobbing heads, flapping birds overhead. Independent of the
+   weather effect, so snow + animals can run together. Toggle in
+   Settings -> 🌦️ افکت لابی -> 🐾 حیوانات متحرک (default on, saved).
+   Click-through canvas under the bottom menu; pauses when hidden;
+   prefers-reduced-motion gets a still parade. No downloads. */
+const ANIMAL_SPECIES=[
+ ["dog","🐶","سگ","#d97706","#92400e"],["cat","🐱","گربه","#f59e0b","#b45309"],
+ ["rabbit","🐰","خرگوش","#e5e7eb","#9ca3af"],["fox","🦊","روباه","#ea580c","#9a3412"],
+ ["bear","🐻","خرس","#92400e","#5b2d0e"],["panda","🐼","پاندا","#f8fafc","#1f2937"],
+ ["lion","🦁","شیر","#f59e0b","#b45309"],["elephant","🐘","فیل","#94a3b8","#64748b"],
+ ["giraffe","🦒","زرافه","#facc15","#ca8a04"],["penguin","🐧","پنگوئن","#334155","#f8fafc"],
+ ["owl","🦉","جغد","#a16207","#713f12"],["frog","🐸","قورباغه","#22c55e","#15803d"],
+ ["tiger","🐯","ببر","#fb923c","#7c2d12"],["horse","🐴","اسب","#b45309","#78350f"],
+ ["pig","🐷","خوک","#f9a8d4","#db2777"],["monkey","🐵","میمون","#a16207","#713f12"]];
+let animals={canvas:null,ctx:null,raf:0,list:[],w:0,h:0,previewUntil:0,
+ resizeBound:false,spawned:0};
+function animalsOn(){try{return localStorage.getItem("pubg-set-animals")!=="0"}
+ catch(e){return true}}
+function animalsWanted(){return animalsOn()&&(view==="home"||view==="chat"
+ ||view==="squadchat"||Date.now()<animals.previewUntil)}
+function animalSpawn(i){
+ const sp=ANIMAL_SPECIES[(animals.spawned++)%ANIMAL_SPECIES.length];
+ const row=i%3,dir=row===1?-1:1; /* middle row walks the other way */
+ const scale=[.62,.85,1.12][row];
+ return{sp,row,dir,scale,
+  x:dir>0?-70-Math.random()*160:animals.w+70+Math.random()*160,
+  speed:(.45+Math.random()*.4)*scale*(qualityPref()==="low"?.8:1),
+  ph:Math.random()*Math.PI*2,
+  fly:sp[0]==="owl"}}
+function animalsMake(){
+ const n=snowLevel()==="low"?5:snowLevel()==="high"?11:8;
+ animals.list=Array.from({length:n},(_,i)=>{
+  const a=animalSpawn(i);
+  a.x=(animals.w/Math.max(1,n))*i+Math.random()*40;return a})}
+function animalsResize(){
+ if(!animals.canvas)return;
+ const dpr=Math.min(1.5,window.devicePixelRatio||1);
+ animals.w=Math.min(430,window.innerWidth);animals.h=window.innerHeight;
+ animals.canvas.width=animals.w*dpr;animals.canvas.height=animals.h*dpr;
+ animals.canvas.style.width=animals.w+"px";
+ animals.canvas.style.height=animals.h+"px";
+ animals.ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(!animals.list.length)animalsMake()}
+function drawAnimal(c,a,t){
+ const[ id,, ,col,dark]=a.sp,s=a.scale,dir=a.dir;
+ const ground=animals.h-86-a.row*34;
+ const hop=id==="rabbit"||id==="frog"
+  ?Math.abs(Math.sin(t/260+a.ph))*13*s:0;
+ const bob=a.fly?Math.sin(t/380+a.ph)*7*s
+  :Math.sin(t/170+a.ph)*2.2*s;
+ const y=a.fly?120+Math.sin(t/900+a.ph)*26:ground-hop+bob;
+ const x=a.x;
+ /* ground shadow (shrinks when hopping/flying) */
+ c.beginPath();
+ c.ellipse(x,ground+16*s,(30-hop)*s,6*s,0,0,Math.PI*2);
+ c.fillStyle="rgba(0,0,0,"+(a.fly?.10:.18)+")";c.fill();
+ c.save();c.translate(x,y);c.scale(dir*s,s);
+ const legSwing=Math.sin(t/150+a.ph)*9;
+ const bodyG=c.createLinearGradient(0,-34,0,8);
+ bodyG.addColorStop(0,col);bodyG.addColorStop(1,dark);
+ /* tail wagging */
+ c.strokeStyle=dark;c.lineWidth=5;c.lineCap="round";
+ c.beginPath();c.moveTo(-26,-16);
+ c.quadraticCurveTo(-40,-24+Math.sin(t/140+a.ph)*7,
+  -42,-8+Math.sin(t/140+a.ph)*9);c.stroke();
+ /* legs (far pair darker, near pair swinging opposite) */
+ c.lineWidth=6;
+ for(const[lx,ph2,lc]of[[-17,Math.PI,dark],[17,0,dark],
+  [-13,0,col],[20,Math.PI,col]]){
+  const sw=a.fly?0:Math.sin(t/150+a.ph+ph2)*9;
+  c.strokeStyle=lc;c.beginPath();c.moveTo(lx,-4);
+  c.lineTo(lx+sw,14);c.stroke()}
+ /* body: shaded ellipsoid = pseudo-3D volume */
+ c.beginPath();c.ellipse(0,-16,30,19,0,0,Math.PI*2);
+ c.fillStyle=bodyG;c.fill();
+ c.beginPath();c.ellipse(-7,-26,17,8,-.35,0,Math.PI*2);
+ c.fillStyle="rgba(255,255,255,.35)";c.fill();
+ if(id==="tiger"||id==="cat"){
+  c.strokeStyle=dark;c.lineWidth=3;
+  for(const sx of[-16,-4,8]){c.beginPath();
+   c.moveTo(sx,-32);c.lineTo(sx+3,-8);c.stroke()}}
+ if(id==="giraffe"){
+  c.fillStyle=dark;
+  for(const[sx,sy]of[[-18,-22],[-2,-28],[12,-18],[-10,-10]]){
+   c.beginPath();c.arc(sx,sy,4.5,0,Math.PI*2);c.fill()}}
+ if(id==="penguin"){
+  c.beginPath();c.ellipse(4,-13,17,15,0,0,Math.PI*2);
+  c.fillStyle="#f8fafc";c.fill()}
+ /* neck + head */
+ const neck=id==="giraffe"?34:id==="horse"?16:8;
+ const hx=30,hy=-30-neck+Math.sin(t/300+a.ph)*2;
+ if(neck>10){c.strokeStyle=col;c.lineWidth=13;c.lineCap="round";
+  c.beginPath();c.moveTo(22,-24);c.lineTo(hx-4,hy+8);c.stroke()}
+ if(id==="lion"){c.beginPath();c.arc(hx,hy,19,0,Math.PI*2);
+  c.fillStyle="#92400e";c.fill()}
+ const headG=c.createRadialGradient(hx-5,hy-6,3,hx,hy,17);
+ headG.addColorStop(0,col);headG.addColorStop(1,dark);
+ c.beginPath();c.arc(hx,hy,id==="elephant"?17:14,0,Math.PI*2);
+ c.fillStyle=headG;c.fill();
+ /* ears / horns */
+ c.fillStyle=dark;
+ if(id==="rabbit"){for(const ex of[-5,4]){
+   c.beginPath();c.ellipse(hx+ex,hy-24,4.5,15,ex*.04,0,Math.PI*2);
+   c.fillStyle=col;c.fill();
+   c.beginPath();c.ellipse(hx+ex,hy-24,2,10,ex*.04,0,Math.PI*2);
+   c.fillStyle="#f9a8d4";c.fill()}}
+ else if(id==="cat"||id==="fox"||id==="tiger"||id==="pig"){
+  for(const ex of[-9,7]){c.beginPath();
+   c.moveTo(hx+ex,hy-10);c.lineTo(hx+ex+4,hy-22);
+   c.lineTo(hx+ex+9,hy-9);c.closePath();c.fill()}}
+ else if(id==="bear"||id==="panda"||id==="monkey"){
+  for(const ex of[-11,10]){c.beginPath();
+   c.arc(hx+ex,hy-11,6,0,Math.PI*2);c.fill()}}
+ else if(id==="giraffe"){c.lineWidth=3;c.strokeStyle=dark;
+  for(const ex of[-6,5]){c.beginPath();c.moveTo(hx+ex,hy-12);
+   c.lineTo(hx+ex,hy-21);c.stroke();
+   c.beginPath();c.arc(hx+ex,hy-22,3.4,0,Math.PI*2);c.fill()}}
+ else if(id==="elephant"){
+  c.beginPath();c.ellipse(hx-10,hy-2,11,14,.3,0,Math.PI*2);
+  c.fillStyle=dark;c.fill();
+  c.strokeStyle=col;c.lineWidth=7;c.lineCap="round";
+  c.beginPath();c.moveTo(hx+13,hy+2);
+  c.quadraticCurveTo(hx+24,hy+14+Math.sin(t/420+a.ph)*4,hx+18,hy+26);
+  c.stroke()}
+ else if(id==="dog"||id==="horse"){
+  c.beginPath();c.ellipse(hx-8,hy-6,5,11,.5,0,Math.PI*2);c.fill()}
+ if(id==="panda"){c.fillStyle="#1f2937";
+  for(const ex of[-6,7]){c.beginPath();
+   c.ellipse(hx+ex,hy-2,4.6,6,.4,0,Math.PI*2);c.fill()}}
+ /* snout + nose + eye */
+ c.beginPath();c.ellipse(hx+11,hy+4,8,6,0,0,Math.PI*2);
+ c.fillStyle=id==="pig"?"#f472b6":"rgba(255,255,255,.55)";c.fill();
+ c.beginPath();c.arc(hx+16,hy+2,2.6,0,Math.PI*2);
+ c.fillStyle="#1f2937";c.fill();
+ c.beginPath();c.arc(hx+5,hy-4,2.7,0,Math.PI*2);
+ c.fillStyle="#111827";c.fill();
+ c.beginPath();c.arc(hx+6,hy-5,1,0,Math.PI*2);
+ c.fillStyle="#fff";c.fill();
+ if(id==="owl"){const flap=Math.sin(t/180+a.ph)*16;
+  c.fillStyle=dark;
+  c.beginPath();c.ellipse(-6,-22-flap*.4,24,8,-.5-flap/40,0,Math.PI*2);c.fill();
+  c.beginPath();c.ellipse(14,-20-flap*.4,20,7,.4+flap/40,0,Math.PI*2);c.fill()}
+ c.restore()}
+function animalsDraw(t){
+ const c=animals.ctx;if(!c)return;
+ c.clearRect(0,0,animals.w,animals.h);
+ /* far row first so near animals overlap in front (depth) */
+ for(const row of[0,1,2])
+  for(const a of animals.list)if(a.row===row)drawAnimal(c,a,t)}
+function animalsStep(t){
+ if(!animalsWanted()||document.hidden){stopAnimals();return}
+ animalsDraw(t);
+ animals.list=animals.list.map((a,i)=>{
+  a.x+=a.dir*a.speed;
+  if(a.dir>0&&a.x>animals.w+80)return animalSpawn(i);
+  if(a.dir<0&&a.x<-80)return animalSpawn(i);
+  return a});
+ animals.raf=requestAnimationFrame(animalsStep)}
+function startAnimals(){
+ if(animals.canvas)return true;
+ try{
+  const cv=document.createElement("canvas");
+  cv.id="lobbyAnimals";cv.setAttribute("aria-hidden","true");
+  document.body.appendChild(cv);
+  animals.canvas=cv;animals.ctx=cv.getContext("2d");
+  if(!animals.ctx){cv.remove();animals.canvas=null;return false}
+  animalsResize();animalsMake();
+  if(!animals.resizeBound){animals.resizeBound=true;
+   addEventListener("resize",()=>{if(animals.canvas)animalsResize()});
+   document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)syncAnimals()})}
+  const reduced=window.matchMedia
+   &&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced)animalsDraw(0);
+  else animals.raf=requestAnimationFrame(animalsStep);
+  return true}catch(e){console.warn("lobby animals",e);return false}}
+function stopAnimals(){
+ if(animals.raf)cancelAnimationFrame(animals.raf);animals.raf=0;
+ if(animals.canvas)animals.canvas.remove();
+ animals.canvas=null;animals.ctx=null;animals.list=[]}
+function syncAnimals(){
+ if(animalsWanted()&&!document.hidden)startAnimals();
+ else stopAnimals()}
+function setAnimals(btn){const on=!animalsOn();
+ try{localStorage.setItem("pubg-set-animals",on?"1":"0")}catch(e){}
+ if(btn){btn.classList.toggle("on",on);
+  btn.setAttribute("aria-pressed",String(on))}
+ if(on)animals.previewUntil=Date.now()+8000;
+ syncAnimals();render();
+ toast(on?"🐾 حیوانات متحرک لابی: روشن":"🚫 حیوانات لابی: خاموش")}
+
+/* ===== 257) Live status (وضعیت زنده, owner picked 2026-12-29) =====
+   One satellite card on Home: who is online right now (heartbeat
+   seen within 5 minutes, spec.js isOnline) and where every custom
+   stands (registrations per mode, Console/PC separate, reach-6
+   auto-accept). Real data only — db.users/db.regs as pulled from
+   Supabase every 20s (app.js pull); no SQL, no prizes. The separate
+   site-only status card below it is untouched (owner rule). */
+let liveRefreshing=false;
+function liveCustomCap(mode){return mode==="battle"
+ ?([32,64].includes(Number(db.settings?.battleCap))?Number(db.settings.battleCap):32)
+ :MODES[mode].cap}
+function liveStatusData(){
+ const users=db.users||[],regs=db.regs||[];
+ const online=users.filter(u=>typeof isOnline==="function"&&isOnline(u));
+ const friendIds=new Set((me()?.friends)||[]);
+ const onlineSorted=online.slice().sort((a,b)=>
+  ((b.id===meId)-(a.id===meId))||((friendIds.has(b.id))-(friendIds.has(a.id)))
+  ||String(a.displayName||"").localeCompare(String(b.displayName||"")));
+ const customs=["console","pc"].flatMap(group=>Object.keys(MODES).map(mode=>{
+  const plan=autoCustomPlan(mode,group);
+  return{mode,group,people:plan.people,cap:liveCustomCap(mode),
+   accepted:plan.accepted,need:Math.max(0,CUSTOM_AUTO_ACCEPT_AT-plan.people),
+   map:plan.map,time:plan.time,date:plan.date,
+   mine:regs.some(r=>r.mode===mode&&r.platformGroup===group&&r.userId===meId)}}))
+  .sort((a,b)=>(b.accepted-a.accepted)||(b.people-a.people)
+   ||a.group.localeCompare(b.group)||a.mode.localeCompare(b.mode));
+ return{online:onlineSorted,
+  onlineConsole:online.filter(u=>groupOf(u)==="console").length,
+  onlinePc:online.filter(u=>groupOf(u)==="pc").length,
+  totalPlayers:users.length,
+  regPeople:regs.reduce((a,r)=>a+(Number(r.size)||0),0),
+  regPlayers:new Set(regs.map(r=>r.userId)).size,
+  customs,acceptedCustoms:customs.filter(c=>c.accepted).length,
+  next:typeof nextAutoCustom==="function"?nextAutoCustom():null}}
+function liveStatusHTML(){
+ const d=liveStatusData(),en=langPref()==="en";
+ const shown=d.online.slice(0,12),extra=d.online.length-shown.length;
+ const stat=(v,t)=>`<span class="liveStat"><b>${v}</b><small>${t}</small></span>`;
+ return `<section class="card liveCard" id="liveStatus" aria-label="وضعیت زنده بازیکن‌ها و کاستوم‌ها">
+  <div class="row between"><h3>🛰️ ${en?"Live status":"وضعیت زنده"} · Live</h3>
+  <button type="button" class="miniBtn" onclick="liveRefresh(this)" ${liveRefreshing?"disabled":""}>${liveRefreshing?"⏳ …":"🔄 "+(en?"Refresh":"تازه کن")}</button></div>
+  <p class="muted small">${typeof sbReady!=="undefined"&&sbReady
+   ?(en?"Online = active in the last 5 minutes. Refreshes automatically every 20 seconds.":"آنلاین یعنی توی ۵ دقیقه اخیر توی سایت بوده؛ این کارت هر ۲۰ ثانیه خودش تازه می‌شه.")
+   :(en?"No server connection right now — showing the last saved data.":"الان اتصال به سرور نیست؛ آخرین اطلاعات ذخیره‌شده رو نشون می‌دم.")}</p>
+  <div class="liveStats">
+   ${stat("🟢 "+d.online.length,en?"online now":"آنلاین الان")}
+   ${stat("🎮 "+d.onlineConsole+" · 🖥️ "+d.onlinePc,en?"console · PC online":"کنسول · PC آنلاین")}
+   ${stat("👥 "+d.regPeople,en?"in customs":"نفر توی کاستوم‌ها")}
+   ${stat("✅ "+d.acceptedCustoms+" / 8",en?"customs accepted":"کاستوم تأییدشده")}
+  </div>
+  ${d.next?`<p class="liveNext">⏭️ ${en?"Next custom":"کاستوم بعدی"}: <b>${esc(MODES[d.next.mode].name)}</b> (${d.next.group==="pc"?"PC":"کنسول"}) · 🗺️ ${esc(d.next.map)} · 📅 ${autoPlanDateText(d.next)} · 🕘 ${customTimeLabel(d.next.time)}</p>`:""}
+  <h4 class="liveSub">🟢 ${en?"Online players":"بازیکن‌های آنلاین"} (${d.online.length}${d.totalPlayers?" / "+d.totalPlayers:""})</h4>
+  ${shown.length?`<div class="livePlayers">${shown.map(u=>`<button type="button" class="livePlayer" onclick="showPlayer('${u.id}')" title="${esc(u.displayName)}">
+    <img class="avatar" src="${safeImg(u.photo)}" alt=""><span class="liveDotSm" aria-hidden="true"></span>
+    <span class="livePlayerName">${esc(u.displayName)}${u.id===meId?" (تو)":""}</span>
+    <small>${groupOf(u)==="pc"?"🖥️ PC":"🎮 کنسول"}</small></button>`).join("")}
+    ${extra>0?`<span class="liveMore">+${extra} نفر دیگه آنلاینن</span>`:""}</div>`
+   :`<p class="muted small">🌙 الان کسی آنلاین نیست؛ اولین نفر خودت باش، وارد شو و توی یه کاستوم ثبت‌نام کن.</p>`}
+  <h4 class="liveSub">🎮 ${en?"Customs right now":"کاستوم‌ها همین الان"}</h4>
+  <div class="liveCustoms">${d.customs.map(c=>`<button type="button" class="liveCustom${c.accepted?" ok":""}${c.mine?" mine":""}"
+    onclick="platformFilter='${c.group}';go('tour')" aria-label="${esc(MODES[c.mode].name)} ${c.group==="pc"?"PC":"کنسول"}، ${c.people} نفر">
+    <span class="liveCustomTop"><b>${esc(MODES[c.mode].name)}</b><span>${c.group==="pc"?"🖥️ PC":"🎮 کنسول"}${c.mine?" · ✅ تو هستی":""}</span></span>
+    <span class="liveBar"><i style="width:${Math.min(100,c.people/CUSTOM_AUTO_ACCEPT_AT*100)}%"></i></span>
+    <small>${c.accepted
+      ?`✅ تأییدشده · ${c.people}/${c.cap} نفر · 🗺️ ${esc(c.map)} · 🕘 ${customTimeLabel(c.time)}`
+      :c.people?`⏳ ${c.people}/${c.cap} نفر · ${c.need} نفر دیگه تا تأیید خودکار (۶ نفر)`
+      :"⚪ هنوز کسی ثبت‌نام نکرده"}</small></button>`).join("")}</div>
+  <button type="button" class="goldBtn wide" style="margin-top:10px" onclick="go('tour')">🎮 ${en?"Join a custom":"شرکت در کاستوم"}</button>
+ </section>`}
+async function liveRefresh(btn){
+ if(liveRefreshing)return;liveRefreshing=true;
+ if(btn){btn.disabled=true;btn.textContent="⏳ …"}
+ let ok=false;
+ try{if(typeof touchPresence==="function")await touchPresence(true);
+  if(typeof pull==="function")ok=await pull()}catch(e){}
+ liveRefreshing=false;
+ if(view==="home")render();
+ if(typeof toast==="function")toast(ok?"🛰️ وضعیت زنده تازه شد":"⚠️ اتصال به سرور نشد؛ آخرین اطلاعات رو نشون می‌دم")}
+
 /* ===== 21) 3D profile card (owner picked 2026-12-28) =====
    Interactive tilt + flip card from real approved stats/medals.
    Pure CSS/JS, no library, no fake data, no prizes. */
@@ -3571,6 +4156,6 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
   view==="register"?(me()?tour():auth()):view==="results"?head("نتایج")+results():auth();
 if(view==="settings"||view==="profile")loadPlayerFeedback();startMatchReminders();
 if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
- if(typeof syncTop==="function")syncTop();if(window.__bootAppReady)__bootAppReady()}
+ if(typeof syncTop==="function")syncTop();syncSnowLobby();syncAnimals();if(window.__bootAppReady)__bootAppReady()}
 render();flushSupport();if(view==="home")loadServerStatus();
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);

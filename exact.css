@@ -998,3 +998,38 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
  color:var(--head);background:var(--soft2);border:1.5px solid var(--line);
  border-radius:99px;padding:1px 8px;margin-inline-start:2px;white-space:nowrap}
 .chatMeta .nickBadge{font-size:10.5px;padding:0 7px}
+
+/* 257) Live status: online players + customs right now */
+.liveCard h3{margin:0}
+.liveStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.liveStat{background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:9px 11px;text-align:center}
+.liveStat b{display:block;font-size:16px;color:var(--head)}
+.liveStat small{color:var(--mut);font-weight:700;font-size:11.5px}
+.liveNext{background:var(--soft2);border:1.5px solid var(--accent);border-radius:14px;padding:9px 12px;font-size:13.5px;margin:0 0 6px}
+.liveSub{margin:14px 0 8px;color:var(--head)}
+.livePlayers{display:flex;flex-wrap:wrap;gap:8px}
+.livePlayer{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:76px;padding:9px 4px 7px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);color:var(--txt);cursor:pointer;font:inherit}
+.livePlayer .avatar{width:42px;height:42px}
+.liveDotSm{position:absolute;top:9px;inset-inline-end:13px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2.5px solid var(--card);box-shadow:0 0 8px #22c55e;animation:srvPulse 1.8s infinite}
+@media(prefers-reduced-motion:reduce){.liveDotSm{animation:none}}
+.livePlayerName{font-weight:900;font-size:12px;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.livePlayer small{color:var(--mut);font-size:10.5px;font-weight:700}
+.liveMore{align-self:center;font-weight:900;color:var(--head);font-size:13px;padding:6px}
+.liveCustoms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:380px){.liveCustoms{grid-template-columns:1fr}}
+.liveCustom{display:block;width:100%;text-align:right;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt);padding:9px 11px;cursor:pointer;font:inherit}
+.liveCustom.ok{border-color:#16a34a;background:var(--soft)}
+.liveCustom.mine{outline:2px solid var(--accent);outline-offset:-2px}
+.liveCustomTop{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.liveCustomTop b{font-size:13px;color:var(--head)}
+.liveCustomTop span{font-size:11px;font-weight:800;color:var(--mut);white-space:nowrap}
+.liveBar{display:block;height:8px;background:var(--soft2);border-radius:99px;overflow:hidden;margin:7px 0 6px}
+.liveBar i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#f97316);border-radius:99px;transition:width .4s ease}
+.liveCustom.ok .liveBar i{background:linear-gradient(90deg,#16a34a,#4ade80)}
+.liveCustom small{color:var(--mut);font-weight:700;font-size:11.5px;line-height:1.6}
+
+/* 272) Snow lobby canvas: above cards, below nav/panels, no taps */
+#snowLobby{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:40;pointer-events:none}
+
+/* Lobby animals canvas: above weather, below nav/panels, no taps */
+#lobbyAnimals{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:41;pointer-events:none}
