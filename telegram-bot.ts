@@ -415,7 +415,7 @@ async function answerQuestion(rawText: string): Promise<string> {
     return "👑 رئیس این بات <b>Amirooo91</b> ـه.";
   }
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
-    return "سلام پسر 🪖 من Pubg tournament‌ام؛ از دکمه‌های پایین وضعیت کاستوم‌ها رو ببین.";
+    return "سلام قهرمان 🪖✨\nبه خونه‌ی پابجی‌بازهای کنسول و PC ایران خوش اومدی؛ جایی که اسکوادها جمع می‌شن، کاستوم‌ها داغ می‌شن و اسم‌ها بالای لیدربورد می‌درخشن 🏆🧡\nمن Pubg tournament‌ام، کنارت‌ام تا از کاستوم و خبرها جا نمونی 🎮\n\nاز دکمه‌های پایین وضعیت کاستوم‌ها رو ببین 👇";
   }
   return "سؤالت رو شنیدم پسر 👂\n\n" + HELP;
 }
@@ -453,7 +453,7 @@ async function handleCommand(
         .select("chat_id").eq("chat_id", chat.id).maybeSingle();
       await subscribe(chat, from);
       if (seen) {
-        await reply("سلام پسر 🪖 از دکمه‌های پایین استفاده کن 👇");
+        await reply("سلام قهرمان 🪖✨\nبه خونه‌ی پابجی‌بازهای کنسول و PC ایران خوش اومدی؛ جایی که اسکوادها جمع می‌شن، کاستوم‌ها داغ می‌شن و اسم‌ها بالای لیدربورد می‌درخشن 🏆🧡\nمن Pubg tournament‌ام، کنارت‌ام تا از کاستوم و خبرها جا نمونی 🎮\n\nاز دکمه‌های پایین استفاده کن 👇");
         break;
       }
       await reply(
