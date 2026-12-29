@@ -1130,3 +1130,11 @@ section,.card,.panel,.collection,.live-card{background:#fff!important;border-rad
 button{border-radius:999px!important;padding:12px 18px!important;font-weight:800!important}
 input,select,textarea{border-radius:16px!important;border:1px solid #fed7aa!important;padding:12px!important}
 nav,.bottom-nav,.tabbar{backdrop-filter:blur(14px);background:rgba(255,255,255,.94)!important;border-top:1px solid #ffedd5!important;box-shadow:0 -8px 30px rgba(0,0,0,.08)!important}
+
+/* v115 motion only, design unchanged */
+button,.btn{transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s}
+button:active,.btn:active{transform:scale(.96)}
+.card,.panel,section{animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card:hover{transform:perspective(700px) rotateX(1deg) rotateY(-1deg)}
+*{transition:background-color .25s,color .25s,border-color .25s}
