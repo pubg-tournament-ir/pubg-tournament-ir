@@ -171,7 +171,13 @@ async function finishWorking(
   workingId: number | null,
   text: string,
   keyboard = true,
+  minMs = 1000,
+  startedAt = 0,
 ) {
+  // Icon shows at least 1s for questions, 2s when doing a task,
+  // then the answer replaces it.
+  const wait = startedAt ? minMs - (Date.now() - startedAt) : 0;
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   if (workingId) {
     const e: any = await tg("editMessageText", {
       chat_id: chatId,
@@ -375,10 +381,16 @@ async function handleCommand(
   // is ignored too: group matters stay separate, nothing private
   // is ever carried into a group.
   if (!isOwner(from) && isAbuse(rawText)) return;
-  if (!addressedToBot(chat, rawText, replyTo)) return;
+  // In groups answer every question (and commands/mentions/replies);
+  // ordinary group chatter stays untouched.
+  const isQuestion = /[؟?]/.test(rawText) ||
+    /(چطور|چگونه|چرا|کی|کجا|چند|چه|میشه|می‌شه|هست|داره|بگو|بدونم)/.test(rawText);
+  if (!addressedToBot(chat, rawText, replyTo) && !isQuestion) return;
+  const startedAt = Date.now();
   const workingId = await sendWorking(chat.id);
+  const isTask = rawText.trim().startsWith("/");
   const reply = (text: string, keyboard = true) =>
-    finishWorking(chat.id, workingId, text, keyboard);
+    finishWorking(chat.id, workingId, text, keyboard, isTask ? 2000 : 1000, startedAt);
   const text = rawText.trim();
   const [head, ...rest] = text.split(/\s+/);
   // "/customs@MuseKochoolooBot" in groups → "/customs"
@@ -464,13 +476,18 @@ async function handleCallback(cq: any): Promise<void> {
   if (!chat) return;
   await tg("answerCallbackQuery", { callback_query_id: cq.id });
   const data = String(cq.data || "");
+  const startedAt = Date.now();
   const workingId = await sendWorking(chat.id);
-  const reply = (text: string) => finishWorking(chat.id, workingId, text);
+  const reply = (text: string) =>
+    finishWorking(chat.id, workingId, text, true, 2000, startedAt);
   if (data === "customs") await reply(await customsText());
   else if (data === "poll") await reply(await pollText());
   else if (data === "subscribe") {
     await subscribe(chat, cq.from);
     await reply("🔔 چشم! وقتی کاستوم قبول شد خبرت می‌کنم ✅");
+  } else if (data === "help") await reply(HELP);
+  else if (data === "map_time") {
+    await reply("🗺️🕘 مپ و ساعت هر کاستوم با رأی بازیکن‌های ثبت‌نام‌شده داخل سایت مشخص می‌شه؛ ثبت‌نام کاستوم فقط داخل سایته 👇");
   } else if (data === "unsubscribe") {
     await unsubscribe(chat.id);
     await reply("🔕 باشه، دیگه اعلان نمی‌فرستم.");
