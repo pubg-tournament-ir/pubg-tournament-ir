@@ -324,6 +324,68 @@ async function checkAcceptedCustoms(): Promise<string[]> {
   return announced;
 }
 
+// Every 30 minutes: if PUBG/site news is new, send it to groups only.
+// Dedupe claims in telegram_custom_alerts; no group yet = not burned.
+async function broadcastGroups(text: string): Promise<number> {
+  const { data } = await admin.from("telegram_subscribers")
+    .select("chat_id,chat_type").eq("subscribed", true);
+  let sent = 0;
+  for (const row of data || []) {
+    if (!["group", "supergroup"].includes(String(row.chat_type))) continue;
+    const r: any = await send(row.chat_id, text);
+    if (r?.ok) sent++;
+    else if (r?.error_code === 403) await unsubscribe(row.chat_id);
+  }
+  return sent;
+}
+async function claimNews(key: string): Promise<boolean> {
+  const { data: already } = await admin.from("telegram_custom_alerts")
+    .select("alert_key").eq("alert_key", key).maybeSingle();
+  if (already) return false;
+  const { data } = await admin.from("telegram_subscribers")
+    .select("chat_id,chat_type").eq("subscribed", true);
+  const hasGroup = (data || []).some((r: any) =>
+    ["group", "supergroup"].includes(String(r.chat_type)));
+  if (!hasGroup) return false;
+  const { error } = await admin.from("telegram_custom_alerts")
+    .insert({ alert_key: key });
+  return !error;
+}
+async function checkNews(): Promise<string[]> {
+  const sent: string[] = [];
+  // Site Persian news (advanced.js NEWS list, newest first).
+  try {
+    const js = await (await fetch(SITE_URL + "advanced.js")).text();
+    const m = js.match(/const NEWS=\[\["([^"]+)","([^"]+)","([^"]+)"/);
+    if (m) {
+      const key = "news:site:" + m[2];
+      if (await claimNews(key)) {
+        await broadcastGroups(
+          `📰 <b>خبر تازه سایت</b>\n\n<b>${esc(m[2])}</b>\n${esc(m[3])}\n\n${SITE_URL}`,
+        );
+        sent.push(key);
+      }
+    }
+  } catch { /* next run retries */ }
+  // PUBG channel: newest post id; Persian caption + link only.
+  try {
+    const html = await (await fetch("https://t.me/s/pubg_battlegrounds_cis")).text();
+    const ids = [...html.matchAll(/data-post="pubg_battlegrounds_cis\/(\d+)"/g)]
+      .map((x) => Number(x[1]));
+    const latest = Math.max(...ids);
+    if (latest > 0) {
+      const key = "news:pubg:" + latest;
+      if (await claimNews(key)) {
+        await broadcastGroups(
+          `📰 <b>خبر تازه پابجی منتشر شد</b> 🎮\n\nhttps://t.me/pubg_battlegrounds_cis/${latest}\n\nسایت تورنمنت: ${SITE_URL}`,
+        );
+        sent.push(key);
+      }
+    }
+  } catch { /* next run retries */ }
+  return sent;
+}
+
 const HELP = [
   "🏆 <b>Pubg tournament</b>",
   "",
@@ -503,6 +565,11 @@ Deno.serve(async (req) => {
   const action = url.searchParams.get("action") || "";
 
   try {
+    if (action === "check-news") {
+      // Public trigger is safe: dedupe claims mean it can only ever
+      // send genuinely new news, once, to subscribed groups.
+      return json({ ok: true, sent: await checkNews() });
+    }
     if (action === "setup" || action === "check-customs") {
       if (!secretOk(req.headers.get("x-setup-secret"))) {
         return json({ error: "forbidden" }, 403);
