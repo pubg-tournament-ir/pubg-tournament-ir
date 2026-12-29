@@ -70,6 +70,7 @@ function home(){const left=3-dailyDoneCount();return `
  ${guestRegisterTop()}
  ${recoveryEmailCardHTML()}
  ${matchReminderCardHTML()}
+ ${customTeamsHTML('instate','console')}
  ${platToggle()}
  <section class="hero" style="background-image:url(art/hero.jpg)">
   <h1>تورنمنت پابجی<span class="g">کنسول و PC</span></h1>
@@ -77,7 +78,6 @@ function home(){const left=3-dailyDoneCount();return `
   <div class="heroBot"><div class="cd"><small>⏳ زمان باقی‌مانده</small><b id="cdNum">${cdText()}</b><span>ثانیه&nbsp;&nbsp;دقیقه&nbsp;&nbsp;ساعت&nbsp;&nbsp;روز</span></div>
   <button type="button" class="goldBtn" onclick="go('tour')">مشاهده قوانین و ثبت‌نام</button></div>
  </section>
- ${customTeamsHTML('instate','console')}
  ${liveStatusHTML()}
  <section class="challengePartition"><div class="secHead"><h2>🔥 چالش‌ها</h2><button type="button" onclick="go('challenges')">مشاهده همه ‹</button></div>
  <div class="mapCards smallDaily">${dailyMapCards()}</div>
@@ -3639,8 +3639,7 @@ function matchReminderCardHTML(){
  if(!p)return"";
  return `<section class="card reminderCard">
   <div class="reminderTop"><b>⏰ یادآوری مسابقه</b><span>${reminderWhenText(p,now)}</span></div>
-  <p class="muted small" style="margin:6px 0 0">🎮 ${esc(MODES[p.mode].name)} (${p.group==="pc"?"PC":"کنسول"}) · 🗺️ مپ <b>${esc(p.map)}</b> · 📅 ${autoPlanDateText(p)} · 🕘 ${customTimeLabel(p.time)} — هم‌کلنی‌ها هم‌تیمی‌ان، آماده باش 🪖</p>
-  <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="go('tour')">دیدن کاستوم و تیم‌بندی</button></section>`}
+  <div class="reminderTimer" data-date="${p.date}">⏳</div><script>setInterval(()=>{document.querySelectorAll(".reminderTimer").forEach(e=>{let d=+e.dataset.date-Date.now();e.textContent=d>0?Math.floor(d/3600000)+":"+String(Math.floor(d/60000)%60).padStart(2,"0")+":"+String(Math.floor(d/1000)%60).padStart(2,"0"):"شروع شد"})},1000)</script></section>`}
 function matchReminderSettingsHTML(en){
  const on=matchReminderOn();
  const perm=typeof Notification!=="undefined"?Notification.permission:"unsupported";

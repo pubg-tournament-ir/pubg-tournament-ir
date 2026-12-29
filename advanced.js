@@ -42,7 +42,7 @@ function autoCustomNotifKey(mode,g){return "auto-custom:"+mode+":"+g+":"+(custom
 function autoCustomNotif(mode,g){const p=autoCustomPlan(mode,g);if(!p.accepted)return null;
  const mine=!!me()&&(db.regs||[]).some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===g);
  return["📣 کاستوم قبول شد",`${MODES[mode].name} (${g==="pc"?"PC":"کنسول"}) با ${p.people} نفر به ۶ درخواست رسید و خودکار قبول شد؛ نیاز به تأیید مدیر نیست. مپ رأی‌گیری/قرعه‌کشی ${p.map}، تاریخ ${autoPlanDateText(p)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(p.time)}${p.timeDraw?" (🎲 با قرعه‌کشی ساعت بین ساعت‌های هم‌رأی)":""}.${mine?" تو توی این کاستوم شرکت کردی؛ آماده باش 🪖":" اگه می‌خوای شرکت کنی، از بخش کاستوم‌ها ثبت‌نام کن 🎮"} هم‌کلنی‌ها هم‌تیمی‌ان؛ تیم‌بندی اول برای Amirooo91 فرستاده می‌شه و بعد از تأیید اون روی سایت میاد. بعد از بازی، فقط Amirooo91 و لیدرهای اسکواد عکس نتیجه را بفرستند تا اسکور اضافه شود؛ بقیه بازیکن‌ها عکس را به لیدرشان بدهند.`,autoCustomNotifKey(mode,g)]}
-function notifs(){const n=welcomeNotifs();n.push(["🛡️ تیم‌بندی کاستوم آماده شد","تیم ۱: Sassan4436، HAMED_cooper، Amirooo91، amir_iran454\nتیم ۲: REVENGE_IRAN-، Iran loki3579، Shadsari، KENG2447\nتوسط بات انتخاب شده","teams-2026-12-29"]);
+function notifs(){const n=welcomeNotifs();n.push(["🛡️ تیم‌بندی کاستوم آماده شد","به درخواست شرکت‌کنندگان قرعه‌کشی از اول شد\nتیم ۱: Amirooo91، REVENGE_IRAN-، Sassan4436، amir_iran454\nتیم ۲: Iran loki3579، Shadsari، KENG2447، HAMED_cooper\nتوسط بات انتخاب شده","teams-redraw-2026-12-30"]);
  /* v86: until this player registers a recovery email, keep reminding
     them in the bell (owner: «تا زمانی که کسی ایمیلش رو داخل اکانتش
     ثبت نکرده شما اون یه اعلان بهش میدی»). The entry itself stays
