@@ -32,6 +32,10 @@ function welcomeVisible(now=Date.now()){
 function welcomeNotifs(){const u=me();if(!u||!welcomeVisible())return[];
  return[
  ["🎉 به Pubg tournament Iran خوش اومدی!","اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆\n✨ سایت تازه متولد شد!\nبا کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها و دوستان. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome:"+meId]]}
+/* The bell's auto-accepted-custom message, shared verbatim with the
+   one-time on-screen popup below (owner 2026-12-29). */
+function autoCustomNotif(mode,g){const p=autoCustomPlan(mode,g);if(!p.accepted)return null;
+ return["✅ کاستوم خودکار تأیید شد",`${MODES[mode].name} (${g==="pc"?"PC":"کنسول"}) با ${p.people} نفر به ۶ درخواست رسید و میوز بدون تأیید مدیر قبولش کرد. مپ رأی‌گیری/قرعه‌کشی ${p.map}، تاریخ ${autoPlanDateText(p)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(p.time)}. هم‌کلنی‌ها هم‌تیمی‌ان؛ تیم‌بندی زیر همون کاستوم توی صفحه تورنمنته. بعد از بازی، فقط Amirooo91 و لیدرهای اسکواد عکس نتیجه را بفرستند تا اسکور اضافه شود؛ بقیه بازیکن‌ها عکس را به لیدرشان بدهند.`,"auto-custom:"+mode+":"+g+":"+p.map+":"+p.time+":"+(p.date?p.date.toISOString():"")]}
 function notifs(){const n=welcomeNotifs();
  /* v86: until this player registers a recovery email, keep reminding
     them in the bell (owner: «تا زمانی که کسی ایمیلش رو داخل اکانتش
@@ -42,7 +46,7 @@ function notifs(){const n=welcomeNotifs();
  if(!me()){n.push(["🪖 هنوز حساب نداری؟","یه حساب بساز تا توی کاستوم‌ها ثبت‌نام کنی، درخواست مپ بدی و اسکواد و دوست پیدا کنی.","guest-register"]);return n}
  db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن","friend-req:"+r.id]));
  db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).forEach(r=>n.push(["درخواست عضویت اسکواد",db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن","squad-req:"+r.id]));
- Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{const p=autoCustomPlan(mode,g);if(p.accepted)n.push(["✅ کاستوم خودکار تأیید شد",`${MODES[mode].name} (${g==="pc"?"PC":"کنسول"}) با ${p.people} نفر به ۶ درخواست رسید و میوز بدون تأیید مدیر قبولش کرد. مپ رأی‌گیری/قرعه‌کشی ${p.map}، تاریخ ${autoPlanDateText(p)}، ساعت رأی‌گیری/قرعه‌کشی ${customTimeLabel(p.time)}. هم‌کلنی‌ها هم‌تیمی‌ان؛ تیم‌بندی زیر همون کاستوم توی صفحه تورنمنته. بعد از بازی، فقط Amirooo91 و لیدرهای اسکواد عکس نتیجه را بفرستند تا اسکور اضافه شود؛ بقیه بازیکن‌ها عکس را به لیدرشان بدهند.`,"auto-custom:"+mode+":"+g+":"+p.map+":"+p.time+":"+(p.date?p.date.toISOString():"")])}));
+ Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{const e=autoCustomNotif(mode,g);if(e)n.push(e)}));
  if(typeof matchReminderNotifs==="function")matchReminderNotifs().forEach(x=>n.push(x));
  Object.entries(db.votes||{}).reduce((a,[,c])=>(a[c]=(a[c]||0)+1,a),{});["Deathmatch","Instate Battle Royale","Battle Royale","Sniper"].forEach(c=>{if(pollAutoAccepted(c))n.push(["✅ درخواست کاستوم خودکار تأیید شد",`${c} به ۶ درخواست رسید و خودکار قبول شد؛ مدیر لازم نیست تأییدش کند.`,"poll-auto:"+c])});
  if(!nextAutoCustom()&&db.settings.start)n.push(["زمان تورنمنت",new Date(db.settings.start).toLocaleString("fa-IR"),"tournament:"+db.settings.start]);
@@ -100,6 +104,50 @@ function maybeWelcomePopup(){
   o.innerHTML=`<div class="welcomeCard"><h2>${esc(n[0])}</h2><p style="white-space:pre-line">${esc(n[1])}</p><p class="muted small">🔔 این پیام تا یک روز اول ثبت‌نامت داخل زنگوله هم هست.</p><button type="button" class="btn welcomeClose" onclick="closeWelcomePopup()">بستن</button><p class="welcomeCreators" dir="ltr">Creators:Amirooo91&amp;Sassan4436</p></div>`;
   o.addEventListener("click",e=>{if(e.target===o)closeWelcomePopup()});
   document.body.appendChild(o);o.querySelector(".welcomeClose")?.focus()},600)}
+/* Owner 2026-12-29: «هرکسی که توی کاستوم شرکت کرده بعد از ورود
+   سایت اون پیام داخل اعلان که نوشتی قبول شد کاستوم اون رو یکبار
+   روی صفحه بهش نشون بده» — a player REGISTERED in an accepted
+   custom sees that exact bell message once on screen after entering
+   the site. Seen state is per account in localStorage, keyed by
+   mode+group+the moment the custom reached 6, so map/time vote
+   changes never re-pop it, while a later accepted custom pops once
+   again. Non-participants and guests never see it; the bell copy
+   stays for everyone as before. */
+function myAcceptedCustomNotifs(){if(!me())return[];
+ const out=[];
+ Object.keys(MODES).forEach(mode=>["console","pc"].forEach(g=>{
+  if(!(db.regs||[]).some(r=>r.userId===meId&&r.mode===mode&&r.platformGroup===g))return;
+  const e=autoCustomNotif(mode,g);if(!e)return;
+  out.push({title:e[0],body:e[1],key:"auto-custom-popup:"+mode+":"+g+":"+(customThresholdAt(mode,g)||"accepted")})}));
+ return out}
+const customPopupSeenKey=()=>"pubgCustomAcceptedPopupSeen:"+(meId||"guest");
+function customPopupSeen(){try{return new Set(JSON.parse(localStorage.getItem(customPopupSeenKey())||"[]"))}catch(e){return new Set()}}
+let customPopupTimer=0;
+function closeCustomAcceptedPopup(){$("#customAcceptedPopup")?.remove()}
+function maybeCustomAcceptedPopup(){
+ if(customPopupTimer||$("#customAcceptedPopup"))return;
+ if(!me())return;
+ const seen=customPopupSeen();
+ if(!myAcceptedCustomNotifs().some(n=>!seen.has(n.key)))return;
+ customPopupTimer=setTimeout(()=>{customPopupTimer=0;
+  /* Never stack on the welcome popup or an open panel; retry
+     shortly instead of marking anything seen. */
+  if($("#customAcceptedPopup"))return;
+  if($("#welcomePopup")||$("#advPanel")){maybeCustomAcceptedPopupRetry();return}
+  if(!me())return;
+  const seenNow=customPopupSeen();
+  const list=myAcceptedCustomNotifs().filter(n=>!seenNow.has(n.key));
+  if(!list.length)return;
+  list.forEach(n=>seenNow.add(n.key));
+  try{localStorage.setItem(customPopupSeenKey(),JSON.stringify([...seenNow]))}catch(e){}
+  const o=document.createElement("div");o.id="customAcceptedPopup";o.className="welcomeOverlay";
+  o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",list[0].title);
+  o.innerHTML=`<div class="welcomeCard">${list.map(n=>`<h2>${esc(n.title)}</h2><p style="white-space:pre-line">${esc(n.body)}</p>`).join("")}<p class="muted small">🔔 این پیام داخل زنگوله هم هست.</p><button type="button" class="btn welcomeClose" onclick="closeCustomAcceptedPopup()">بستن</button></div>`;
+  o.addEventListener("click",e=>{if(e.target===o)closeCustomAcceptedPopup()});
+  document.body.appendChild(o);o.querySelector(".welcomeClose")?.focus()},900)}
+function maybeCustomAcceptedPopupRetry(){
+ if(customPopupTimer)return;
+ customPopupTimer=setTimeout(()=>{customPopupTimer=0;maybeCustomAcceptedPopup()},1500)}
 function toast(t){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
 function showPanel(html,ownClose){closePanel();const p=document.createElement("div");p.className="panel";p.id="advPanel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.innerHTML=html+(ownClose?"":'<p><button class="btn2" onclick="closePanel()">بستن</button></p>');document.body.appendChild(p);p.querySelector("button")?.focus()}
 function closePanel(){$("#advPanel")?.remove()}
@@ -203,8 +251,8 @@ function syncTabs(){const bar=$("#tabbar");if(!bar)return;const btns=[...documen
  bar.innerHTML=btns.map(b=>{const v=b.dataset.view,on=b.classList.contains("on");const label=b.textContent.trim();
   return `<button class="tabBtn${on?" on":""}" data-view="${v}" ${on?'aria-current="page"':""} onclick="go('${v}')"><span class="ic">${b.querySelector(".ic")?.textContent||""}</span>${esc(label.replace(b.querySelector(".ic")?.textContent||"","").trim())}</button>`}).join("");
  bar.querySelector(".tabBtn.on")?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
-const _render=render;render=function(){_render();syncTop();syncTabs();syncDaily();maybeWelcomePopup()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeWelcomePopup();closePanel()};if(e.key==="/"&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();$("#globalQ")?.focus()}});
+const _render=render;render=function(){_render();syncTop();syncTabs();syncDaily();maybeWelcomePopup();maybeCustomAcceptedPopup()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeWelcomePopup();closeCustomAcceptedPopup();closePanel()};if(e.key==="/"&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();$("#globalQ")?.focus()}});
 let installEvt;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;const b=$("#installBtn");if(b)b.style.display=""});
 async function installApp(){if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null}else toast("از منوی مرورگر «افزودن به صفحه اصلی» را بزن")}
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
