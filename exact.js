@@ -111,7 +111,21 @@ function customTeamsHTML(mode,group){
   <p class="muted small">اگه کلنت از یه تیم بزرگ‌تر باشه، اول یه تیم کامل از خودتون پر می‌شه و بقیه‌تون با هم میرین تیم بعدی؛ هیچ هم‌کلنی‌ای برای پر کردن تیم از بقیه جدا نمی‌شه.</p></div>`}
 function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=plan?plan.date:(s.start?new Date(s.start):null);
  const cap=m=>m==="battle"?Number(s.battleCap||32):MODES[m].cap;
- return `${head("جزئیات تورنمنت")}
+ /* v104 (owner 2026-12-29: «نظرسنجی مپ ساعت کجاست؟» → «بالای بالا
+    جدا باشه موقعی که کاستوم قبول میشه»): once a custom on this
+    platform is accepted (reached 6), the map + time poll moves to
+    the very top of the Customs page as its own separate, highlighted
+    section — above the hero — so nobody has to hunt for it at the
+    bottom. Before acceptance it stays in its stage 2/3 place below
+    registration (votes are needed to pick map/time). Moved, never
+    duplicated: the bottom copy is skipped when the top one shows. */
+ const acceptedModes=Object.keys(MODES).filter(k=>autoCustomPlan(k,platformFilter).accepted);
+ const mapTimePoll=mapVoteSection()+timeVoteSection();
+ const topPoll=acceptedModes.length?`<section class="mapTimeTop" id="mapTimePoll" aria-label="نظرسنجی مپ و ساعت">
+  <div class="secHead mapTimeTopHead"><h2>🗳️ نظرسنجی مپ و ساعت</h2><span class="mapTimeTopBadge">✅ کاستوم قبول شد</span></div>
+  <p class="muted small mapTimeTopNote">کاستوم <b>${acceptedModes.map(k=>esc(MODES[k].name)).join("، ")}</b> قبول شده ✅ نظرسنجی مپ و ساعت جدا و بالای بالا اومد تا راحت پیداش کنی؛ رأیت رو همینجا بده 👇</p>
+  ${mapTimePoll}</section>`:"";
+ return `${head("جزئیات تورنمنت")}${topPoll}
  <section class="hero" style="background-image:url(art/mode-battle.jpg);min-height:250px">
   <h1>تورنمنت پابجی<span class="g">کنسول و PC</span></h1></section>
  <div class="info3"><div><small>نوع مسابقه</small><b>اسکواد</b></div>
@@ -133,7 +147,7 @@ function tour(){const s=db.settings||{},plan=nextAutoCustom(platformFilter),d=pl
   ${collectionBox("👥","ثبت‌نام‌شده‌ها و تیم‌بندی",people+" نفر ثبت‌نام کردن · هم‌کلنی‌ها هم‌تیمی‌ان",
     `<p class="muted small">👥 ${regs.map(r=>esc(db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن")+" ("+r.size+")").join("، ")||"هنوز کسی ثبت‌نام نکرده"}</p>`+customTeamsHTML(k,platformFilter))}
   </div></section>`}).join("")}
- <div class="secHead"><h2>🗺️ مرحله ۲ و ۳: مپ و ساعت</h2></div>${mapVoteSection()}${timeVoteSection()}
+ ${acceptedModes.length?"":`<div class="secHead"><h2>🗺️ مرحله ۲ و ۳: مپ و ساعت</h2></div>${mapTimePoll}`}
  <div class="secHead"><h2>📦 مجموعه کاستوم</h2></div>${collectionBox("🔑","کد اتاق و کارت دعوت","کد روم کاستوم تأییدشده · کارت دعوت قابل اشتراک",roomCodeSection()+customInviteHTML())}`}
 
 /* Step 2 (separate from tournament registration): one map request.
@@ -151,7 +165,7 @@ function mapVoteSection(){const lead=mapVoteTally()[0];
   <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
  const myModes=[...new Set(db.regs.filter(r=>r.userId===meId&&r.platformGroup===platformFilter).map(r=>r.mode))];
  if(!myModes.length)return `<section class="card mapVote locked" id="mapVote"><h3>🗺️ مرحله ۲: درخواست مپ (جداگانه)</h3>
-  <p class="muted small">🔒 اول بالا در تورنمنت ثبت‌نام کن؛ وقتی ثبت‌نامت تموم شد، درخواست مپ اینجا جداگانه باز می‌شه.</p>${leadHTML}</section>`;
+  <p class="muted small">🔒 اول در مرحله ۱ تورنمنت ثبت‌نام کن؛ وقتی ثبت‌نامت تموم شد، درخواست مپ اینجا جداگانه باز می‌شه.</p>${leadHTML}</section>`;
  const tally={};mapVoteTally().forEach(x=>tally[x.mode+"|"+x.map]=x.n);
  return `<section class="card mapVote" id="mapVote"><h3>🗺️ مرحله ۲: درخواست مپ (جداگانه)</h3>
   <p class="muted small">ثبت‌نامت انجام شد ✅ حالا جداگانه <b>یک</b> درخواست مپ بده. هر بازیکن فقط یک رأی داره؛ روی مپ دیگه بزنی رأیت عوض می‌شه، روی همون مپ دوباره بزنی رأیت پس گرفته می‌شه. میوز مپی که بیشترین درخواست رو داره خودکار انتخاب می‌کنه؛ بعدش ساعت شروع را هم از ۵ گزینه انتخاب کن.</p>
@@ -191,7 +205,7 @@ function timeVoteSection(){const leadHTML=myModes=>myModes.map(k=>{const p=autoC
   <button type="button" class="goldBtn wide" onclick="go('auth')">ورود / ثبت‌نام</button></section>`;
  const myModes=[...new Set(db.regs.filter(r=>r.userId===meId&&r.platformGroup===platformFilter).map(r=>r.mode))];
  if(!myModes.length)return `<section class="card mapVote locked" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
-  <p class="muted small">🔒 اول بالا در تورنمنت ثبت‌نام کن؛ بعدش اینجا از ۵ ساعت (${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}) یکی را انتخاب می‌کنی تا همه بتونن آنلاین باشن.</p></section>`;
+  <p class="muted small">🔒 اول در مرحله ۱ تورنمنت ثبت‌نام کن؛ بعدش اینجا از ۵ ساعت (${CUSTOM_TIMES.map(x=>customTimeLabel(x[0])).join("، ")}) یکی را انتخاب می‌کنی تا همه بتونن آنلاین باشن.</p></section>`;
  return `<section class="card mapVote" id="timeVote"><h3>🕘 مرحله ۳: انتخاب ساعت شروع</h3>
   <p class="muted small">از این <b>۵ ساعت</b> یکی را بزن که می‌تونی آنلاین باشی. هر بازیکن فقط یک رأی داره؛ روی ساعت دیگه بزنی رأیت عوض می‌شه، روی همون ساعت دوباره بزنی پس گرفته می‌شه. وقتی کاستوم به ۶ نفر رسید، میوز بدون تأیید مدیر قبولش می‌کند، مپ و ساعت را با رأی‌گیری و قرعه‌کشی بین هم‌رأی‌ها انتخاب می‌کند و تاریخ را <b>روز بعد</b> می‌گذارد.</p>
   ${me().timeReq?`<p class="leadMap">ساعت فعلی تو: <b>${customTimeLabel(me().timeReq.time)}</b> (${esc(MODES[me().timeReq.mode]?.name||me().timeReq.mode)}) ✓</p>`:""}
