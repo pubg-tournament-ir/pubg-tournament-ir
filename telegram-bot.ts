@@ -407,7 +407,7 @@ async function aiAnswer(rawText: string): Promise<string | null> {
       headers: { "Content-Type": "application/json" },
       signal: ctrl.signal,
       body: JSON.stringify({
-        model: "openai",
+        model: "openai-fast",
         messages: [
           {
             role: "system",
@@ -468,6 +468,18 @@ async function answerQuestion(rawText: string): Promise<string> {
   }
   if (/(تو کی هستی|اسمت|چی هستی|کی هستی)/.test(t)) {
     return "من میوزم 🪖 دستیار Pubg tournament؛ کاستوم، نظرسنجی، خبر و سایت با منه 🎮";
+  }
+  if (/(چطوری|خوبی|چه خبر|چطوری پسر|حالت چطوره)/.test(t)) {
+    return "خوبم پسر 🪖 آماده‌ام؛ تو چطوری؟ چه کاری از دستم برمیاد؟";
+  }
+  if (/(ممنون|مرسی|تشکر|دمت گرم)/.test(t)) {
+    return "قربونت پسر 🧡 کاری داشتی صدام کن.";
+  }
+  if (/(خداحافظ|بای|فعلا|می‌رم|میرم)/.test(t)) {
+    return "خداحافظ پسر 🪖 هر وقت برگشتی صدام کن.";
+  }
+  if (/(شوخی|جوک|بخند)/.test(t)) {
+    return "می‌دونی چرا پابجی‌باز هیچ‌وقت گم نمی‌شه؟ چون همیشه یه زون داره که بهش برگرده 😂";
   }
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
     return "سلام پسر 🪖 چه کاری از دستم برمیاد؟";
