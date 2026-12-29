@@ -662,10 +662,9 @@ async function handleCommand(
     /(چطور|چگونه|چرا|کی|کجا|چند|چه|میشه|می‌شه|هست|داره|بگو|بدونم|سایت|کاستوم|خبر|قوانین|آمار|نظرسنجی|لیدربورد|آب و هوا|ترجمه|گوگل|یوتیوب|نقشه|سلام)/.test(rawText);
   const calledByNameEarly =
     /کوچولو|میوز|muse|pubg tournament/i.test(rawText);
-  if (
-    !addressedToBot(chat, rawText, replyTo) && !isQuestion &&
-    !calledByNameEarly
-  ) return;
+  // Answer everyone and almost every Persian word/message in the
+  // group, like a real AI chat. Abuse above still gets silence.
+  void addressedToBot; void isQuestion; void calledByNameEarly;
   const startedAt = Date.now();
   // When someone calls the bot by name, answer comfortably like
   // chatting in the app: no animated icon.
