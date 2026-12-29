@@ -33,6 +33,12 @@ function welcomeNotifs(){const u=me();if(!u||!welcomeVisible())return[];
  return[
  ["🎉 به Pubg tournament Iran خوش اومدی!","اینجا خونه‌ی پابجی‌بازهای کنسول و PC ایرانه؛ اسکوادت رو جمع کن، چالش روزانه رو بزن و اسمت رو بالای لیدربورد بنویس. 🪖🏆\n✨ سایت تازه متولد شد!\nبا کلی ذوق از اول طراحی‌ش کردیم: سفید و نارنجی، سریع‌تر، قشنگ‌تر و پر از امکانات تازه؛ از کاستوم و درخواست مپ تا پلیرها و دوستان. این تازه شروعشه؛ بهترین‌ها هنوز تو راهن! 🧡🎮","welcome:"+meId]]}
 function notifs(){const n=welcomeNotifs();
+ /* v86: until this player registers a recovery email, keep reminding
+    them in the bell (owner: «تا زمانی که کسی ایمیلش رو داخل اکانتش
+    ثبت نکرده شما اون یه اعلان بهش میدی»). The entry itself stays
+    until the email exists; only the badge clears once seen. */
+ if(typeof recoveryMissing==="function"&&recoveryMissing())
+  n.push(["📧 ایمیل بازیابی رمز رو ثبت کن","هنوز برای حسابت ایمیل بازیابی ثبت نکردی. اگه یه روز رمزت یادت بره، پیام بازیابی فقط به ایمیلی میاد که از قبل ثبت کرده باشی؛ بدون ایمیل، حسابت ممکنه گم بشه.\nاز تنظیمات ← حساب کاربری ← «ایمیل بازیابی رمز» ایمیلت رو بذار؛ یه ایمیل تأیید هم به همون آدرس میاد. تا وقتی ثبتش نکنی، این اعلان اینجا می‌مونه 🔔","recovery-email:"+meId]);
  if(!me()){n.push(["🪖 هنوز حساب نداری؟","یه حساب بساز تا توی کاستوم‌ها ثبت‌نام کنی، درخواست مپ بدی و اسکواد و دوست پیدا کنی.","guest-register"]);return n}
  db.friendReqs.filter(r=>r.to===meId&&r.status==="pending").forEach(r=>n.push(["درخواست دوستی",db.users.find(u=>u.id===r.from)?.displayName||"بازیکن","friend-req:"+r.id]));
  db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId)).forEach(r=>n.push(["درخواست عضویت اسکواد",db.users.find(u=>u.id===r.userId)?.displayName||"بازیکن","squad-req:"+r.id]));

@@ -1031,3 +1031,10 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 /* 272) Snow lobby canvas: above cards, below nav/panels, no taps */
 #snowLobby{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:40;pointer-events:none}
 
+
+/* v86 forgot password + recovery email reminder */
+.recoveryCard{display:flex;gap:12px;align-items:center;justify-content:space-between;border:2px solid #f97316;background:linear-gradient(135deg,var(--soft),var(--card));border-radius:18px;padding:14px;margin:0 0 14px}
+.recoveryCard .guestRegTxt{display:grid;gap:4px}
+.recoveryCard .guestRegTxt span{color:var(--mut);font-size:13px;line-height:1.8}
+.forgotBox{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:var(--soft)}
+.forgotBox .goldBtn{margin-top:10px}

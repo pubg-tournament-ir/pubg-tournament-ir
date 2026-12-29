@@ -32,6 +32,7 @@ function home(){const left=3-dailyDoneCount();return `
   <button type="button" class="dailyPill" onclick="go('challenges')">📅 چالش‌های روزانه${left?`<span class="n">${left}</span>`:""}</button>
   <button type="button" class="bell" onclick="showNotifs()" aria-label="اعلان‌ها">🔔<span id="notifBadge" style="display:none"></span></button></div>
  ${guestRegisterTop()}
+ ${recoveryEmailCardHTML()}
  ${matchReminderCardHTML()}
  ${platToggle()}
  <section class="hero" style="background-image:url(art/hero.jpg)">
@@ -145,11 +146,14 @@ function auth(showHead=true,inSettings=false){const d=authDraft(),reg=authMode!=
   ${reg?`${F("🔐",`<input id="authPassConfirm" type="password" autocomplete="new-password" maxlength="128" placeholder="تأیید رمز عبور" aria-label="تأیید رمز عبور">`)}
   ${F("🆔",`<input id="suPubg" placeholder="آیدی بازی (PUBG ID)" value="${esc(d.suPubg||"")}">`)}
   ${F("🎮",`<input id="suName" placeholder="اسم نمایشی / اسم بازی" value="${esc(d.suName||"")}">`)}
+  ${F("📧",`<input id="suRecoveryEmail" type="email" autocomplete="email" dir="ltr" placeholder="ایمیل بازیابی رمز (اختیاری)" value="${esc(d.suRecoveryEmail||"")}">`)}
+  <p class="muted small" style="margin:-6px 2px 12px">📧 اگه یه روز رمزت یادت رفت، پیام بازیابی به همین ایمیل میاد. الان نذاری هم اشکالی نداره؛ بعداً از تنظیمات می‌تونی بذاری و تا وقتی نذاشتی سایت بهت اعلان می‌ده 🔔</p>
   ${F("🕹️",`<select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select>`)}
   ${F("📷",`<input id="suPhoto" type="file" accept="image/*" aria-label="عکس پروفایل" onchange="previewPhoto(this,'suPhotoPrev','suPhotoStatus')">`)}
   <div class="photoPick"><img id="suPhotoPrev" class="avatar photoPrev" src="bg.webp" alt="">
    <span><b>عکس پروفایل (اختیاری)</b><small id="suPhotoStatus">عکس رو انتخاب کن؛ پیش‌نمایشش همینجا میاد. JPG یا PNG بهتره؛ بعداً از تنظیمات هم می‌تونی عوضش کنی.</small></span></div>`:""}
   <button type="submit" class="goldBtn wide">${reg?"ثبت‌نام ✈️":"ورود 🔐"}</button></form>
+ ${reg?"":forgotPasswordHTML()}
  <p id="authErr" class="err"></p>
  ${inSettings?"":'<button type="button" class="backLink" onclick="go(\'home\')">بازگشت به صفحه قبل ←</button>'}`}
 
@@ -850,8 +854,39 @@ function setItem(k,ic,title,value,panel){const open=setOpen===k;
   <span class="l"><span class="ic">${ic}</span>${title}</span>
   <span class="setVal" id="setVal-${k}">${value}</span><span class="chev" aria-hidden="true">‹</span></button>
  <div class="setPanel" id="setPanel-${k}" ${open?"":"hidden"}>${panel}</div></div>`}
+
+/* v86 recovery-email reminder card (home) + settings section. Shown
+   only while the signed-in player has NO recovery email registered. */
+function recoveryEmailCardHTML(){
+ if(typeof recoveryMissing!=="function"||!recoveryMissing())return "";
+ return `<section class="recoveryCard" aria-label="ایمیل بازیابی رمز">
+  <div class="guestRegTxt"><b>📧 ایمیل بازیابی رمز رو ثبت کن</b>
+  <span>هنوز ایمیلی برای حسابت ثبت نکردی؛ اگه رمزت یادت بره، پیام بازیابی فقط به ایمیلی میاد که از قبل گذاشته باشی.</span></div>
+  <div class="guestRegBtns"><button type="button" class="goldBtn" onclick="setOpen='account';go('settings')">ثبت ایمیل 📧</button></div>
+ </section>`}
+function recoveryEmailPanelHTML(en){
+ const known=typeof recoveryKnown!=="undefined"&&recoveryKnown;
+ const email=known?myRecoveryEmail:null;
+ const status=!known?(en?"Loading…":"در حال بررسی…")
+  :email?(myRecoveryVerified
+    ?(en?`✅ Registered and verified: <b dir="ltr">${esc(email)}</b>`:`✅ ثبت و تأیید شده: <b dir="ltr">${esc(email)}</b>`)
+    :(en?`📧 Registered: <b dir="ltr">${esc(email)}</b> — open the confirmation email we sent to verify it.`:`📧 ثبت شده: <b dir="ltr">${esc(email)}</b> — ایمیل تأییدی که فرستادیم رو باز کن و روش بزن تا فعال بشه.`))
+  :(en?"⚠️ No recovery email yet. Until you add one, the site will keep reminding you here and in the bell 🔔"
+      :"⚠️ هنوز ایمیل بازیابی نداری. تا وقتی ثبتش نکنی، سایت اینجا و داخل زنگوله بهت اعلان می‌ده 🔔");
+ return `<h4 style="margin:18px 0 4px">📧 ${en?"Password recovery email":"ایمیل بازیابی رمز"}</h4>
+  <p class="muted small">${en?"If you ever forget your password, the recovery message is emailed to this address only. It stays private — other players never see it."
+   :"اگه یه روز رمزت یادت رفت، پیام بازیابی رمز فقط به همین ایمیل میاد. ایمیلت خصوصی می‌مونه و هیچ بازیکنی نمی‌بینتش."}</p>
+  <p class="muted small" id="recoveryEmailStatus">${status}</p>
+  <label>${en?"Recovery email":"ایمیل بازیابی"}</label>
+  <input class="plain" id="pRecoveryEmail" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" value="${esc(email||"")}">
+  <p class="muted small">${en?"To save or remove it, first write your current username and password above (account security)."
+   :"برای ثبت یا حذفش، اول یوزرنیم و رمز فعلی رو بالا در بخش امنیت حساب بنویس."}</p>
+  <div class="chips" style="margin-top:7px">
+   <button type="button" class="miniBtn gold" onclick="setRecoveryEmail()">${email?(en?"Change email 📧":"عوض کردن ایمیل 📧"):(en?"Save email 📧":"ثبت ایمیل 📧")}</button>
+   ${email?`<button type="button" class="miniBtn danger" onclick="removeRecoveryEmail()">${en?"Remove email":"حذف ایمیل"}</button>`:""}
+  </div>`}
 function accountPanel(){const u=me(),en=langPref()==="en";
- if(!u)return `<p class="muted small">${en?"Sign in with one username and one password, or create an account. No Gmail, no phone number.":"با یک یوزرنیم و یک رمز وارد شو، یا حساب بساز. بدون جیمیل و شماره."}</p>${auth(false,true)}`;
+ if(!u)return `<p class="muted small">${en?"Sign in with one username and one password, or create an account. A recovery email is optional, only for a forgotten password.":"با یک یوزرنیم و یک رمز وارد شو، یا حساب بساز. ایمیل بازیابی اختیاریه و فقط برای فراموشی رمزه."}</p>${auth(false,true)}`;
  const st=playerStats(u.id);
  return `${profile3DHTML(u)}
   ${loyaltyHTML(u)}
@@ -886,7 +921,8 @@ function accountPanel(){const u=me(),en=langPref()==="en";
   <label>${en?"Current username":"یوزرنیم فعلی"}</label><input class="plain" id="pCurUser" autocomplete="username">
   <label>${en?"Current password":"رمز فعلی"}</label><input class="plain" id="pCurPass" type="password" autocomplete="current-password">
   <label>${en?"New password (min 8)":"رمز جدید (حداقل ۸ حرف)"}</label><input class="plain" id="pNewPass" type="password" autocomplete="new-password" minlength="8" maxlength="128">
-  <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="changePassword()">${en?"Change password":"عوض کردن رمز عبور"}</button>`}
+  <button type="button" class="miniBtn gold" style="margin-top:9px" onclick="changePassword()">${en?"Change password":"عوض کردن رمز عبور"}</button>
+  ${recoveryEmailPanelHTML(en)}`}
 function requestsPanel(){const en=langPref()==="en";
  const inc=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending");
  const sqc=squadRequestCounts(),inv=sqc.inv,sqInc=sqc.inc,sqOut=sqc.out;

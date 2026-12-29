@@ -192,7 +192,7 @@ addEventListener("resize",moveNavPill);
    being filled, never let a form submit reload the page, and keep a
    non-password draft so even a real reload (e.g. returning from the
    photo picker on Android) restores what was typed. */
-const AUTH_DRAFT_IDS=["authUser","suUser","suName","suPlatform","suPubg","liUser"];
+const AUTH_DRAFT_IDS=["authUser","suUser","suName","suPlatform","suPubg","suRecoveryEmail","liUser"];
 function authDraft(){try{return JSON.parse(sessionStorage.getItem("pubgAuthDraft")||"{}")}catch(e){return{}}}
 function clearAuthDraft(){try{sessionStorage.removeItem("pubgAuthDraft")}catch(e){}}
 const saveAuthDraft=e=>{if(AUTH_DRAFT_IDS.includes(e.target.id)){const d=authDraft();d[e.target.id]=e.target.value;try{sessionStorage.setItem("pubgAuthDraft",JSON.stringify(d))}catch(err){}}};
@@ -201,7 +201,7 @@ document.addEventListener("change",saveAuthDraft);
 document.addEventListener("submit",e=>e.preventDefault(),true);
 function formBusy(){const a=document.activeElement;
  if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest&&a.closest("#app"))return true;
- if(["authUser","authPass","authPassConfirm","suUser","suPass","suName","suPubg","liUser","liPass","sqName","joinCode"].some(id=>document.getElementById(id)?.value))return true;
+ if(["authUser","authPass","authPassConfirm","suUser","suPass","suName","suPubg","suRecoveryEmail","liUser","liPass","forgotUser","pRecoveryEmail","sqName","joinCode"].some(id=>document.getElementById(id)?.value))return true;
  return ["suPhoto","shot","sqLogo","pPhoto"].some(id=>document.getElementById(id)?.files?.length)}
 /* One username/password form only: register/login are two modes of the
    SAME form, switched by a toggle. Typed username/password survive the
@@ -257,9 +257,9 @@ function createSquad(){const name=$("#sqName").value.trim();if(!name)return aler
 function squadJoinReq(id){db.squadReqs.push({id:uid(),squadId:id,userId:meId,status:"pending"});save();alert("درخواست عضویت ارسال شد؛ رهبر/عضو اسکواد باید تأیید کند")}
 function joinByCode(){const s=db.squads.find(x=>x.code===$("#joinCode").value.trim().toUpperCase());if(!s)return alert("کد پیدا نشد");if(s.members.length>=6)return alert("اسکواد پر است");if(!s.members.includes(meId))s.members.push(meId);save();render()}
 function teamFind(){const s=db.squads.find(x=>x.members.length<6&&!x.members.includes(meId));db.teamFinder.push({id:uid(),userId:meId,status:s?"پیشنهاد تیم: "+s.name+" — منتظر تأیید":"در صف انتظار",squadId:s?.id||""});save();render()}
-function auth(){const d=authDraft(),reg=authMode!=="login";return `<section class="card"><h2>${reg?"ثبت‌نام":"ورود"}</h2><p class="muted">بدون جیمیل و شماره؛ فقط یک یوزرنیم و یک رمز. یوزرنیم خصوصی و فقط برای ورود است؛ اسم نمایشی جدا و برای نمایش و جستجوست.</p>
+function auth(){const d=authDraft(),reg=authMode!=="login";return `<section class="card"><h2>${reg?"ثبت‌نام":"ورود"}</h2><p class="muted">ورود فقط با یک یوزرنیم و یک رمز؛ ایمیل بازیابی رمز اختیاریه و فقط برای وقتیه که رمزت یادت رفت. یوزرنیم خصوصی و فقط برای ورود است؛ اسم نمایشی جدا و برای نمایش و جستجوست.</p>
 <div class="seg" role="group" aria-label="ثبت‌نام یا ورود"><button type="button" class="${reg?"btn":"btn2"}" onclick="setAuthMode('register')">ثبت‌نام</button><button type="button" class="${reg?"btn2":"btn"}" onclick="setAuthMode('login')">ورود</button></div>
-<form id="authForm" onsubmit="event.preventDefault();authSubmit()"><label>یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" minlength="8" maxlength="128">${reg?`<label>تأیید رمز عبور</label><input id="authPassConfirm" type="password" autocomplete="new-password" maxlength="128" aria-label="تأیید رمز عبور"><label>اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*">`:""}<button type="submit" class="btn">${reg?"ساخت حساب":"ورود"}</button></form><p id="authErr" class="err"></p></section>`}
+<form id="authForm" onsubmit="event.preventDefault();authSubmit()"><label>یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" minlength="8" maxlength="128">${reg?`<label>تأیید رمز عبور</label><input id="authPassConfirm" type="password" autocomplete="new-password" maxlength="128" aria-label="تأیید رمز عبور"><label>اسم نمایشی / اسم بازی</label><input id="suName" value="${esc(d.suName||"")}"><label>پلتفرم</label><select id="suPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${d.suPlatform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="suPubg" value="${esc(d.suPubg||"")}"><label>📧 ایمیل بازیابی رمز (اختیاری)</label><input id="suRecoveryEmail" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" value="${esc(d.suRecoveryEmail||"")}"><p class="muted small">اگه یه روز رمزت یادت رفت، پیام بازیابی به همین ایمیل میاد. نذاری هم می‌تونی بعداً از تنظیمات بذاری؛ تا وقتی نذاشتی، سایت بهت اعلان می‌ده.</p><label>عکس پروفایل</label><input id="suPhoto" type="file" accept="image/*">`:""}<button type="submit" class="btn">${reg?"ساخت حساب":"ورود"}</button></form>${reg?"":forgotPasswordHTML()}<p id="authErr" class="err"></p></section>`}
 function profile(){const u=me();if(!u)return auth();const incoming=db.friendReqs.filter(r=>r.to===meId&&r.status==="pending"),sqIncoming=db.squadReqs.filter(r=>r.status==="pending"&&db.squads.find(s=>s.id===r.squadId)?.members.includes(meId));
 return `<section class="card"><div class="row"><img class="avatar" src="${safeImg(u.photo)}"><span><h2>${esc(u.displayName)}</h2><p class="muted">${esc(u.platform)} · PUBG ID: ${esc(u.pubgId||"-")} · امتیاز ${scoreOf(u.id)}</p></span></div>
 <label>یوزرنیم ورود جدید (اختیاری)</label><input id="pUser" placeholder="فقط اگر می‌خوای عوضش کنی"><label>اسم نمایشی</label><input id="pName" value="${esc(u.displayName)}"><label>پلتفرم</label><select id="pPlatform">${["Xbox","PlayStation","PC"].map(p=>`<option ${u.platform===p?"selected":""}>${p}</option>`).join("")}</select><label>PUBG ID</label><input id="pPubg" value="${esc(u.pubgId||"")}"><label>عکس جدید</label><input id="pPhoto" type="file" accept="image/*"><button class="btn" onclick="saveProfile()">ذخیره پروفایل</button> <button class="btn2" onclick="logout()">خروج</button></section>
@@ -273,7 +273,7 @@ function squadAnswer(id,ok){const r=db.squadReqs.find(x=>x.id===id),s=db.squads.
 const HEROES={
  home:{t:"تورنمنت پابجی",s:"کنسول و PC — رقابت تیمی در نقشه‌های کلاسیک، بدون جایزه؛ فقط برای اثبات مهارت و کسب رتبه در لیدربورد.",c:"تورنمنت هفتگی • فصل ۱۲",k:"Pubg console · Console / PC",img:"art/hero.jpg",b2:["دیدن لیدربورد","board"],stats:1},
  tour:{t:"تورنمنت‌ها",s:"مودت رو انتخاب کن، مپ درخواست بده و سولو، دوئو یا اسکواد ثبت‌نام کن.",c:"🏆 Deathmatch · Instate · Battle Royale",k:"TOURNAMENTS",img:"art/mode-battle.jpg",b2:["دیدن نتایج","results"],stats:0},
- register:{t:"ثبت‌نام",s:"بدون جیمیل و شماره؛ فقط یوزرنیم و رمز بساز و وارد شو.",c:"📝 ساخت حساب بازیکن",k:"REGISTER",img:"art/mode-instate.jpg",b2:["ورود به حساب","auth"],stats:0},
+ register:{t:"ثبت‌نام",s:"فقط یوزرنیم و رمز بساز و وارد شو؛ ایمیل بازیابی رمز رو هم می‌تونی بذاری.",c:"📝 ساخت حساب بازیکن",k:"REGISTER",img:"art/mode-instate.jpg",b2:["ورود به حساب","auth"],stats:0},
  board:{t:"لیدربورد",s:"برترین بازیکن‌های جامعه؛ امتیاز از کیل، اسیست و رتبه میاد.",c:"🥇 جدول برترین‌ها",k:"LEADERBOARD",img:"art/mode-deathmatch.jpg",b2:["بازیکنان","players"],stats:0},
  players:{t:"بازیکنان",s:"بازیکن‌ها رو پیدا کن، درخواست دوستی بفرست و هم‌تیمی بگیر.",c:"👥 پیدا کردن هم‌تیمی",k:"PLAYERS",img:"maps/erangel.jpg",b2:["اسکوادها","squads"],stats:0},
  squads:{t:"اسکوادها",s:"اسکواد خودت رو بساز یا با کد گروه به یه تیم ملحق شو.",c:"🛡️ تیم‌های چهارنفره",k:"SQUADS",img:"maps/miramar.jpg",b2:["بازیکنان","players"],stats:0},
@@ -587,7 +587,7 @@ async function pull(){if(!sb)return false;
  teamFinder:tf.map(t=>({id:t.id,userId:t.user_id,status:t.status,squadId:t.squad_id||""})),
  scores:scores.map(s=>({id:s.id,userId:s.user_id,kills:s.kills,assists:s.assists,deaths:s.deaths,rankPoints:s.rank_points,photo:s.photo_url||"",photoRole:s.submitted_by_role||"",approved:s.approved,at:s.created_at?Date.parse(s.created_at):0})),
  settings:settings[0]?{start:settings[0].start_at?settings[0].start_at.slice(0,16):"",map:settings[0].map||"",battleCap:settings[0].battle_cap}:{start:"",map:"",battleCap:32}};
- sbReady=true;badge(true);save();if(!formBusy())render();return true}catch(e){sbReady=false;badge(false);return false}}
+ sbReady=true;badge(true);save();if(!formBusy())render();loadRecoveryEmail();return true}catch(e){sbReady=false;badge(false);return false}}
 /* Session restore (fixed 2026-12-29, owner: «بعد از چند ساعت منو
    یادش رفت»): the access token lives ~1 hour, so a player returning
    after a few hours depends on ONE clean refresh-token exchange.
@@ -1040,12 +1040,14 @@ async function signup(){const username=normUser(($("#authUser")||$("#suUser"))?.
  displayName=($("#suName")?.value||"").trim().slice(0,60),
  pass=($("#authPass")||$("#suPass"))?.value||"",
  passConfirm=$("#authPassConfirm")?.value||"",
- platform=$("#suPlatform")?.value||"Xbox",pubgId=($("#suPubg")?.value||"").trim().slice(0,80);
+ platform=$("#suPlatform")?.value||"Xbox",pubgId=($("#suPubg")?.value||"").trim().slice(0,80),
+ recoveryEmail=($("#suRecoveryEmail")?.value||"").trim().toLowerCase();
  if(!username||!displayName||!pass)return authError("همه فیلدهای اصلی را کامل کن");
  if(!validUsername(username))return authError("یوزرنیم باید ۲ تا ۶۴ حرف و بدون فاصله باشد");
  if(!validNewPassword(pass))return authError("رمز عبور باید حداقل ۸ حرف باشد؛ یک رمز قوی‌تر بزن");
  if(!passConfirm){$("#authPassConfirm")?.focus();return authError("تأیید رمز عبور را هم بزن؛ رمزت رو دوباره وارد کن")}
  if(pass!==passConfirm){const c=$("#authPassConfirm");c?.focus();c?.select();return authError("رمز عبور و تأییدش یکی نیستن؛ دوباره چک کن")}
+ if(recoveryEmail&&!validRecoveryEmail(recoveryEmail)){$("#suRecoveryEmail")?.focus();return authError("ایمیل بازیابی درست نیست؛ یا درستش کن یا خالی بذارش و بعداً از تنظیمات ثبتش کن")}
  if(!sb)return authError("اتصال به سرور حساب‌ها برقرار نیست؛ اینترنت را چک کن و دوباره تلاش کن. حساب محلی ساخته نمی‌شود.");
  readPhoto($("#suPhoto")?.files[0],async(photo,photoErr)=>{
   try{const pw=await sha(username+":"+pass);
@@ -1060,6 +1062,7 @@ async function signup(){const username=normUser(($("#authUser")||$("#suUser"))?.
     if(!pe)photoErr="عکس پروفایل ذخیره نشد؛ از تنظیمات دوباره بذارش."}
    if(pe)throw pe;
    meId=user.id;rememberMe();rememberAccountCreated(user,true);lockClear(username);clearAuthDraft();authConfirmMemory="";
+   if(recoveryEmail){const re=await saveRecoveryEmail(recoveryEmail);if(re)photoErr=(photoErr?photoErr+" ":"")+re}
    await pull();await touchPresence(true);go("profile");
    if(photoErr)setTimeout(()=>alert("حسابت ساخته شد ✅ ولی "+photoErr),300);
   }catch(e){console.warn("signup",e);
@@ -1155,6 +1158,135 @@ function saveProfile(){const u=me();if(!u)return;
   if(title!==null){u.title=title;try{localStorage.setItem("pubgTitle:"+meId,title)}catch(e){}}
   save();render();
   if(typeof toast==="function")toast("✅ روی همین گوشی ذخیره شد")},{square:true,max:512})}
+
+/* ---- Forgot password + recovery email (v86, owner 2026-12-29) ----
+   Login stays username+password (synthetic Auth email behind the
+   scenes). The recovery email is private: stored server-side in its
+   own table (supabase-password-recovery.sql), never in the public
+   profile, never shown to other players. Until a player registers
+   one, the bell + a home card + Settings keep reminding them, because
+   without it a forgotten password cannot be recovered by email.
+   Sending the actual email is the password-reset Edge Function
+   (supabase/functions/password-reset) with a free Resend key kept as
+   a Supabase secret; until that is deployed, requests are queued in
+   the database for the manager and the UI says so honestly. */
+let myRecoveryEmail=null,myRecoveryVerified=false,recoveryKnown=false,recoveryFor=null,recoveryLoading=false;
+let forgotOpen=false;
+const validRecoveryEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)&&e.length<=254;
+function recoveryMissing(){return !!(me()&&recoveryKnown&&!myRecoveryEmail)}
+async function loadRecoveryEmail(force){
+ if(!sb||!meId||recoveryLoading)return;
+ if(!force&&recoveryKnown&&recoveryFor===meId)return;
+ recoveryLoading=true;const forId=meId;
+ try{const{data,error}=await sb.rpc("my_recovery_email");
+  if(forId!==meId)return;
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  myRecoveryEmail=row?.email||null;myRecoveryVerified=!!row?.verified_at;
+  recoveryKnown=true;recoveryFor=forId;
+  if(!formBusy())render();else if(typeof syncTop==="function")syncTop();
+ }catch(e){/* SQL not run yet: stay unknown, do not nag with a broken prompt */
+  console.warn("recovery email load",e?.message||e)}
+ finally{recoveryLoading=false}}
+async function invokePasswordReset(body){
+ if(!sb)return{error:new Error("offline")};
+ try{return await sb.functions.invoke("password-reset",{body})}
+ catch(e){return{error:e}}}
+/* Save (own account) + ask the Edge Function to mail a confirmation
+   link. Returns "" on success or a Persian warning string. */
+async function saveRecoveryEmail(email){
+ try{const{error}=await sb.rpc("set_recovery_email",{p_email:email});
+  if(error)throw error;
+  myRecoveryEmail=email;myRecoveryVerified=false;recoveryKnown=true;recoveryFor=meId;
+  const{data,error:fe}=await invokePasswordReset({action:"send-verify"});
+  if(fe||!data?.ok)
+   return "ایمیل بازیابی ذخیره شد 📧 ولی ایمیل تأیید هنوز فرستاده نشد؛ ارسال ایمیل سایت باید توسط مدیر فعال بشه.";
+  return "";
+ }catch(e){console.warn("set recovery email",e);
+  return "ایمیل بازیابی ذخیره نشد؛ از تنظیمات ← حساب کاربری دوباره ثبتش کن."}}
+/* Settings button: changing the recovery email needs the current
+   username+password again (same fields as username/password change),
+   so a borrowed unlocked phone cannot redirect account recovery. */
+async function setRecoveryEmail(){
+ if(!sb||!me())return alert("اول وارد حسابت شو");
+ const email=($("#pRecoveryEmail")?.value||"").trim().toLowerCase();
+ if(!validRecoveryEmail(email)){$("#pRecoveryEmail")?.focus();
+  return alert("یه ایمیل درست بنویس؛ مثلاً you@example.com 📧")}
+ const username=normUser($("#pCurUser")?.value),cur=$("#pCurPass")?.value||"";
+ if(!username||!cur)return alert("برای ثبت ایمیل بازیابی، اول یوزرنیم و رمز فعلی رو در بخش امنیت حساب (همین صفحه) بنویس");
+ try{if(!await reauth(username,cur))return alert("یوزرنیم یا رمز فعلی اشتباه است؛ ایمیل ثبت نشد");
+  const warn=await saveRecoveryEmail(email);
+  render();
+  alert(warn||"ایمیل بازیابی ثبت شد ✅ یه ایمیل تأیید به همون آدرس فرستادیم؛ روش بزن تا فعال بشه. از این به بعد اگه رمزت یادت رفت، پیام بازیابی به همین ایمیل میاد 📧");
+ }catch(e){alert("اتصال به سرور قطع شد؛ ایمیل ثبت نشد.")}}
+async function removeRecoveryEmail(){
+ if(!sb||!me())return alert("اول وارد حسابت شو");
+ if(!confirm("ایمیل بازیابی حذف بشه؟ اگه رمزت یادت بره دیگه پیام بازیابی به ایمیلت نمیاد."))return;
+ const username=normUser($("#pCurUser")?.value),cur=$("#pCurPass")?.value||"";
+ if(!username||!cur)return alert("برای حذف ایمیل بازیابی، اول یوزرنیم و رمز فعلی رو در بخش امنیت حساب بنویس");
+ try{if(!await reauth(username,cur))return alert("یوزرنیم یا رمز فعلی اشتباه است؛ ایمیل حذف نشد");
+  const{error}=await sb.rpc("delete_recovery_email");if(error)throw error;
+  myRecoveryEmail=null;myRecoveryVerified=false;recoveryKnown=true;recoveryFor=meId;
+  render();alert("ایمیل بازیابی حذف شد. تا وقتی دوباره ایمیل نذاری، سایت بهت اعلان می‌ده 🔔");
+ }catch(e){alert("ایمیل بازیابی حذف نشد؛ دوباره تلاش کن.")}}
+function toggleForgot(){forgotOpen=!forgotOpen;render();
+ if(forgotOpen)setTimeout(()=>$("#forgotUser")?.focus(),60)}
+function forgotPasswordHTML(){
+ if(!forgotOpen)return `<button type="button" class="backLink" onclick="toggleForgot()">🔐 رمز رو فراموش کردم</button>`;
+ return `<div class="forgotBox">
+  <h4 style="margin:6px 0">🔐 بازیابی رمز عبور</h4>
+  <p class="muted small">یوزرنیمت رو بنویس؛ اگه برای حسابت ایمیل بازیابی ثبت کرده باشی، یه پیام با لینک انتخاب رمز جدید به همون ایمیل میاد 📧 لینک ۳۰ دقیقه اعتبار داره. ایمیل نیومد؟ پوشه اسپم رو هم چک کن.</p>
+  <label>یوزرنیم</label><input id="forgotUser" class="plain" autocomplete="username" placeholder="یوزرنیم خصوصی حسابت" value="${esc($("#authUser")?.value||authDraft().authUser||"")}">
+  <button type="button" class="goldBtn wide" onclick="forgotPassword()">فرستادن پیام بازیابی به ایمیلم 📧</button>
+  <p class="muted small" id="forgotOut" role="status"></p>
+  <button type="button" class="backLink" onclick="toggleForgot()">بستن</button></div>`}
+async function forgotPassword(){
+ const username=normUser($("#forgotUser")?.value||$("#authUser")?.value);
+ const out=$("#forgotOut");
+ if(!username){$("#forgotUser")?.focus();if(out)out.textContent="اول یوزرنیمت رو بنویس.";return}
+ if(!sb){if(out)out.textContent="اتصال به سرور برقرار نیست؛ اینترنت رو چک کن و دوباره تلاش کن.";return}
+ if(out)out.textContent="در حال فرستادن پیام بازیابی… 📧";
+ const{data,error}=await invokePasswordReset({action:"request",username});
+ if(!error&&data?.ok){
+  if(out)out.textContent="✅ اگه برای این یوزرنیم ایمیل بازیابی ثبت شده باشه، پیام بازیابی به همون ایمیل فرستاده شد. ایمیلت رو چک کن (اسپم رو هم ببین) و روی لینک بزن تا رمز جدید انتخاب کنی.";
+  return}
+ /* Edge Function / email sender not deployed yet: queue the request
+    in the database for the manager instead of pretending it was sent. */
+ try{await sb.rpc("request_password_reset",{p_username:username})}catch(e){}
+ if(out)out.textContent="درخواست بازیابی رمزت ثبت شد ✅ ارسال خودکار ایمیل هنوز فعال نشده؛ مدیر درخواستت رو می‌بینه و پیگیری می‌کنه. اگه عجله داری، از بخش پشتیبانی هم پیام بده."}
+/* Emailed links land back here: ?reset_token=… / ?verify_email_token=… */
+function cleanRecoveryUrl(){try{history.replaceState(null,"",location.pathname)}catch(e){}}
+async function submitResetPassword(token){
+ const next=$("#resetNewPass")?.value||"",confirm=$("#resetNewPassConfirm")?.value||"";
+ const out=$("#resetOut");
+ if(!validNewPassword(next)){if(out)out.textContent="رمز جدید باید حداقل ۸ حرف باشد.";return}
+ if(next!==confirm){if(out)out.textContent="رمز جدید و تأییدش یکی نیستن؛ دوباره چک کن.";return}
+ if(out)out.textContent="در حال عوض کردن رمز…";
+ const{data,error}=await invokePasswordReset({action:"reset",token,newPassword:next});
+ if(!error&&data?.ok){cleanRecoveryUrl();closePanel();
+  authMode="login";forgotOpen=false;go("auth");
+  setTimeout(()=>alert("رمزت عوض شد ✅ حالا با یوزرنیم و رمز جدید وارد شو 🔐"),250);return}
+ if(out)out.textContent="لینک بازیابی معتبر نیست یا منقضی شده؛ از بخش «رمز رو فراموش کردم» یه پیام تازه بگیر."}
+function handleRecoveryLink(){
+ let q;try{q=new URLSearchParams(location.search)}catch(e){return}
+ const reset=q.get("reset_token"),verify=q.get("verify_email_token");
+ if(!reset&&!verify)return;
+ setTimeout(async()=>{
+  if(verify){const{data,error}=await invokePasswordReset({action:"confirm-verify",token:verify});
+   cleanRecoveryUrl();
+   if(!error&&data?.ok){myRecoveryVerified=true;recoveryKnown=true;
+    alert("ایمیل بازیابی تأیید شد ✅ از این به بعد اگه رمزت یادت رفت، پیام بازیابی به همین ایمیل میاد 📧");render()}
+   else alert("لینک تأیید ایمیل معتبر نیست یا منقضی شده؛ از تنظیمات ← حساب کاربری دوباره ایمیلت رو ثبت کن تا لینک تازه بیاد.");
+   return}
+  if(typeof showPanel==="function")showPanel(`<h2>🔐 انتخاب رمز جدید</h2>
+   <p class="muted">رمز جدید حسابت رو انتخاب کن؛ بعدش با همون یوزرنیم قبلی و این رمز وارد شو.</p>
+   <label>رمز جدید (حداقل ۸ حرف)</label><input id="resetNewPass" class="plain" type="password" autocomplete="new-password" minlength="8" maxlength="128">
+   <label>تأیید رمز جدید</label><input id="resetNewPassConfirm" class="plain" type="password" autocomplete="new-password" maxlength="128">
+   <p class="muted small" id="resetOut" role="status"></p>
+   <button type="button" class="goldBtn wide" onclick="submitResetPassword(decodeURIComponent('${encodeURIComponent(reset)}'))">عوض کردن رمز ✅</button>`);
+ },700)}
+setTimeout(handleRecoveryLink,1200);
+
 async function inviteFriend(squadId,friendId){if(sb){let{error}=await sb.rpc("invite_to_squad",{p_squad:squadId,p_friend:friendId});
  if(error&&/function|schema cache|PGRST202/i.test(error.message||"")){
   /* No upsert (needs UPDATE players don't have): insert only when

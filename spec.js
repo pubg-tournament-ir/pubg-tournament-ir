@@ -23,7 +23,7 @@ Object.assign(HEROES,{
  friends:{t:"Friends",s:"دوست پیدا کن، درخواست بفرست، قبول یا رد کن.",c:"👥 FRIENDS",k:"FRIENDS · دوستان",img:"maps/vikendi.jpg",b2:["Squads","squads"],stats:0},
  squads:{t:"Squads",s:"اسکواد بساز، دوست دعوت کن، با کد گروه عضو شو.",c:"🛡️ SQUADS",k:"SQUADS · اسکوادها",img:"maps/miramar.jpg",b2:["Friends","friends"],stats:0},
  profile:{t:"Player Profile",s:"پروفایل، آمار، چالش‌ها، اسکواد و دوستانت.",c:"👤 MY PROFILE",k:"PROFILE · پروفایل",img:"maps/taego.jpg",b2:["Modes","modes"],stats:0},
- auth:{t:"Login / Register",s:"فقط یوزرنیم و رمز؛ بدون جیمیل و شماره.",c:"🔐 ACCOUNT",k:"LOGIN · ورود",img:"maps/karakin.jpg",b2:["Home","home"],stats:0}});
+ auth:{t:"Login / Register",s:"فقط یوزرنیم و رمز؛ ایمیل بازیابی اختیاری.",c:"🔐 ACCOUNT",k:"LOGIN · ورود",img:"maps/karakin.jpg",b2:["Home","home"],stats:0}});
 /* --- Maps --- */
 function mapsPage(){return `<section class="card"><h2 class="en">🗺️ Maps <span class="muted small">· نقشه‌ها</span></h2>
  <div class="mapGrid">${SPEC_MAPS.map(n=>{const m=MAPDATA.find(x=>x[0]===n);return m?`<article class="card mapCard"><img src="${m[1]}" alt="${n}" loading="lazy" onclick="showMapDetail('${n}')" style="cursor:pointer"><div class="mapBody"><h3 class="en">${n} <span class="sizeTag">${m[2]}</span></h3><p class="muted small en">${MAP_ENV[n]||""}</p><p class="small">${m[3]}</p><p class="small muted">📍 ${m[4]}</p><div class="mapBtns"><button class="btn2" onclick="showMapDetail('${n}')">Details · جزئیات</button><button class="btn2" onclick="go('modes')">Play · بازی</button></div></div></article>`:""}).join("")}</div>
@@ -131,7 +131,7 @@ async function saveBio(){const v=($("#pBio")?.value||"").trim().slice(0,300);
 /* --- Auth: English UI, same IDs/backend (username+password, hashed by Supabase Auth) --- */
 function auth(){const d=typeof authDraft==="function"?authDraft():{},reg=authMode!=="login";
  return `<section class="card"><h2 class="en">${reg?"📝 Register":"🔐 Login"} <span class="muted small">· ${reg?"ثبت‌نام":"ورود"}</span></h2>
- <p class="muted">One username + one password only — no email, no phone. فقط یک یوزرنیم و یک رمز؛ با تاگل بین ثبت‌نام و ورود جابه‌جا شو.</p>
+ <p class="muted">Login is one username + one password; recovery email is optional, only for a forgotten password. ورود فقط یک یوزرنیم و یک رمز؛ با تاگل بین ثبت‌نام و ورود جابه‌جا شو.</p>
  <div class="seg" role="group" aria-label="Register or Login"><button type="button" class="${reg?"btn":"btn2"}" onclick="setAuthMode('register')">Register · ثبت‌نام</button><button type="button" class="${reg?"btn2":"btn"}" onclick="setAuthMode('login')">Login · ورود</button></div>
  <form id="authForm" onsubmit="event.preventDefault();authSubmit()">
  <label>Username · یوزرنیم</label><input id="authUser" autocomplete="username" value="${esc(d.authUser||d.suUser||d.liUser||"")}"><label>Password · رمز عبور</label><input id="authPass" type="password" autocomplete="${reg?"new-password":"current-password"}" minlength="8" maxlength="128">
