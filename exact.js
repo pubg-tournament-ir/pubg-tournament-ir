@@ -4110,5 +4110,5 @@ function render(){applyTheme();applyQuality();nav();document.title="Pubg console
 if(view==="settings"||view==="profile")loadPlayerFeedback();startMatchReminders();
 if(view==="friends")renderFriendSearch();if(view==="chat")scrollChatBottom();if(view==="squadchat")scrollSquadChatBottom();
  if(typeof syncTop==="function")syncTop();initGpsWeather();syncSnowLobby();if(window.__bootAppReady)__bootAppReady()}
-render();flushSupport();if(view==="home")loadServerStatus();
+try{render()}catch(e){try{console.error(e)}catch(_){}}finally{if(window.__bootAppReady)__bootAppReady()}try{flushSupport();if(view==="home")loadServerStatus()}catch(e){}
 setInterval(()=>{const e=$("#cdNum");if(e&&!document.hidden)e.textContent=cdText()},1000);
