@@ -434,7 +434,12 @@ async function handleCommand(
   // ordinary group chatter stays untouched.
   const isQuestion = /[؟?]/.test(rawText) ||
     /(چطور|چگونه|چرا|کی|کجا|چند|چه|میشه|می‌شه|هست|داره|بگو|بدونم)/.test(rawText);
-  if (!addressedToBot(chat, rawText, replyTo) && !isQuestion) return;
+  const calledByNameEarly =
+    /کوچولو|میوز|muse|pubg tournament/i.test(rawText);
+  if (
+    !addressedToBot(chat, rawText, replyTo) && !isQuestion &&
+    !calledByNameEarly
+  ) return;
   const startedAt = Date.now();
   // When someone calls the bot by name, answer comfortably like
   // chatting in the app: no animated icon.
@@ -446,7 +451,9 @@ async function handleCommand(
     finishWorking(
       chat.id,
       workingId,
-      text,
+      text.includes("چه کاری از دستم برمیاد")
+        ? text
+        : text + "\n\nچه کاری از دستم برمیاد؟ 🪖",
       keyboard,
       calledByName ? 0 : isTask ? 2000 : 1000,
       startedAt,
