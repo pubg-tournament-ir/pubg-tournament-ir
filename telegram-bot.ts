@@ -415,7 +415,7 @@ async function answerQuestion(rawText: string): Promise<string> {
     return "👑 رئیس این بات <b>Amirooo91</b> ـه.";
   }
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
-    return "سلام قهرمان 🪖✨\nبه خونه‌ی پابجی‌بازهای کنسول و PC ایران خوش اومدی؛ جایی که اسکوادها جمع می‌شن، کاستوم‌ها داغ می‌شن و اسم‌ها بالای لیدربورد می‌درخشن 🏆🧡\nمن Pubg tournament‌ام، کنارت‌ام تا از کاستوم و خبرها جا نمونی 🎮\n\nاز دکمه‌های پایین وضعیت کاستوم‌ها رو ببین 👇";
+    return "سلام پسر 🪖 از دکمه‌های پایین وضعیت کاستوم‌ها رو ببین 👇";
   }
   return "سؤالت رو شنیدم پسر 👂\n\n" + HELP;
 }
@@ -436,10 +436,21 @@ async function handleCommand(
     /(چطور|چگونه|چرا|کی|کجا|چند|چه|میشه|می‌شه|هست|داره|بگو|بدونم)/.test(rawText);
   if (!addressedToBot(chat, rawText, replyTo) && !isQuestion) return;
   const startedAt = Date.now();
-  const workingId = await sendWorking(chat.id);
+  // When someone calls the bot by name, answer comfortably like
+  // chatting in the app: no animated icon.
+  const calledByName =
+    /@MuseKochoolooBot|کوچولو|میوز|muse|pubg tournament/i.test(rawText);
+  const workingId = calledByName ? null : await sendWorking(chat.id);
   const isTask = rawText.trim().startsWith("/");
   const reply = (text: string, keyboard = true) =>
-    finishWorking(chat.id, workingId, text, keyboard, isTask ? 2000 : 1000, startedAt);
+    finishWorking(
+      chat.id,
+      workingId,
+      text,
+      keyboard,
+      calledByName ? 0 : isTask ? 2000 : 1000,
+      startedAt,
+    );
   const text = rawText.trim();
   const [head, ...rest] = text.split(/\s+/);
   // "/customs@MuseKochoolooBot" in groups → "/customs"
@@ -458,9 +469,7 @@ async function handleCommand(
       }
       await reply(
         [
-          `سلام ${esc(from?.first_name || "بازیکن")}! 🪖`,
-          "",
-          "من <b>Pubg tournament</b>‌ام؛ تورنمنت پابجی کنسول و PC ایران 🎮",
+          "سلام قهرمان 🪖✨\nبه خونه‌ی پابجی‌بازهای کنسول و PC ایران خوش اومدی؛ جایی که اسکوادها جمع می‌شن، کاستوم‌ها داغ می‌شن و اسم‌ها بالای لیدربورد می‌درخشن 🏆🧡\nمن Pubg tournament‌ام، کنارت‌ام تا از کاستوم و خبرها جا نمونی 🎮",
           "از این به بعد وقتی یه کاستوم قبول بشه بهت خبر می‌دم 🔔",
           "",
           HELP,
