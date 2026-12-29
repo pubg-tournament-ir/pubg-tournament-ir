@@ -517,6 +517,15 @@ async function googleText(rawText: string): Promise<string | null> {
   return null;
 }
 
+// 1000 different chat replies: 10 openings x 10 middles x 10 endings.
+function variedChat(): string {
+  const a = ["سلام پسر 🪖", "درود قهرمان 🪖", "سلام رفیق 🎮", "هی پسر 👋", "سلام جنگجو 🏆", "درود بر تو 🧡", "سلام اسکواد 🪖", "هی قهرمان ✨", "سلام پابجی‌باز 🎮", "درود رفیق 🏆"];
+  const b = ["آماده‌ام", "اینجام و گوشم با توئه", "منتظر دستورتم", "سر پستمم", "حاضرم برای نبرد", "آنلاینم و آماده‌ام", "کنارتم", "بیدارم و آماده‌ام", "دستم روی ماشه‌ست", "گوش به زنگم"];
+  const c = ["چی لازم داری؟", "بگو چی کار کنم؟", "از کاستوم بپرس یا هر سؤالی داری بگو", "سایت، خبر یا کاستوم؟", "هر کاری داری بگو", "بپرس تا جواب بدم", "امروز چی تو ذهنته؟", "بگو ببینم چی می‌خوای", "سؤالت رو بگو پسر", "در خدمتم قهرمان"];
+  const pick = (x: string[]) => x[Math.floor(Math.random() * x.length)];
+  return `${pick(a)} ${pick(b)}؛ ${pick(c)}`;
+}
+
 async function aiAnswer(rawText: string): Promise<string | null> {
   // Free AI chat; try several models so random questions get answered.
   for (const model of ["openai-fast"]) {
@@ -615,11 +624,11 @@ async function answerQuestion(rawText: string, chat?: any): Promise<string> {
     return "می‌دونی چرا پابجی‌باز هیچ‌وقت گم نمی‌شه؟ چون همیشه یه زون داره که بهش برگرده 😂";
   }
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
-    return "سلام پسر 🪖 چه کاری از دستم برمیاد؟";
+    return variedChat();
   }
   const ai = await aiAnswer(rawText);
   if (ai) return ai;
-  return "سؤالت رو شنیدم پسر 👂 درباره کاستوم، نظرسنجی، سایت، مپ و ساعت یا خبرها بپرس تا دقیق جواب بدم 🪖";
+  return variedChat() + "\nدرباره کاستوم، نظرسنجی، سایت، مپ و ساعت یا خبرها هم دقیق جواب می‌دم 🪖";
 }
 
 async function handleCommand(
