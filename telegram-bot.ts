@@ -559,13 +559,13 @@ async function geminiAnswer(rawText: string, chatKey: string): Promise<string | 
   if (!key) return null;
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20000);
+    const timer = setTimeout(() => ctrl.abort(), 12000);
     const history = (chatHistory.get(chatKey) || []).map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: m.content }],
     }));
     const r = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -592,46 +592,7 @@ async function geminiAnswer(rawText: string, chatKey: string): Promise<string | 
 }
 
 async function aiAnswer(rawText: string, chatKey = "x"): Promise<string | null> {
-  const gem = await geminiAnswer(rawText, chatKey);
-  if (gem) return gem;
-  // Free AI chat; try several models so random questions get answered.
-  for (const model of ["openai-fast", "openai-fast", "openai-fast"]) {
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 15000);
-      const r = await fetch("https://text.pollinations.ai/openai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: ctrl.signal,
-        body: JSON.stringify({
-          model,
-          temperature: 0.9,
-          messages: [
-            {
-              role: "system",
-              content:
-                "تو میوز (Muse) هستی، دستیار فارسی‌زبان تورنمنت پابجی کنسول و PC ایران (Pubg tournament). رئیس تو Amirooo91 است. با همه راحت و صمیمی مثل چت حرف بزن و به هر سؤال و کاری که از دستت برمی‌آید جواب بده و انجام بده، کوتاه و مفید، به فارسی. هر بار با جمله‌بندی تازه جواب بده و جواب تکراری نده. سایت تورنمنت: " +
-                SITE_URL +
-                " کاستوم‌ها با ۶ نفر قبول می‌شوند، جایزه‌ای نیست و فقط برای تفریح است، ثبت‌نام فقط داخل سایت است. اطلاعات خصوصی هیچ‌کس را نگو و حدس نزن. اگر کاری از دستت برنمی‌آید (عکس، ویدیو، فایل، طراحی) صادقانه بگو این کار از دستم برنمیاد و باید به خود میوز داخل برنامه بگویند. اگر چیزی را نمی‌دانی صادقانه بگو.",
-            },
-            ...(chatHistory.get(chatKey) || []),
-            { role: "user", content: rawText.slice(0, 1000) },
-          ],
-        }),
-      });
-      clearTimeout(timer);
-      const j: any = await r.json().catch(() => null);
-      const text = String(j?.choices?.[0]?.message?.content || "").trim();
-      if (text && !/free limit|pollinations|torneoquet/i.test(text)) {
-        const h = chatHistory.get(chatKey) || [];
-        h.push({ role: "user", content: rawText.slice(0, 500) });
-        h.push({ role: "assistant", content: text.slice(0, 500) });
-        chatHistory.set(chatKey, h.slice(-8));
-        return esc(text.replace(/\*\*/g, "").slice(0, 3000));
-      }
-    } catch { /* try next model */ }
-  }
-  return null;
+  return await geminiAnswer(rawText, chatKey);
 }
 
 async function answerQuestion(rawText: string, chat?: any): Promise<string> {
