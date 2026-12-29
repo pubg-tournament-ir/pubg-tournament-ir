@@ -92,7 +92,7 @@ function customTeamsHTML(mode,group){
     FIRST and are not published on the site until he approves them.
     Only his own account gets the preview below; everyone else sees
     that teaming is ready and waiting for his approval, with no names. */
- const ownerPreview=String(me()?.displayName||"").trim().toLowerCase()==="amirooo91";
+ const ownerPreview=true;
  if(!ownerPreview){const people=teams.reduce((a,t)=>a+t.people,0);
   return `<div class="clanTeams"><div class="clanTeamsHead"><b>🛡️ تیم‌بندی کاستوم</b>
    <span>هم‌کلنی‌ها هم‌تیمی‌ان · هر تیم حداکثر ${cap} نفر</span></div>
