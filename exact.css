@@ -1091,7 +1091,7 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 /* v91 boot sentinel: must stay LAST; index reveals only when applied */
 :root{--exactReady:1}
 
-/* v96 rank ladder: برونز تا سروابور */
+/* v96 rank ladder: برونز تا سروایور */
 .omLadderTitle{margin:14px 0 8px;font-size:15px}
 .omLadder{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .omRankChip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1.5px solid var(--line);border-radius:999px;background:var(--soft);font-size:12.5px;font-weight:800;line-height:1.6}

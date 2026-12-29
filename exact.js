@@ -3746,11 +3746,11 @@ async function deletePlayerFeedback(){
    entry stays on the player's phone and a note reaches the manager
    through support, honestly labelled. No prizes anywhere. */
 /* v96 rank ladder exactly as owner listed 2026-12-29, low to high:
-   برونز، سیلور، گلد، پلات، کرستال، دایمند، مستر، سروابور */
-const OM_RANKS=["برونز · Bronze","سیلور · Silver","گلد · Gold","پلات · Platinum","کرستال · Crystal","دایمند · Diamond","مستر · Master","سروابور · Survivor"];
-const OM_RANK_OLD={"برنز · Bronze":OM_RANKS[0],"پلاتینیوم · Platinum":OM_RANKS[3],"کریستال · Crystal":OM_RANKS[4],"دایموند · Diamond":OM_RANKS[5],"گرندمستر · Grandmaster":OM_RANKS[7]};
+   برونز، سیلور، گلد، پلات، کرستال، دایمند، مستر، سروایور */
+const OM_RANKS=["برونز · Bronze","سیلور · Silver","گلد · Gold","پلات · Platinum","کرستال · Crystal","دایمند · Diamond","مستر · Master","سروایور · Survivor"];
+const OM_RANK_OLD={"برنز · Bronze":OM_RANKS[0],"پلاتینیوم · Platinum":OM_RANKS[3],"کریستال · Crystal":OM_RANKS[4],"دایموند · Diamond":OM_RANKS[5],"گرندمستر · Grandmaster":OM_RANKS[7],"سروابور · Survivor":OM_RANKS[7]};
 function omRankName(r){return OM_RANK_OLD[r]||r||""}
-function omRankLadderHTML(){return `<div class="omLadder" aria-label="ترتیب رنک‌ها از اول تا آخر">${OM_RANKS.map((r,i)=>`<span class="omRankChip${i===OM_RANKS.length-1?" top":""}"><b>${i+1}</b>${i===OM_RANKS.length-1?"👑 ":""}${r}</span>${i<OM_RANKS.length-1?'<span class="omRankArrow" aria-hidden="true">‹</span>':""}`).join("")}</div><p class="muted small omLadderNote">رنک اول <b>برونز</b>ه و بالاترین رنک <b>سروابور 👑</b>؛ به همین ترتیب بالا می‌ری.</p>`}
+function omRankLadderHTML(){return `<div class="omLadder" aria-label="ترتیب رنک‌ها از اول تا آخر">${OM_RANKS.map((r,i)=>`<span class="omRankChip${i===OM_RANKS.length-1?" top":""}"><b>${i+1}</b>${i===OM_RANKS.length-1?"👑 ":""}${r}</span>${i<OM_RANKS.length-1?'<span class="omRankArrow" aria-hidden="true">‹</span>':""}`).join("")}</div><p class="muted small omLadderNote">رنک اول <b>برونز</b>ه و بالاترین رنک <b>سروایور 👑</b>؛ به همین ترتیب بالا می‌ری.</p>`}
 let omTab="ranked",omRows=null,omLoading=false,omErr="",omSending=false,omPhotoData="";
 function omKindLabel(k){return k==="ranked"?"🏅 Ranked · رنکد":"🎮 Normal · نرمال"}
 function omLocalRows(){try{return JSON.parse(localStorage.getItem("pubgOwnMatches")||"[]")}catch(e){return[]}}
