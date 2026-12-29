@@ -529,7 +529,7 @@ function variedChat(): string {
 const chatHistory = new Map<string, {role:string;content:string}[]>();
 async function aiAnswer(rawText: string, chatKey = "x"): Promise<string | null> {
   // Free AI chat; try several models so random questions get answered.
-  for (const model of ["openai-fast"]) {
+  for (const model of ["openai-fast", "openai-fast", "openai-fast"]) {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 15000);
@@ -561,7 +561,7 @@ async function aiAnswer(rawText: string, chatKey = "x"): Promise<string | null> 
         h.push({ role: "user", content: rawText.slice(0, 500) });
         h.push({ role: "assistant", content: text.slice(0, 500) });
         chatHistory.set(chatKey, h.slice(-8));
-        return esc(text.slice(0, 3000));
+        return esc(text.replace(/\*\*/g, "").slice(0, 3000));
       }
     } catch { /* try next model */ }
   }
