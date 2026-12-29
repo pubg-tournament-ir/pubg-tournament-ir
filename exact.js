@@ -2548,6 +2548,17 @@ let mapWheelMode="battle",mapWheelDeg=0,mapWheelResult="",mapWheelSpinning=false
 const WHEEL_COLORS=["#f97316","#ffd166","#fb923c","#fff7ed","#ea580c",
  "#fbbf24","#fdba74","#ff8a00","#ffedd5","#c2410c"];
 function wheelMaps(mode){return MODES[mode||mapWheelMode].maps}
+/* Owner report 2026-12-29: «داخل گردونه عکس مپ ها مشکل داره».
+   The wheel had NO map images inside it (text labels only, spilling
+   past the circle on phones) and TDM/Sniper results had no image
+   at all (only Warehouse is in MAPDATA). Every wheel map now has
+   a light square thumb in maps/thumb/<slug>.jpg (~15KB, cropped
+   from the site's own map art; TDM maps without dedicated art use
+   a distinct crop of their parent map). Shown inside each segment
+   and in the result card; a failed thumb hides itself so no
+   broken-image icon ever shows. */
+function wheelImg(name){return "maps/thumb/"+
+ String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".jpg"}
 function wheelIndexForAngle(deg,count){
  const seg=360/count;
  const pos=(((-deg)%360)+360)%360;
@@ -2558,7 +2569,7 @@ function mapWheelHTML(){
   (i*seg-seg/2)+"deg "+((i+1)*seg-seg/2)+"deg").join(",");
  const labels=maps.map((m,i)=>{
   const a=i*seg;
-  return `<span class="wheelLabel" style="transform:rotate(${a}deg) translateY(-118px)">${esc(m)}</span>`}).join("");
+  return `<span class="wheelSeg" style="transform:rotate(${a}deg)"><span class="wheelChip"><img src="${wheelImg(m)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'"><span class="wheelLabel">${esc(m)}</span></span></span>`}).join("");
  const voted=me()&&me().mapReq&&me().mapReq.mode===mapWheelMode&&
   me().mapReq.map===mapWheelResult;
  return `<section class="card mapWheelCard">
@@ -2568,7 +2579,7 @@ function mapWheelHTML(){
    `<button type="button" class="chip ${mapWheelMode===k?"sel":""}" aria-pressed="${mapWheelMode===k}" onclick="setWheelMode('${k}')">${esc(m.name)}</button>`).join("")}</div>
   <div class="wheelWrap">
    <div class="wheelPointer" aria-hidden="true">▼</div>
-   <div class="mapWheel" id="mapWheel" role="img" aria-label="چرخ مپ‌های ${esc(MODES[mapWheelMode].name)}"
+   <div class="mapWheel${maps.length>10?" wheelMany":""}" id="mapWheel" role="img" aria-label="چرخ مپ‌های ${esc(MODES[mapWheelMode].name)}"
     style="background:conic-gradient(${grad});transform:rotate(${mapWheelDeg}deg)">${labels}</div>
    <div class="wheelHub" aria-hidden="true">🪖</div>
   </div>
@@ -2578,9 +2589,9 @@ function mapWheelHTML(){
 function wheelResultHTML(voted){
  const m=MAPDATA.find(x=>x[0]===mapWheelResult);
  return `<div class="wheelResult">
-  ${m?`<img src="${m[1]}" alt="${esc(m[0])}">`:""}
+  <img src="${wheelImg(mapWheelResult)}" alt="${esc(mapWheelResult)}" decoding="async" onerror="this.style.display='none'">
   <div><b>🎯 مپ انتخابی چرخ: ${esc(mapWheelResult)}</b>
-  <small>${esc(MODES[mapWheelMode].name)}${m?" · "+esc(m[2])+" · "+esc(m[3]):""}</small></div></div>
+  <small>${esc(MODES[mapWheelMode].name)}${m?" · "+esc(m[2])+" · "+esc(m[3]):" · نقشه دث‌مچ"}</small></div></div>
   ${voted?'<p class="leadMap">✅ همین مپ الان درخواست مپ توئه.</p>'
    :`<button type="button" class="miniBtn gold" style="margin-top:9px" onclick="wheelVoteMap()">🗺️ همین رو درخواست مپم کن</button>`}`}
 function setWheelMode(k){

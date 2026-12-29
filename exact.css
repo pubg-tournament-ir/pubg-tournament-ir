@@ -766,10 +766,19 @@ body.hasUpdateBanner #phone{padding-top:calc(64px + env(safe-area-inset-top))}
 .inviteStats b{font-size:17px}
 .inviteStats small{color:var(--mut);font-size:11.5px;font-weight:800}
 .inviteWhen{font-weight:900;color:var(--gold);margin:4px 0}
-.wheelWrap{position:relative;width:min(300px,86vw);aspect-ratio:1;margin:18px auto 6px}
-.mapWheel{position:absolute;inset:0;border-radius:50%;border:6px solid rgba(249,115,22,.75);box-shadow:0 14px 34px rgba(194,65,12,.28),inset 0 0 0 4px rgba(255,247,237,.75);will-change:transform}
-.wheelLabel{position:absolute;left:50%;top:50%;width:0;height:0;display:flex;justify-content:center;pointer-events:none}
-.wheelLabel{font-size:11px;font-weight:900;color:#431407;text-shadow:0 1px 0 rgba(255,247,237,.9);white-space:nowrap}
+.wheelWrap{position:relative;width:min(300px,86vw);aspect-ratio:1;margin:18px auto 6px;--wheelR:min(150px,43vw)}
+.mapWheel{position:absolute;inset:0;border-radius:50%;overflow:hidden;border:6px solid rgba(249,115,22,.75);box-shadow:0 14px 34px rgba(194,65,12,.28),inset 0 0 0 4px rgba(255,247,237,.75);will-change:transform}
+/* Map photo + name inside every segment (owner 2026-12-29): the
+   chip sits at 70% of the radius so it stays inside the circle at
+   any phone width; 15-map modes shrink the chip so neighbours
+   never overlap. */
+.wheelSeg{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+.wheelChip{position:absolute;left:0;top:0;width:68px;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-50%) translateY(calc(var(--wheelR)*-.7))}
+.wheelChip img{width:46px;height:46px;object-fit:cover;border-radius:50%;border:2.5px solid rgba(255,247,237,.95);box-shadow:0 3px 9px rgba(67,20,7,.35);background:#ffedd5}
+.wheelLabel{max-width:66px;padding:1px 6px;border-radius:999px;background:rgba(255,247,237,.92);font-size:10px;line-height:1.25;font-weight:900;color:#431407;text-align:center;overflow-wrap:break-word}
+.mapWheel.wheelMany .wheelChip{width:46px}
+.mapWheel.wheelMany .wheelChip img{width:32px;height:32px;border-width:2px}
+.mapWheel.wheelMany .wheelLabel{max-width:42px;padding:0 3px;font-size:8px}
 .wheelPointer{position:absolute;top:-14px;left:50%;transform:translateX(-50%);z-index:3;font-size:30px;color:var(--gold);text-shadow:0 2px 6px rgba(0,0,0,.25)}
 .wheelHub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:var(--card);border:3px solid rgba(249,115,22,.75);box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .wheelResult{display:flex;gap:12px;align-items:center;margin-top:14px;padding:10px;border:1px solid rgba(249,115,22,.55);border-radius:18px;background:linear-gradient(180deg,rgba(255,209,102,.28),rgba(249,115,22,.08))}
