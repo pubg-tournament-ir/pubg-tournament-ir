@@ -133,6 +133,10 @@ function mainKeyboard() {
         { text: "🔔 خبرم کن", callback_data: "subscribe" },
         { text: "🔕 خبرم نکن", callback_data: "unsubscribe" },
       ],
+      [
+        { text: "🗺️ مپ و ساعت", callback_data: "map_time" },
+        { text: "❓ راهنما", callback_data: "help" },
+      ],
     ],
   };
 }
@@ -497,6 +501,7 @@ Deno.serve(async (req) => {
         drop_pending_updates: true,
       });
       const commands: any = await tg("setMyCommands", {
+        language_code: "fa",
         commands: [
           { command: "start", description: "شروع و عضویت در اعلان‌ها" },
           { command: "customs", description: "وضعیت کاستوم‌ها" },
@@ -507,18 +512,20 @@ Deno.serve(async (req) => {
           { command: "help", description: "راهنما" },
         ],
       });
+      const name: any = await tg("setMyName", { name: "Pubg tournament", language_code: "fa" });
       const desc: any = await tg("setMyDescription", {
         description:
-          "دستیار تورنمنت پابجی کنسول و PC ایران 🎮 وضعیت کاستوم‌ها و نظرسنجی رو ببین و وقتی کاستوم قبول شد خبرت می‌کنیم. ثبت‌نام داخل سایته: " +
+          "Pubg tournament 🎮 تورنمنت پابجی کنسول و PC ایران. اینجا وضعیت کاستوم‌ها و نظرسنجی رو ببین و خبر قبول شدن کاستوم رو بگیر؛ ثبت‌نام کاستوم فقط داخل سایته: " +
           SITE_URL,
       });
       const short: any = await tg("setMyShortDescription", {
-        short_description: "تورنمنت پابجی کنسول و PC ایران — اعلان کاستوم قبول‌شده 🏆",
+        short_description: "Pubg tournament — وضعیت کاستوم و نظرسنجی؛ ثبت‌نام کاستوم فقط در سایت 🏆",
       });
       return json({
         ok: !!hook?.ok,
         webhook: !!hook?.ok,
         commands: !!commands?.ok,
+        name: !!name?.ok,
         description: !!desc?.ok,
         shortDescription: !!short?.ok,
       });
