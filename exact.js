@@ -818,7 +818,7 @@ const THEMES=[
 {id:"morning",fa:"صبح",en:"Morning",ic:"🌤️",v:["#f0f9ff","#e0f2fe","#ffffff","#bae6fd","#7dd3fc","#0c2d48","#4a6b82","#0284c7","#f59e0b","#fde68a","#38bdf8","#0369a1","#082f49","#0369a1","#0c4a6e","#082f49","#fef3c7","#38bdf8","#082f49"]},
 {id:"afternoon",fa:"بعدازظهر",en:"Afternoon",ic:"☀️",v:["#fffbeb","#fef3c7","#ffffff","#fde68a","#fcd34d","#3a2a05","#7a6234","#d97706","#b45309","#fbbf24","#f59e0b","#92400e","#451a03","#92400e","#78350f","#451a03","#fde68a","#f59e0b","#451a03"]},
 {id:"sunset-orange",fa:"غروب",en:"Sunset",ic:"🌇",v:["#fff1e6","#ffe4cc","#fffaf5","#fed7aa","#fdba74","#431407","#7c4a2d","#ea580c","#c2410c","#fbbf24","#fb923c","#9a3412","#431407","#9a3412","#7c2d12","#431407","#ffedd5","#fb923c","#431407"]},
-{id:"night",fa:"شب",en:"Night",ic:"🌙",v:["#070b1a","#0d1430","#111a3d","#1e2a5c","#2c3d80","#eef2ff","#a5b4e8","#818cf8","#6366f1","#fde68a","#a5b4fc","#c7d2fe","#030612","#a5b4e8","#e0e7ff","#eef2ff","#c7d2fe","#818cf8","#1e1b4b"]}];
+{id:"night",fa:"شب",en:"Night",ic:"🌙",v:["#000000","#111111","#000000","#222222","#333333","#ffffff","#ffffff","#ff8a00","#ff8a00","#ff8a00","#ff8a00","#ffffff","#000000","#ffffff","#ffffff","#ffffff","#ffffff","#ff8a00","#000000"]}];
 function themeById(id){return THEMES.find(t=>t.id===id)||THEMES[0]}
 function themePref(){try{return themeById(localStorage.getItem("pubg-set-theme")).id}catch(e){return"white-orange"}}
 /* Auto day/night by the phone CLOCK only (owner fix 2026-12-29):
