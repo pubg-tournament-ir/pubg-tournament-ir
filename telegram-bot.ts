@@ -447,6 +447,35 @@ async function latestNewsText(): Promise<string> {
   return "📰 خبر تازه‌ای نیست پسر؛ خبر جدید بیاد هر نیم ساعت همینجا می‌فرستم 🎮";
 }
 
+async function weatherText(rawText: string): Promise<string> {
+  const m = rawText.match(/آب\s*و\s*هوای\s+([^؟?]+)/) ||
+    rawText.match(/هوای\s+([^؟?]+)/);
+  const city = (m?.[1] || "کرمانشاه").replace(/رو بگو|را بگو|چطوره|چطور است/g, "").trim() || "کرمانشاه";
+  try {
+    const g: any = await (await fetch(
+      "https://geocoding-api.open-meteo.com/v1/search?count=1&language=fa&name=" +
+        encodeURIComponent(city),
+    )).json();
+    const place = g?.results?.[0];
+    if (!place) return `شهر «${esc(city)}» رو پیدا نکردم پسر 🌦️`;
+    const w: any = await (await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FTehran`,
+    )).json();
+    const c = w?.current || {};
+    const codes: Record<number, string> = {
+      0: "آفتابی ☀️", 1: "کمی ابری 🌤️", 2: "نیمه‌ابری ⛅", 3: "ابری ☁️",
+      45: "مه‌آلود 🌫️", 48: "مه‌آلود 🌫️", 51: "باران ریز 🌦️",
+      53: "باران ریز 🌦️", 55: "باران ریز 🌦️", 61: "بارانی 🌧️",
+      63: "بارانی 🌧️", 65: "باران شدید 🌧️", 71: "برفی ❄️",
+      73: "برفی ❄️", 75: "برف شدید ❄️", 80: "رگبار 🌦️",
+      81: "رگبار 🌦️", 82: "رگبار شدید 🌧️", 95: "رعد و برق ⛈️",
+    };
+    return `🌦️ <b>آب و هوای ${esc(place.name)}</b>\n${codes[c.weather_code] || "نامشخص"}\n🌡️ دما: ${c.temperature_2m} درجه\n💧 رطوبت: ${c.relative_humidity_2m}٪\n💨 باد: ${c.wind_speed_10m} کیلومتر بر ساعت`;
+  } catch {
+    return "الان نتونستم آب و هوا رو بگیرم پسر 🌦️ یه کم بعد دوباره بپرس.";
+  }
+}
+
 async function aiAnswer(rawText: string): Promise<string | null> {
   // Free AI chat (Pollinations). Site facts are answered above first;
   // anything else goes to the AI so the bot talks like an assistant.
@@ -483,6 +512,7 @@ async function aiAnswer(rawText: string): Promise<string | null> {
 
 async function answerQuestion(rawText: string, chat?: any): Promise<string> {
   const t = rawText.toLowerCase();
+  if (/(آب و هوا|هوا چطور|دما|بارون|باران|برف)/.test(t)) return await weatherText(rawText);
   if (/(قانون|قوانین|مقررات)/.test(t)) return RULES;
   if (/(راهنما|چیکار می‌تونی|چیکار میتونی|چه کاری|ویژگی|امکانات|کمک)/.test(t)) return FEATURES;
   if (/(آمار|چند نفر|چند عضو|اعضا)/.test(t)) return await siteStatsText(chat);
