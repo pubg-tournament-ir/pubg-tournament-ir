@@ -221,7 +221,7 @@ async function registrationTotals(): Promise<Map<string, number>> {
 async function customsText(): Promise<string> {
   const totals = await registrationTotals();
   const lines = [
-    "🏆 <b>کاستوم‌های Pubg console</b>",
+    "🏆 <b>کاستوم‌های Pubg tournament</b>",
     `هر کاستوم وقتی به <b>${ACCEPT_AT} نفر</b> برسه خودکار قبول می‌شه ✅`,
     "",
   ];
@@ -319,7 +319,7 @@ async function checkAcceptedCustoms(): Promise<string[]> {
 }
 
 const HELP = [
-  "🤖 <b>دستیار تورنمنت پابجی کنسول و PC ایران</b>",
+  "🏆 <b>Pubg tournament</b>",
   "",
   "🏆 /customs — وضعیت کاستوم‌ها و تعداد شرکت‌کننده‌ها",
   "🗳️ /poll — نتیجه نظرسنجی کاستوم بعدی",
@@ -360,7 +360,7 @@ async function answerQuestion(rawText: string): Promise<string> {
     return "👑 رئیس این بات <b>Amirooo91</b> ـه.";
   }
   if (/(سلام|درود|هی|hello|hi)/i.test(t)) {
-    return "سلام پسر 🪖 من دستیار تورنمنت پابجی‌ام؛ /customs بزن وضعیت کاستوم‌ها رو ببین.";
+    return "سلام پسر 🪖 من Pubg tournament‌ام؛ /customs بزن وضعیت کاستوم‌ها رو ببین.";
   }
   return "سؤالت رو شنیدم پسر 👂\n\n" + HELP;
 }
@@ -392,7 +392,7 @@ async function handleCommand(
         [
           `سلام ${esc(from?.first_name || "بازیکن")}! 🪖`,
           "",
-          "من دستیار <b>Pubg console</b>‌ام؛ تورنمنت پابجی کنسول و PC ایران 🎮",
+          "من <b>Pubg tournament</b>‌ام؛ تورنمنت پابجی کنسول و PC ایران 🎮",
           "از این به بعد وقتی یه کاستوم قبول بشه بهت خبر می‌دم 🔔",
           "",
           HELP,
