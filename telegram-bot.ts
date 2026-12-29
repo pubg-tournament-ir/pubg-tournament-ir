@@ -691,7 +691,9 @@ async function handleCommand(
       break;
     }
     default:
-      await reply(await answerQuestion(text));
+      // Tagged + "سایت": full answer with buttons and notification options.
+      const taggedSite = /@MuseKochoolooBot/i.test(text) && /سایت/.test(text);
+      await reply(await answerQuestion(text, chat), taggedSite);
   }
 }
 
