@@ -1935,20 +1935,6 @@ function previewLobbyMusic(){
    player downloads it and picks it with «انتخاب آهنگ از گوشی» above;
    nothing copyrighted is hosted on the site itself. */
 const OWNER_SONGS=[["تحمل کن","ابی","","فایلز"],["Too Baroon Ke Rafti","سیاوش قمیشی","","فایلز"],["Rooze Barfi","سیاوش قمیشی","","فایلز"],["Ghorbat","سیاوش قمیشی","","فایلز"],["Navazesh","سیاوش قمیشی","","فایلز"],["Lanat","سیاوش قمیشی","","فایلز"],["Gozasht","سیاوش قمیشی","","فایلز"],["Jazireh","سیاوش قمیشی","","فایلز"],["Ghame Paeez","سیاوش قمیشی","","فایلز"],["Divooneh","سیاوش قمیشی","","فایلز"],["Faseleh","سیاوش قمیشی","","فایلز"],["Ashegh","سیاوش قمیشی","","فایلز"],["Kolle Donyami","معین","","فایلز"],["Pol","ابی","","فایلز"],["Neghab","سیاوش قمیشی","","فایلز"],["Bigharar","معین","","فایلز"],["Parandeh","معین و سیاوش قمیشی","","فایلز"],["Dasht Poonehaye Vahshi","معین","","فایلز"],["Del Sookhteh","معین","","فایلز"],["Ravy","هایده","","فایلز"],["وای به حالش","هایده","","فایلز"],["Soghati","هایده","","فایلز"],["افسانه هستی","هایده","","فایلز"],["راز دل","هایده","","فایلز"],["Ey Zendegi Salam","هایده","","فایلز"],["Bahuneh","هایده","","فایلز"],["عروسک","هایده","","فایلز"],["Sia Cheshmoon","هایده","","فایلز"],["Shabe Eshgh","هایده","","فایلز"],["Nagoo Nemiyam","هایده","","فایلز"],["Gole Sang","هایده","","فایلز"],["Hekayat","سیاوش قمیشی","https://www.picofile.com/f/TOEfTv327q/01-Hekayat.mp3","پیکوفایل"],["Zemzeme","سیاوش قمیشی","https://www.picofile.com/f/ie5ltnaiCe/11-Siavash-Ghomayshi-Zemzeme.mp3","پیکوفایل"],["Saffar","سیاوش قمیشی","https://www.picofile.com/f/epxwlTUtgg/05-Saffar.mp3","پیکوفایل"],["Eshareh","سیاوش قمیشی","https://www.picofile.com/f/OvsWSInzci/7-Eshareh.mp3","پیکوفایل"],["Divone","سیاوش قمیشی","https://www.picofile.com/f/lhhW8e1ivt/28-Siavash-Ghomayshi-Divone.mp3","پیکوفایل"],["Alame Eshgh","سیاوش قمیشی","https://www.picofile.com/f/FVC9SWZ5wT/02-Alame-Eshgh.mp3","پیکوفایل"],["Asal Banoo","سیاوش قمیشی","https://www.picofile.com/f/U8zPQ8IAgA/Asal-Banoo-Siavash-Ghomayshi.mp3","پیکوفایل"],["Ghoroub","سیاوش قمیشی","https://www.picofile.com/f/bymFo5NayL/01-Ghoroub.mp3","پیکوفایل"],["Aghaghy","سیاوش قمیشی","https://www.picofile.com/f/clyuawCj4p/05-Aghaghy.mp3","پیکوفایل"],["Gale","سیاوش قمیشی","https://www.picofile.com/f/LJTWFKXyHV/27-Siavash-Ghomayshi-Gale.mp3","پیکوفایل"],["Bn Bast","سیاوش قمیشی","https://www.picofile.com/f/6BYNzDfE0k/16-Siavash-Ghomayshi-Bn-Bast.mp3","پیکوفایل"],["Akhareh Ghesseh","سیاوش قمیشی","https://www.picofile.com/f/1oR8WIf6Ip/03-Akhareh-Ghesseh.mp3","پیکوفایل"],["Bi To","سیاوش قمیشی","https://www.picofile.com/f/WsDBTEgAjW/01-Siavash-Ghomayshi-Bi-To.mp3","پیکوفایل"],["Panjereh","سیاوش قمیشی","https://www.picofile.com/f/QFhRG0qhqM/05-Panjereh.mp3","پیکوفایل"],["Marham","سیاوش قمیشی","https://www.picofile.com/f/KN5EObpM2F/17-Siavash-Ghomayshi-Marham.mp3","پیکوفایل"],["Do Rahi","ابی","https://filesaver.ir/d/th6wqqYNHEB","فایل‌سیور"],["Nagoo Be Man","ابی","https://filesaver.ir/d/h5DERKDiNXn","فایل‌سیور"],["Pooste Shir","ابی","https://filesaver.ir/d/u4WiKjLRRnW","فایل‌سیور"],["Hamdam","ابی","https://filesaver.ir/d/MXz98eJWe2U","فایل‌سیور"],["Do Panjareh","ابی","https://filesaver.ir/d/h7Fa4HKC2bQ","فایل‌سیور"],["Gheseh Eshgh","ابی","https://filesaver.ir/d/LpSmBiJQ9ed","فایل‌سیور"],["In Akharin Bare","ابی","https://filesaver.ir/d/s5pfjbxXs3M","فایل‌سیور"],["Khanom Gol","ابی","https://filesaver.ir/d/jYAUgkMY69d","فایل‌سیور"],["Royaye Ma","ابی","https://filesaver.ir/d/icitqPYC2du","فایل‌سیور"],["Lalehzaar","ابی","https://filesaver.ir/d/U54GkzsT7bT","فایل‌سیور"],["Do Rahi (۲)","ابی","https://filesaver.ir/d/dF9dJqH6u7z","فایل‌سیور"],["Harighe Sabz","ابی","https://filesaver.ir/d/Da2LKgehp2x","فایل‌سیور"],["Kheyli Gharibi Vase Man","ابی","https://filesaver.ir/d/7AZL4LqWcnd","فایل‌سیور"],["Setarehaye Sorbi","ابی","https://filesaver.ir/d/EmfYRQJAkW3","فایل‌سیور"],["Navazesh","ابی","https://filesaver.ir/d/LXbKcPep9FC","فایل‌سیور"],["Aadat","ابی","https://filesaver.ir/d/DuYrCYBepth","فایل‌سیور"],["Gole Sang","هایده","https://filesaver.ir/d/JHKVAYQkzB8","فایل‌سیور"],["Noono Paniro Sabzi","ابی","https://filesaver.ir/d/AF3BZUXWJk3","فایل‌سیور"],["Ba To","ابی","https://filesaver.ir/d/XhXSaLe4gUh","فایل‌سیور"],["Sia Cheshmoon","هایده","https://filesaver.ir/d/8uFaE6eR3zC","فایل‌سیور"],["Nagoo Nemiyam","هایده","https://filesaver.ir/d/rRaqdei3XyK","فایل‌سیور"]];
-function ownerSongsHTML(){
- const bySinger={};
- OWNER_SONGS.forEach(([title,singer,url,src])=>{
-  (bySinger[singer]=bySinger[singer]||[]).push([title,url,src])});
- return `<details class="ownerSongs">
-  <summary>🎶 آهنگ‌های من (${OWNER_SONGS.length} آهنگ) — سیاوش قمیشی، ابی، هایده، معین</summary>
-  <p class="muted small">این لیست فقط داخل چت ۶ نفره اسکواده، نه چت جهانی. لینک‌ها صفحه دانلودن؛ آهنگ رو دانلود کن و با «انتخاب آهنگ از گوشی» برای اسکواد پخش کن. ⚠️ لینک‌های فایل‌سیور فقط حدود ۲۳ ساعت می‌مونن (از ۲۹ آذر) و بعدش حذف می‌شن؛ آهنگ‌های «فایلز» لینک مستقیم ندارن و داخل حساب فایلز خودتن.</p>
-  ${Object.entries(bySinger).map(([singer,list])=>`
-   <h5>🎤 ${esc(singer)} (${list.length})</h5>
-   <div class="ownerSongList">${list.map(([title,url,src])=>`
-    <div class="ownerSongRow"><span class="musicRowTxt"><b>${esc(title)}</b><small>${esc(src)}</small></span>
-    ${url?`<a class="miniBtn gold ownerSongDl" href="${esc(url)}" target="_blank" rel="noopener">⬇️ دانلود</a>`
-         :`<span class="muted small">داخل فایلز</span>`}</div>`).join("")}</div>`).join("")}
- </details>`}
 
 function musicPanelHTML(s){const inCall=musicInSquadCall()&&voice.room==="squad:"+s.id;
  const cur=music.tracks[music.idx]||null;
@@ -1996,6 +1982,92 @@ function musicPanelHTML(s){const inCall=musicInSquadCall()&&voice.room==="squad:
   ${ownerSongsHTML()}
  </div>`}
 
+
+let songPick={moods:new Set(),singers:new Set(),queue:[],idx:-1,audio:null};
+function allSongsMerged(){
+const seen=new Set(),all=[];
+OWNER_SONGS.map(([t,s,u,src])=>[t,s,u,src,"","معمولی"])
+.concat(window.ALL_OLD_SONGS||[]).forEach(r=>{
+const k=r[1]+"|"+String(r[0]).toLowerCase().trim();
+if(seen.has(k))return;seen.add(k);all.push(r)});
+return all}
+const OLD_SINGERS=["سیاوش قمیشی","ابی","معین","هایده","داریوش","گوگوش","مهستی","ستار","عارف","ویگن","حمیرا","لیلا فروهر","شهرام شبپره","اندی","منصور","حبیب","فرامرز اصلانی","فریدون فروغی","فرهاد مهراد","الهه","دلکش","مرضیه","پوران","بنان","عهدیه","رامش","محمد نوری","مازیار","شهره","حسن شماعیزاده","داود بهبودی","ناصر عبداللهی"];
+function loadOldSongs(){
+if(window.ALL_OLD_SONGS||window.__songsLoading)return;
+window.__songsLoading=1;
+const sc=document.createElement("script");sc.src="songs.js?v=158";
+sc.onload=()=>{window.__allSongs=allSongsMerged();
+const sm=document.getElementById("ownerSongsSummary");
+if(sm)sm.textContent="🎶 آهنگهای خوانندههای قدیمی ("+window.__allSongs.length+" آهنگ)";
+refreshPickedSongs()};
+document.head.appendChild(sc)}
+function ownerSongsHTML(){
+loadOldSongs();
+const all=allSongsMerged();window.__allSongs=all;
+const singers=OLD_SINGERS;
+return `<details class="ownerSongs">
+<summary id="ownerSongsSummary">🎶 آهنگهای خوانندههای قدیمی (${window.ALL_OLD_SONGS?all.length+" آهنگ":"در حال بارگذاری..."})</summary>
+<p class="muted small">فقط داخل چت ۶ نفره اسکواد. سبک و خوانندهها رو انتخاب کن، بعد پلی بزن. لینکها رسمی Apple Music هستن و هیچ آهنگی روی سایت هاست نشده.</p>
+<h5>🎭 سبک</h5>
+<div class="chips">${["شاد","غمگین","معمولی"].map(m=>
+`<button type="button" class="chip ${songPick.moods.has(m)?"sel":""}"
+onclick="toggleSongMood('${m}')">${m==="شاد"?"😄":m==="غمگین"?"😢":"🎵"} ${m}</button>`).join("")}</div>
+<h5>🎤 خوانندهها (چندتا میتونی انتخاب کنی)</h5>
+<div class="chips">${singers.map(s=>
+`<button type="button" class="chip ${songPick.singers.has(s)?"sel":""}"
+onclick="toggleSongSinger(decodeURIComponent('${jsArg(s)}'))">${esc(s)}</button>`).join("")}</div>
+<div class="musicControls">
+<button type="button" class="goldBtn" onclick="playPickedSongs()">▶️ پلی</button>
+<button type="button" class="miniBtn gold" onclick="nextPickedSong()">⏭️ بعدی</button>
+<button type="button" class="miniBtn danger" onclick="stopPickedSongs()">⏹️ قطع</button>
+</div>
+<p class="musicNow" id="pickedNow"></p>
+<div class="ownerSongList" id="pickedList"></div>
+</details>`}
+function toggleSongMood(m){
+songPick.moods.has(m)?songPick.moods.delete(m):songPick.moods.add(m);
+refreshPickedSongs()}
+function toggleSongSinger(s){
+songPick.singers.has(s)?songPick.singers.delete(s):songPick.singers.add(s);
+refreshPickedSongs()}
+function pickedSongs(){
+return (window.__allSongs||[]).filter(r=>
+(!songPick.moods.size||songPick.moods.has(r[5]||"معمولی"))&&
+(!songPick.singers.size||songPick.singers.has(r[1])))}
+function refreshPickedSongs(){
+document.querySelectorAll(".ownerSongs .chip").forEach(c=>{
+const t=c.textContent.trim().replace(/^[😄😢🎵]\s*/,"");
+c.classList.toggle("sel",songPick.moods.has(t)||songPick.singers.has(t))});
+const list=pickedSongs(),box=document.getElementById("pickedList");
+if(box)box.innerHTML=
+`<p class="muted small">${list.length} آهنگ انتخاب شده</p>`+
+list.slice(0,100).map(([t,s,u,src,pv,mood])=>`
+<div class="ownerSongRow"><span class="musicRowTxt"><b>${esc(t)}</b>
+<small>${esc(s)} · ${esc(mood||"معمولی")}</small></span>
+${pv?`<button type="button" class="miniBtn gold"
+onclick="playOneSong(decodeURIComponent('${jsArg(pv)}'),decodeURIComponent('${jsArg(t+" — "+s)}'))">▶️</button>`:""}
+${u?`<a class="miniBtn gold ownerSongDl" href="${esc(u)}" target="_blank" rel="noopener">🎧 کامل</a>`:""}
+</div>`).join("")}
+function playOneSong(pv,label){
+stopPickedSongs();
+songPick.audio=new Audio(pv);
+songPick.audio.play().catch(()=>{});
+const n=document.getElementById("pickedNow");
+if(n)n.textContent="🎵 در حال پخش: "+label}
+function playPickedSongs(){
+const list=pickedSongs().filter(r=>r[4]);
+if(!list.length){const n=document.getElementById("pickedNow");
+if(n)n.textContent="آهنگی با این انتخاب پیدا نشد.";return}
+songPick.queue=list.slice().sort(()=>Math.random()-0.5);
+songPick.idx=-1;nextPickedSong()}
+function nextPickedSong(){
+if(!songPick.queue.length)return playPickedSongs();
+songPick.idx=(songPick.idx+1)%songPick.queue.length;
+const r=songPick.queue[songPick.idx];
+playOneSong(r[4],r[0]+" — "+r[1]);
+songPick.audio.onended=()=>nextPickedSong()}
+function stopPickedSongs(){
+if(songPick.audio){songPick.audio.pause();songPick.audio=null}}
 /* ===== Deathmatch squad draw (قرعه‌کشی اسکوادها برای کاستوم دثمچ) =====
    Squads enter per platform (Console/PC separate). Pairing is a seeded
    shuffle of the entered squads, so every phone sees the same pairs;
