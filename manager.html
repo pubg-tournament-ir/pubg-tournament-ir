@@ -457,7 +457,7 @@ async function unbanChatUser(userId,name){
   const{data,error}=await sb.rpc("unban_global_chat_user",{p_user_id:userId});
   if(error)throw error;
   if(!data?.unbanned)throw new Error("این بازیکن الان بن فعال ندارد یا حساب تو مدیر چت نیست");
-  try{await sb.rpc("reset_chat_warnings",{p_user_id:uid})}catch(e){}await pullChatBans();
+  try{await sb.rpc("reset_chat_warnings",{p_user_id:userId})}catch(e){}await pullChatBans();
   alert("✅ «"+name+"» آزاد شد و دوباره می‌تونه در چت سراسری پیام بده.");
  }catch(e){alert("آزاد نشد: "+(e.message||"خطا"));pullChatBans()}}
 
