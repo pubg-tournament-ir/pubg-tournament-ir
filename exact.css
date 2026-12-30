@@ -1214,3 +1214,7 @@ body:not([data-theme="night"]) .playerProfileModal .playerProfileClose{backgroun
 body[data-theme="night"] .playerProfileModal{background:#000!important;color:#fff!important;border:1px solid #333!important}
 body[data-theme="night"] .playerProfileModal *{color:#fff!important;border-color:#333!important}
 body[data-theme="night"] .playerProfileModal section,body[data-theme="night"] .playerProfileModal .card,body[data-theme="night"] .playerProfileModal .panel,body[data-theme="night"] .playerProfileModal .box,body[data-theme="night"] .playerProfileModal [class*="medal"],body[data-theme="night"] .playerProfileModal [class*="stat"]{background:#000!important;color:#fff!important}
+
+body:not([data-theme="night"]) .playerProfileModal div{background:#fff!important;color:#1f2937!important;border-color:#fed7aa!important}
+body:not([data-theme="night"]) .playerProfileModal>div:first-of-type{background:#fff7ed!important}
+body[data-theme="night"] .playerProfileModal div{background:#000!important;color:#fff!important;border-color:#333!important}
