@@ -1217,9 +1217,9 @@ let chatBan=null,chatBanKnown=false,chatBanErr="";
    a trigger, so editing/bypassing this client code cannot post a
    swear word or dodge the ban. A ban lasts until the manager unbans
    the player in manager.html. */
-const CHAT_BAD_EXACT=["کس","کون","گه","گوه","خری","خره","احمق","ابله","نفهم","بیشعور","کثافت","اشغال","لعنتی","بیادب","بیتربیت","عوضی","نامرد","بیوجدان","رذل","حقیر","fuck","fucking","fucker","shit","bulshit","bitch","ashole","bastard","dick","pusy","cunt","whore","slut","damn","goddamn","retard","niger","fagot","moron","idiot","stupid","kir","kos","kon","kuni","koni","jende","qahbe","faheshe","haromzade","binamos","bishour","ahmagh","koskesh","koskhol","madarjende","pedarsag","kasafat","ashghal","lanati","biadab","avazi"];
-const CHAT_BAD_STRONG=["کیر","کونی","جنده","قحبه","فاحشه","حرومزاده","بیناموس","بیغیرت","بیشرف","بیعرضه","بیلیاقت","بیشعور","پفیوز","دیوث","چاقال","کسکش","کسخل","مادرجنده","خواهرجنده","پدرسگ","مادرسگ","کثافت","بیوجدان","jende","qahbe","faheshe","haromzade","binamos","koskesh","koskhol","madarjende","pedarsag","kasafat"];
-const CHAT_BAD_PREFIX=["fuck","bitch","ashole","bastard","motherfucker","whore","slut","pusy","dickhead","bulshit","fagot","niger","cunt"];
+const CHAT_BAD_EXACT=["کس","کون","گه","گوه","خری","خره","احمق","ابله","نفهم","بیشعور","کثافت","اشغال","لعنتی","بیادب","بیتربیت","عوضی","نامرد","بیوجدان","رذل","حقیر","fuck","fucking","fucker","shit","bulshit","bitch","ashole","bastard","dick","pusy","cunt","whore","slut","damn","goddamn","retard","niger","fagot","moron","idiot","stupid","kir","kos","kon","kuni","koni","jende","qahbe","faheshe","haromzade","binamos","bishour","ahmagh","koskesh","koskhol","madarjende","pedarsag","kasafat","ashghal","lanati","biadab","avazi","عن","گوز","چس","شاش","کثیف","نجس","پست","خبیث","منحوس","هرزه","سلیطه","اوباش","چاقال","زباله","قمامه","کلب","حمار","خنزیر","قذر","وسخ","تافه","غبی","سخیف","لعنه","یلعن","انقلع","اخرس","کسک","طیزک","کیرت","کست","کونت","حرامزاده","پدرسوخته","مادرسوخته","مادرقحبه","نامرد","بیوجدان","رذل","خاری","خاره","گهی","مادرسگ","بیتربیت","بیلیاقت","بیعرضه","پفیوز","دیوث","قرمساق","جاکش","پاانداز","لوطی","مفعول","مأبون","کونیها","جندهها","fuk","fck","fuq","shyt","bich","biatch","wtf","stfu","gtfo","dumbas","jackas","smartas","prick","wanker","toser","bolocks","buger","damit","godamit","porn","porno","rape","rapist","pedo","pedophile","retarded","spastic","niga","nigah","chink","spic","kike","trany","dyke","homo","goh","gouh","khar","ablah","nafahm","bitarbiat","namard","bivejdan","razl","haghir","khari","khare","gohi","pedarsukhte","madarsukhte","haramzade","haromi","bighairat","bisharaf","biarze","biliyaghat","pofyoz","dayos","chaghal","madarsag","ghormsagh","jakesh","kosmash","kooni","kose","kosi","kiram","jendeh","ghahbe","fahesheh"];
+const CHAT_BAD_STRONG=["کیر","کونی","جنده","قحبه","فاحشه","حرومزاده","بیناموس","بیغیرت","بیشرف","بیعرضه","بیلیاقت","بیشعور","پفیوز","دیوث","چاقال","کسکش","کسخل","مادرجنده","خواهرجنده","پدرسگ","مادرسگ","کثافت","بیوجدان","jende","qahbe","faheshe","haromzade","binamos","koskesh","koskhol","madarjende","pedarsag","kasafat","fuck","fck","btch","bitch","motherfucker","ashole","bastard","whore","کسمادر","کسننت","کوسمادر","خواهرکونی","خواهرجنده","دخترجنده","زنجنده","جندهخونه","مادرقحبه","کسننه","کیرم","کستو","کیرتو","کسکشا","مابون","شرموطه","قحبه","کسامک","کساختک","طیزی","زبی","منیوک","متناک","ینیک","ابنالشرموطه","ابنالقحبه","یلعنابوک","یلعنامک","kosemadar","kosenanat","khaharjende","madarghahbe","zanjende","dokhtarjende","jendekhone","pedarsagha"];
+const CHAT_BAD_PREFIX=["fuck","bitch","ashole","bastard","motherfucker","whore","slut","pusy","dickhead","bulshit","fagot","niger","cunt","motherfuck","fuckin","shithead","shitface","dickface","cock","wank","prick","کیرم","کسم","جنده","قحبه","شرموطه"];
 function chatNormalize(v){return String(v||"").toLowerCase()
  .replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/ة/g,"ه").replace(/ؤ/g,"و")
  .replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ی")
@@ -1242,7 +1242,7 @@ async function loadChatBan(){chatBanErr="";
  try{const{data,error}=await sb.from("global_chat_bans")
    .select("user_id,display_name,platform,reason,message,active,banned_at")
    .eq("user_id",meId).eq("active",true).maybeSingle();
-  if(error)throw error;chatBan=data||null;chatBanKnown=true}
+  if(error)throw error;chatBan=data||null;chatBanKnown=true;if(!chatBan&&typeof chatWarnCount==="function"&&chatWarnCount()>=3)chatSetWarn(0)}
  catch(e){chatBan=null;chatBanKnown=false;
   chatBanErr="بن چت هنوز فعال نشده؛ مدیر باید supabase-chat-ban.sql را اجرا کند."}}
 function chatBanNoticeHTML(){return `<div class="chatBanNotice" role="alert">
@@ -1321,14 +1321,14 @@ function startChatPoll(){if(chatPoll)return;
       re-render only on a real status change so typing is preserved. */
    if(wasBanned!==!!chatBan||wasKnown!==chatBanKnown)render()}
   catch(e){/* keep last good list; realtime may still deliver */}},15000)}
-async function sendChatMsg(){if(chatSending)return;
+function chatWarnKey(){return "pubg-chat-warnings-"+(typeof meId!=="undefined"&&meId?meId:"guest")}function chatWarnCount(){try{return +localStorage.getItem(chatWarnKey())||0}catch(e){return 0}}function chatSetWarn(n){try{localStorage.setItem(chatWarnKey(),String(n))}catch(e){}}async function chatWarnBump(msg){let n=chatWarnCount()+1;try{const{data,error}=await sb.rpc("report_chat_warning",{p_message:msg});if(!error&&data!=null){const v=typeof data==="number"?data:(data.warnings??data.count);if(v!=null&&isFinite(+v))n=+v}}catch(e){}chatSetWarn(n);return n}async function sendChatMsg(){if(chatSending)return;
  if(!me())return go("auth");
  if(chatBan)return toast("🚫 از چت سراسری بن شدی؛ فقط مدیر می‌تونه آزادت کنه");
  if(!chatBanKnown)return toast(chatBanErr||"اول وضعیت بن چت باید مشخص بشه");
  if(typeof sb==="undefined"||!sb)return toast("بک‌اند وصل نیست");
  const input=document.getElementById("chatInput");
  const msg=(input?.value||chatDraft||"").trim().slice(0,CHAT_MAX);
- if(!msg)return toast("اول پیامت رو بنویس ✍️");
+ if(!msg)return toast("اول پیامت رو بنویس ✍️");if(chatHasProfanity(msg)){const wn=await chatWarnBump(msg);if(wn<3){chatDraft="";if(input)input.value="";toast("⚠️ اخطار "+wn+" از ۲: پیام به‌دلیل فحش منتشر نشد؛ بار سوم از چت عمومی بن می‌شی.","err");return}}
  if(Date.now()-chatLastSent<2000)return toast("یه لحظه صبر کن، بعد دوباره بفرست ⏳");
  chatSending=true;const btn=document.getElementById("chatSend");if(btn)btn.disabled=true;
  try{
@@ -1457,7 +1457,7 @@ async function sendSquadChatMsg(){if(squadChatSending)return;
  if(typeof sb==="undefined"||!sb)return toast("بک‌اند وصل نیست");
  const input=document.getElementById("squadChatInput");
  const msg=(input?.value||squadChatDraft||"").trim().slice(0,CHAT_MAX);
- if(!msg)return toast("اول پیامت رو بنویس ✍️");
+ if(!msg)return toast("اول پیامت رو بنویس ✍️");if(chatHasProfanity(msg)){const wn=await chatWarnBump(msg);if(wn<3){chatDraft="";if(input)input.value="";toast("⚠️ اخطار "+wn+" از ۲: پیام به‌دلیل فحش منتشر نشد؛ بار سوم از چت عمومی بن می‌شی.","err");return}}
  if(Date.now()-squadChatLastSent<2000)return toast("یه لحظه صبر کن، بعد دوباره بفرست ⏳");
  squadChatSending=true;const btn=document.getElementById("squadChatSend");if(btn)btn.disabled=true;
  try{const row={squad_id:s.id,user_id:meId,display_name:me().displayName,platform:me().platform||"",message:msg};
