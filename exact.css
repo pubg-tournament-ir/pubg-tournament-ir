@@ -1201,3 +1201,16 @@ body:not([data-theme="night"]) .teamCard *,body:not([data-theme="night"]) #nav *
 .playerProfileModal{position:fixed!important;inset:8px!important;z-index:9999!important;max-width:520px!important;margin:0 auto!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;border-radius:20px!important;box-shadow:0 20px 60px rgba(0,0,0,.45)!important;background:var(--card,#fff)!important}
 .playerProfileClose{position:sticky!important;top:8px!important;float:left!important;z-index:10000!important;width:44px!important;height:44px!important;border-radius:50%!important;border:0!important;background:#111!important;color:#fff!important;font-size:20px!important;font-weight:900!important;cursor:pointer!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;margin:8px!important}
 body.playerProfileOpen{overflow:hidden!important}
+
+/* v146 profile: medal text fully visible + white/orange day theme */
+.playerProfileModal *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.5!important}
+.playerProfileModal [class*="medal"],.playerProfileModal [class*="Medal"],.playerProfileModal [class*="badge"],.playerProfileModal [class*="chip"]{height:auto!important;min-height:0!important;max-height:none!important}
+body:not([data-theme="night"]) .playerProfileModal{background:#fff7ed!important;color:#1f2937!important;border:2px solid #ff8a00!important}
+body:not([data-theme="night"]) .playerProfileModal *{color:#1f2937!important;border-color:#fed7aa!important}
+body:not([data-theme="night"]) .playerProfileModal section,body:not([data-theme="night"]) .playerProfileModal .card,body:not([data-theme="night"]) .playerProfileModal .panel,body:not([data-theme="night"]) .playerProfileModal .box,body:not([data-theme="night"]) .playerProfileModal [class*="medal"],body:not([data-theme="night"]) .playerProfileModal [class*="stat"],body:not([data-theme="night"]) .playerProfileModal [class*="info"]{background:#fff!important;color:#1f2937!important;border:1px solid #fed7aa!important;box-shadow:none!important}
+body:not([data-theme="night"]) .playerProfileModal h1,body:not([data-theme="night"]) .playerProfileModal h2,body:not([data-theme="night"]) .playerProfileModal h3,body:not([data-theme="night"]) .playerProfileModal h4{color:#ea580c!important}
+body:not([data-theme="night"]) .playerProfileModal button{background:#ff8a00!important;color:#fff!important;border-color:#ff8a00!important}
+body:not([data-theme="night"]) .playerProfileModal .playerProfileClose{background:#111!important;color:#fff!important}
+body[data-theme="night"] .playerProfileModal{background:#000!important;color:#fff!important;border:1px solid #333!important}
+body[data-theme="night"] .playerProfileModal *{color:#fff!important;border-color:#333!important}
+body[data-theme="night"] .playerProfileModal section,body[data-theme="night"] .playerProfileModal .card,body[data-theme="night"] .playerProfileModal .panel,body[data-theme="night"] .playerProfileModal .box,body[data-theme="night"] .playerProfileModal [class*="medal"],body[data-theme="night"] .playerProfileModal [class*="stat"]{background:#000!important;color:#fff!important}
