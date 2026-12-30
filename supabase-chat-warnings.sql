@@ -40,3 +40,18 @@ end $$;
 
 grant execute on function public.report_chat_warning(text) to authenticated;
 grant execute on function public.reset_chat_warnings(uuid) to authenticated;
+
+-- v146 (run in Supabase 2026-12-30): site bans, profile approval, punishment, kick
+create table if not exists public.site_bans(user_id uuid primary key,display_name text,reason text,active boolean default true,created_at timestamptz default now());
+create table if not exists public.profile_moderation_requests(id uuid primary key default gen_random_uuid(),user_id uuid,kind text check(kind in('display_name','photo','username')),requested_value text,status text default 'pending',reason text,created_at timestamptz default now(),reviewed_at timestamptz);
+create table if not exists public.moderation_punishments(id uuid primary key default gen_random_uuid(),user_id uuid,display_name text,kind text,reason text,created_at timestamptz default now());
+create table if not exists public.kicked_registrations(id uuid,user_id uuid,mode text,platform_group text,size int,created_at timestamptz,kicked_at timestamptz default now());
+alter table public.moderation_punishments enable row level security;
+alter table public.kicked_registrations enable row level security;
+-- RPCs created in DB: is_amirooo91(), is_site_manager(), my_site_ban(),
+-- request_profile_change(text,text), profile_moderation_list(),
+-- review_profile_change(uuid,boolean,text), punish_bad_profile(text,text,text),
+-- admin_punish_profile_request(uuid,text), admin_kick_user(uuid,text),
+-- admin_unkick_user(uuid,text), site_ban_list(), unban_site_user(uuid), manager_players().
+-- Kick is restricted to Amirooo91; custom kick backs up registrations for restore.
+-- Certain bad display name/photo: site ban + account deletion + reason log.
