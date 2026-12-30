@@ -1235,3 +1235,11 @@ body[data-theme="night"] .playerProfileModal div{background:#000!important;color
 @media (hover:none),(pointer:coarse){.p3d{transform:none!important}.card:hover{transform:none!important}}
 @media(max-width:380px){.p3d{height:528px!important}}
 /* v149-end */
+.p3d-silver .p3dFace{background:linear-gradient(145deg,#64748b,#334155 55%,#0f172a)!important}
+.p3d-gold .p3dFace{background:linear-gradient(145deg,#f59e0b,#92400e 55%,#451a03)!important}
+.p3d-platinum .p3dFace{background:linear-gradient(145deg,#2dd4bf,#0f766e 55%,#042f2e)!important}
+.p3d-diamond .p3dFace{background:linear-gradient(145deg,#38bdf8,#2563eb 55%,#172554)!important}
+.p3d-crown .p3dFace{background:linear-gradient(145deg,#a78bfa,#6d28d9 55%,#2e1065)!important}
+.p3d-ace .p3dFace{background:linear-gradient(145deg,#fb7185,#be123c 55%,#4c0519)!important}
+.p3d-conqueror .p3dFace{background:conic-gradient(from 210deg,#f59e0b,#ef4444,#8b5cf6,#06b6d4,#22c55e,#f59e0b)!important}
+.p3dFlipBtn{transform:none!important;position:relative!important;z-index:3!important;margin-top:auto!important;padding:9px 18px!important}
