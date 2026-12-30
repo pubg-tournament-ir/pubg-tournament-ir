@@ -1179,3 +1179,15 @@ body.night,body[data-theme=dark]{background:#000!important;color:#fff!important}
 .card,.teamCard,.challengePartition{background:#000!important;color:#fff!important}.card *,.teamCard *{color:#fff!important}
 
 #nav,.bottomNav{background:#000!important}#nav *, .bottomNav *{color:#fff!important}
+
+body:not([data-theme="night"]) .card,body:not([data-theme="night"]) .challengePartition{background:#fff!important;color:var(--txt)!important}
+body:not([data-theme="night"]) .teamCard{background:linear-gradient(135deg,#fff3e6,#ffe0c2)!important;color:var(--txt)!important}
+body:not([data-theme="night"]) .teamCard.alt{background:linear-gradient(135deg,#eef6ff,#dbeafe)!important}
+body:not([data-theme="night"]) #nav,body:not([data-theme="night"]) .bottomNav{background:rgba(255,255,255,.94)!important}
+html[data-theme="night"],body[data-theme="night"]{background:#000!important;color:#fff!important}
+body[data-theme="night"] #phone,body[data-theme="night"] main,body[data-theme="night"] .wrap,body[data-theme="night"] .container{background:#000!important;color:#fff!important}
+body[data-theme="night"] section,body[data-theme="night"] .card,body[data-theme="night"] .panel,body[data-theme="night"] .box,body[data-theme="night"] .collection,body[data-theme="night"] .collectionBox,body[data-theme="night"] .live-card,body[data-theme="night"] .challenge,body[data-theme="night"] .challengePartition,body[data-theme="night"] .teamCard,body[data-theme="night"] .clanTeam,body[data-theme="night"] .modeCard,body[data-theme="night"] .mapCard,body[data-theme="night"] .leader-row,body[data-theme="night"] .liveCustom,body[data-theme="night"] .recoveryCard,body[data-theme="night"] .forgotBox,body[data-theme="night"] .mapTimeTop,body[data-theme="night"] .plat,body[data-theme="night"] .info3 div,body[data-theme="night"] .stat3 div{background:#000!important;color:#fff!important;border-color:#333!important;box-shadow:none!important}
+body[data-theme="night"] #nav,body[data-theme="night"] .bottomNav,body[data-theme="night"] nav,body[data-theme="night"] .topRow{background:#000!important;color:#fff!important;border-color:#333!important}
+body[data-theme="night"] *{color:#fff!important}
+body[data-theme="night"] input,body[data-theme="night"] select,body[data-theme="night"] textarea{background:#000!important;color:#fff!important;border-color:#444!important}
+body[data-theme="night"] input::placeholder,body[data-theme="night"] textarea::placeholder{color:#bbb!important}
