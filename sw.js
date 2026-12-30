@@ -1,4 +1,4 @@
-const C='pubg-ir-v142',A=['./','index.html','exact.css?v=142','exact.js?v=142','app.js?v=142','advanced.js?v=142','spec.js?v=142','config.js','manifest.webmanifest','art/hero.jpg'];
+const C='pubg-ir-v143',A=['./','index.html','exact.css?v=143','exact.js?v=143','app.js?v=143','advanced.js?v=143','spec.js?v=143','config.js','manifest.webmanifest','art/hero.jpg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>Promise.allSettled(A.map(u=>c.add(u)))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
