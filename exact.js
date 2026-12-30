@@ -1361,7 +1361,7 @@ function chatPage(){const u=me();
  ${lobbyVoiceHTML()}
  <section class="card chatCard">
   <h3>💬 چت سراسری · Global Chat</h3>
-  <p class="muted small">همه پلیرهای کنسول و PC اینجان. مودب باش؛ <b>هرکی فحش بده خودکار از چت سراسری بن می‌شه و فقط مدیر می‌تونه آزادش کنه.</b></p>
+  <p class="muted small">همه پلیرهای کنسول و PC اینجان. مودب باش؛ <b>فحش منتشر نمیشه؛ اخطار ۱ و ۲، بار سوم بن از چت عمومی بن می‌شه و فقط مدیر می‌تونه آزادش کنه.</b></p>
   <div id="chatStats">${chatStatsHTML()}</div>
   <div id="chatList" class="chatList" role="log" aria-label="پیام‌های چت سراسری">${chatListHTML()}</div>
   ${u&&chatBan?chatBanNoticeHTML():u&&!chatBanKnown?`<div class="chatBanNotice" role="alert"><b>⏳ وضعیت چت در حال بررسیه</b><p>${esc(chatBanErr||"یه لحظه صبر کن…")}</p></div>`:u?`<form class="chatForm" onsubmit="event.preventDefault();sendChatMsg()">
@@ -1457,7 +1457,7 @@ async function sendSquadChatMsg(){if(squadChatSending)return;
  if(typeof sb==="undefined"||!sb)return toast("بک‌اند وصل نیست");
  const input=document.getElementById("squadChatInput");
  const msg=(input?.value||squadChatDraft||"").trim().slice(0,CHAT_MAX);
- if(!msg)return toast("اول پیامت رو بنویس ✍️");if(chatHasProfanity(msg)){const wn=await chatWarnBump(msg);if(wn<3){chatDraft="";if(input)input.value="";toast("⚠️ اخطار "+wn+" از ۲: پیام به‌دلیل فحش منتشر نشد؛ بار سوم از چت عمومی بن می‌شی.","err");return}}
+ if(!msg)return toast("اول پیامت رو بنویس ✍️");if(chatHasProfanity(msg)){squadChatDraft="";if(input)input.value="";return toast("پیام به‌دلیل فحش منتشر نشد 🚫","err")}
  if(Date.now()-squadChatLastSent<2000)return toast("یه لحظه صبر کن، بعد دوباره بفرست ⏳");
  squadChatSending=true;const btn=document.getElementById("squadChatSend");if(btn)btn.disabled=true;
  try{const row={squad_id:s.id,user_id:meId,display_name:me().displayName,platform:me().platform||"",message:msg};
