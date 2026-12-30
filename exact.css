@@ -1193,3 +1193,11 @@ body[data-theme="night"] input,body[data-theme="night"] select,body[data-theme="
 body[data-theme="night"] input::placeholder,body[data-theme="night"] textarea::placeholder{color:#bbb!important}
 
 body:not([data-theme="night"]) .teamCard *,body:not([data-theme="night"]) #nav *,body:not([data-theme="night"]) .bottomNav *,body:not([data-theme="night"]) .card *,body:not([data-theme="night"]) .challengePartition *{color:var(--txt)!important}
+
+/* v146 friends tabs: same button size, text fits inside */
+.friendTabs button{font-size:10.5px!important;line-height:1.15!important;padding:5px 1px!important;height:46px!important;min-height:46px!important;max-height:46px!important;white-space:normal!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:2px!important}
+.friendTabs button .badge,.friendTabs button span{font-size:9px!important;padding:0 4px!important}
+/* v146 player profile stays inside screen, internal scroll */
+.playerProfileModal{position:fixed!important;inset:8px!important;z-index:9999!important;max-width:520px!important;margin:0 auto!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;border-radius:20px!important;box-shadow:0 20px 60px rgba(0,0,0,.45)!important;background:var(--card,#fff)!important}
+.playerProfileClose{position:sticky!important;top:8px!important;float:left!important;z-index:10000!important;width:44px!important;height:44px!important;border-radius:50%!important;border:0!important;background:#111!important;color:#fff!important;font-size:20px!important;font-weight:900!important;cursor:pointer!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;margin:8px!important}
+body.playerProfileOpen{overflow:hidden!important}
