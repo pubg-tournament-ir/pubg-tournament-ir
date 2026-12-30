@@ -1258,3 +1258,10 @@ body:not([data-theme="night"]) .playerProfileModal .p3dFace *{color:#fff!importa
 body:not([data-theme="night"]) .playerProfileModal .p3dStat{background:rgba(255,255,255,.16)!important}
 body:not([data-theme="night"]) .playerProfileModal .p3dFlipBtn{background:rgba(255,255,255,.92)!important;color:#431407!important}
 /* v150-end */
+
+/* v151: p3d inner divs transparent, avatar square */
+body:not([data-theme="night"]) .playerProfileModal .p3dFace div{background:transparent!important}
+body:not([data-theme="night"]) .playerProfileModal .p3dFace div.p3dStat{background:rgba(255,255,255,.16)!important}
+.p3dAvatar{width:92px!important;height:92px!important;overflow:hidden!important;border-radius:50%!important}
+.p3dAvatar img{width:92px!important;height:92px!important;object-fit:cover!important;display:block!important}
+/* v151-end */
