@@ -1191,3 +1191,5 @@ body[data-theme="night"] #nav,body[data-theme="night"] .bottomNav,body[data-them
 body[data-theme="night"] *{color:#fff!important}
 body[data-theme="night"] input,body[data-theme="night"] select,body[data-theme="night"] textarea{background:#000!important;color:#fff!important;border-color:#444!important}
 body[data-theme="night"] input::placeholder,body[data-theme="night"] textarea::placeholder{color:#bbb!important}
+
+body:not([data-theme="night"]) .teamCard *,body:not([data-theme="night"]) #nav *,body:not([data-theme="night"]) .bottomNav *,body:not([data-theme="night"]) .card *,body:not([data-theme="night"]) .challengePartition *{color:var(--txt)!important}
