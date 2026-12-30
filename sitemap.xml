@@ -7,4 +7,10 @@
     <priority>1.0</priority>
     <image:image><image:loc>https://pubg-tournament-ir.github.io/pubg-tournament-ir/art/hero.jpg</image:loc><image:title>تورنمنت پابجی کنسول و PC ایران</image:title></image:image>
   </url>
+  <url>
+    <loc>https://pubg-tournament-ir.github.io/pubg-tournament-ir/faq.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
