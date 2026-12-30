@@ -1707,7 +1707,7 @@ async function leaveVoice(silent){
    renegotiation). Panel lives ONLY in the squad (6-person) voice card,
    never in global chat or the 8-person lobby. One DJ at a time; every
    listener has his own volume slider. No SQL, nothing bought. ===== */
-const MUSIC_SINGERS=["سیاوش قمیشی","ابی","معین","گوگوش"];
+const MUSIC_SINGERS=["سیاوش قمیشی","ابی","معین","هایده"];
 let music={tracks:[],idx:-1,playing:false,singer:"",
  volume:(()=>{try{const v=parseFloat(localStorage.getItem("pubgMusicVolume"));
   return isFinite(v)?Math.min(1,Math.max(0,v)):0.7}catch(e){return 0.7}})(),
