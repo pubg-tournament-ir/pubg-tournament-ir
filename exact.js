@@ -85,7 +85,7 @@ function home(){const left=3-dailyDoneCount();return `
 
 /* Same-clan custom teams (owner 2026-12-28): team list under every
    custom; clanmates are always teammates (see customTeams in app.js). */
-function customTeamsHTML(mode,group){return `<section class="card teamDesign"><h3>🛡️ تیم‌بندی اسکواد · توسط بات انتخاب شده</h3><div class="teamGrid"><div class="teamCard"><b>تیم ۱</b><span>Amirooo91</span><span>REVENGE_IRAN-</span><span>Sassan4436</span><span>amir_iran454</span></div><div class="teamCard alt"><b>تیم ۲</b><span>Iran loki3579</span><span>Shadsari</span><span>KENG2447</span><span>HAMED_cooper</span></div></div></section>`;
+function customTeamsHTML(mode,group){return `<section class="card teamDesign"><h3>🛡️ تیم‌بندی اسکواد · توسط بات انتخاب شده</h3><div class="teamGrid"><div class="teamCard"><b>تیم ۱</b><span>Amirooo91</span><span>REVENGE_IRAN-</span><span>Sassan4436</span><span>amir_iran454</span></div><div class="teamCard alt"><b>تیم ۲</b><span>Iran loki3579</span><span>Shadsari</span><span>Woody_natter1</span><span>HAMED_cooper</span></div></div></section>`;
  const g=group||platformFilter,teams=customTeams(mode,g),cap=customTeamSize(mode);
  if(!teams.length)return `<div class="clanTeams"><b>🛡️ تیم‌بندی کاستوم · توسط بات انتخاب شده</b>
   <p class="muted small">هنوز کسی ثبت‌نام نکرده. هم‌کلنی‌ها توی کاستوم همیشه هم‌تیمی می‌شن؛ اسکوادت رو بیار و با هم ثبت‌نام کنین.</p></div>`;
